@@ -1080,12 +1080,12 @@ function stats(){
           streak:streak, bestStreak:best, bossWins:bossWins,
           level:levelInfo(state.xp).level};
 }
-function awardXP(amount, reason){
+function awardXP(amount, reason, silent){
   var before = levelInfo(state.xp).level;
-  state.xp += amount;
+  state.xp = Math.max(0, state.xp + amount);
   var after = levelInfo(state.xp);
-  toast('+'+amount+' XP · '+reason);
-  if(after.level>before){
+  if(!silent) toast((amount>=0?'+':'')+amount+' XP · '+reason);
+  if(amount>0 && after.level>before){
     document.getElementById('levelUpAvatar').textContent = after.icon;
     document.getElementById('levelUpText').textContent =
       'Level '+after.level+' · '+after.title+' — bigger trailer, same hero!';
@@ -1093,6 +1093,28 @@ function awardXP(amount, reason){
     confetti();
   }
   save();
+}
+/* Reversible XP ledger: each award is stored as its amount under a key
+   (legacy saves stored `true`; the fallback is that award's known amount).
+   Unticking/undoing deletes the key and subtracts exactly what was given,
+   so tick-untick can never farm XP. Level is derived from state.xp, so it
+   drops back automatically when XP is returned. */
+function grantXP(map, key, amount, reason, silent){
+  if(map[key]!==undefined) return false;
+  map[key]=amount;
+  awardXP(amount, reason, silent);
+  return true;
+}
+function revokeXP(map, key, fallback, reason, silent){
+  if(map[key]===undefined) return false;
+  var amount = (typeof map[key]==='number') ? map[key] : fallback;
+  delete map[key];
+  if(amount) awardXP(-amount, reason||'Undone', silent);
+  return true;
+}
+function syncXP(map, key, on, amount, grantReason, revokeReason){
+  return on ? grantXP(map, key, amount, grantReason)
+            : revokeXP(map, key, amount, revokeReason);
 }
 function checkBadges(){
   var s=stats(), fresh=[];
@@ -1109,11 +1131,9 @@ function checkBadges(){
 function checkQuests(date){
   var d=day(date);
   QUESTS.forEach(function(q){
-    var key=date+':'+q.id;
-    if(!state.questXp[key] && q.test(d, state.goal, state.proteinGoal)){
-      state.questXp[key]=true;
-      awardXP(q.xp, 'Quest cleared: '+q.name);
-    }
+    syncXP(state.questXp, date+':'+q.id,
+           !!q.test(d, state.goal, state.proteinGoal), q.xp,
+           'Quest cleared: '+q.name, 'Quest undone: '+q.name);
   });
 }
 function checkSideQuests(date){
@@ -1124,8 +1144,7 @@ function checkSideQuests(date){
     ['sleep',  d.sleep!==null && d.sleep>=7, 10, 'Well rested: 7+ hrs offline rendering']
   ];
   awards.forEach(function(a){
-    var key=date+':'+a[0];
-    if(a[1] && !state.questXp[key]){ state.questXp[key]=true; awardXP(a[2], a[3]); }
+    syncXP(state.questXp, date+':'+a[0], !!a[1], a[2], a[3], a[3]+' — undone');
   });
 }
 function weekMonday(date){
@@ -1162,10 +1181,11 @@ function bossProgress(date){
 }
 function checkBoss(date){
   var bp=bossProgress(date), key='boss:'+bp.key;
-  if(bp.total>=bp.boss.target && !state.questXp[key]){
-    state.questXp[key]=true;
-    awardXP(100, 'Boss defeated: '+bp.boss.name+' (he pays up)');
-    confetti();
+  if(bp.total>=bp.boss.target){
+    if(grantXP(state.questXp, key, 100,
+               'Boss defeated: '+bp.boss.name+' (he pays up)')) confetti();
+  } else {
+    revokeXP(state.questXp, key, 100, 'Boss not defeated yet: '+bp.boss.name);
   }
 }
 function afterChange(date){
@@ -1478,8 +1498,10 @@ function toggleSuperman(dayId,id){
   var plan=SUPERMAN[dayId];
   rec.done=plan.items.every(function(it){return rec.checks[it.id];});
   if(rec.done){
-    var key=selected+':superman';
-    if(!state.questXp[key]){ state.questXp[key]=true; awardXP(30,'Superman frame session'); confetti(); }
+    if(grantXP(state.questXp, selected+':superman', 30,
+               'Superman frame session')) confetti();
+  } else {
+    revokeXP(state.questXp, selected+':superman', 30, 'Superman session undone');
   }
   save(); render();
 }
@@ -1516,8 +1538,11 @@ function renderFood(d){
   }).join('');
   Array.prototype.forEach.call($('foodList').querySelectorAll('[data-del]'),function(el){
     el.addEventListener('click',function(){
-      day(selected).foods.splice(+el.getAttribute('data-del'),1);
-      save(); render();
+      var dd=day(selected);
+      dd.foods.splice(+el.getAttribute('data-del'),1);
+      if(!dd.foods.length)
+        revokeXP(state.foodXp, selected, 5, 'Food log undone');
+      afterChange(selected);
     });
   });
 }
@@ -1566,10 +1591,8 @@ function renderHistory(){
 function toggleExercise(id){
   var d=day(selected), wasDone=isDone(d);
   d.checks[id]=!d.checks[id];
-  if(d.checks[id]){
-    var key=selected+':'+id;
-    if(!state.exXp[key]){ state.exXp[key]=true; awardXP(5,'Scene done'); }
-  }
+  if(d.checks[id]) grantXP(state.exXp, selected+':'+id, 5, 'Scene done');
+  else revokeXP(state.exXp, selected+':'+id, 5, 'Scene undone');
   if(!wasDone && isDone(d)) celebrateDay();
   afterChange(selected);
 }
@@ -1591,8 +1614,7 @@ $('markDone').addEventListener('click',function(){
   ALL_EX.forEach(function(id){
     if(!d.checks[id]){
       d.checks[id]=true;
-      var key=selected+':'+id;
-      if(!state.exXp[key]){ state.exXp[key]=true; state.xp+=5; }
+      grantXP(state.exXp, selected+':'+id, 5, 'Scene done', true);
     }
   });
   d.doneFlag=true;
@@ -1600,7 +1622,12 @@ $('markDone').addEventListener('click',function(){
   afterChange(selected);
 });
 $('clearDay').addEventListener('click',function(){
-  var d=day(selected); d.checks={}; d.doneFlag=false; save(); render();
+  var d=day(selected); d.checks={}; d.doneFlag=false;
+  ALL_EX.forEach(function(id){
+    revokeXP(state.exXp, selected+':'+id, 5, 'Scene undone', true);
+  });
+  afterChange(selected);
+  toast('↩️ Unticked — XP returned');
 });
 $('prevDay').addEventListener('click',function(){ selected=addDays(selected,-1); render(); });
 $('nextDay').addEventListener('click',function(){ selected=addDays(selected,1); render(); });
@@ -1674,7 +1701,7 @@ $('foodQty').addEventListener('input',function(){
 });
 function addFoodEntry(name,kcal,qty,protein,unit){
   day(selected).foods.push({name:name,kcal:kcal,qty:qty,protein:protein||0,unit:unit||''});
-  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First confession logged'); }
+  grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
 }
 $('addFood').addEventListener('click',function(){
@@ -1684,7 +1711,7 @@ $('addFood').addEventListener('click',function(){
   var withAcc=(f[4]==='s' && $('accCheck').checked);
   day(selected).foods.push({name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]});
   if(withAcc) day(selected).foods.push({name:'Sambar + chutney',kcal:60,qty:1,protein:3,unit:'serving'});
-  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First confession logged'); }
+  grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
   toast('🍛 '+f[0]+' × '+qty+(withAcc?' + sambar & chutney':'')+' logged');
   $('foodSearch').value=''; $('foodResults').innerHTML='';
@@ -1697,14 +1724,14 @@ $('addCustom').addEventListener('click',function(){
   $('customName').value=''; $('customKcal').value=''; $('customProtein').value='';
   addFoodEntry(name,kcal,1,protein>=0?protein:0);
 });
-$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan locked: 1,850 kcal · 120g protein'); });
+$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; afterChange(selected); toast('🎯 Plan locked: 1,850 kcal · 120g protein'); });
 $('saveGoal').addEventListener('click',function(){
   var g=parseInt($('goalInput').value,10);
-  if(g>=800){ state.goal=g; save(); render(); toast('🎯 Budget set to '+g+' kcal. Spend wisely.'); }
+  if(g>=800){ state.goal=g; afterChange(selected); toast('🎯 Budget set to '+g+' kcal. Spend wisely.'); }
 });
 $('saveProteinGoal').addEventListener('click',function(){
   var g=parseInt($('proteinGoalInput').value,10);
-  if(g>=20&&g<=300){ state.proteinGoal=g; save(); render(); toast('🥚 Protein heist target: '+g+'g'); }
+  if(g>=20&&g<=300){ state.proteinGoal=g; afterChange(selected); toast('🥚 Protein heist target: '+g+'g'); }
   else toast('Protein target must be 20g–300g, hero');
 });
 $('saveWeight').addEventListener('click',function(){
@@ -1729,13 +1756,13 @@ $('walkAddCustom').addEventListener('click',function(){
 });
 $('walkUndo').addEventListener('click',function(){
   var d=day(selected);
-  if(d.walkLog.length){ d.walk=Math.max(0,(d.walk||0)-d.walkLog.pop()); save(); render(); }
+  if(d.walkLog.length){ d.walk=Math.max(0,(d.walk||0)-d.walkLog.pop()); afterChange(selected); }
 });
 $('waterPlus').addEventListener('click',function(){
   var d=day(selected); d.water=Math.min(8,(d.water||0)+1); afterChange(selected);
 });
 $('waterMinus').addEventListener('click',function(){
-  var d=day(selected); d.water=Math.max(0,(d.water||0)-1); save(); render();
+  var d=day(selected); d.water=Math.max(0,(d.water||0)-1); afterChange(selected);
 });
 function logWake(hm){
   var d=day(selected); d.wake=hm||nowHM();
@@ -1976,8 +2003,7 @@ function advance(auto){
     var d=day(selected);
     if(!d.checks[st.id]){
       d.checks[st.id]=true;
-      var key=selected+':'+st.id;
-      if(!state.exXp[key]){ state.exXp[key]=true; state.xp+=5; }
+      grantXP(state.exXp, selected+':'+st.id, 5, 'Scene done', true);
       save();
     }
     beep();
@@ -2071,20 +2097,24 @@ document.addEventListener('keydown',function(e){
 var STAT_PERIODS = {7:'📊 This week', 30:'📊 This month', 91:'📊 Last 3 months',
                     182:'📊 Last 6 months', 365:'📊 Last year'};
 function xpInPeriod(start, end){
-  var questXpMap = {walk30:10, water:10, sleep:10, gym:50};
+  var questXpMap = {walk30:10, water:10, sleep:10, gym:50, superman:30};
   QUESTS.forEach(function(q){ questXpMap[q.id]=q.xp; });
   var total=0;
   Object.keys(state.questXp).forEach(function(k){
     var i=k.indexOf(':'); if(i!==10) return; /* skip boss:YYYY-Www (no exact date) */
     var date=k.slice(0,10), id=k.slice(11);
-    if(date>=start && date<=end && questXpMap[id]) total+=questXpMap[id];
+    if(date>=start && date<=end)
+      total += (typeof state.questXp[k]==='number') ? state.questXp[k]
+                                                    : (questXpMap[id]||0);
   });
   Object.keys(state.exXp).forEach(function(k){
     var date=k.slice(0,10);
-    if(date>=start && date<=end) total+=5;
+    if(date>=start && date<=end)
+      total += (typeof state.exXp[k]==='number') ? state.exXp[k] : 5;
   });
   Object.keys(state.foodXp).forEach(function(date){
-    if(date>=start && date<=end) total+=5;
+    if(date>=start && date<=end)
+      total += (typeof state.foodXp[date]==='number') ? state.foodXp[date] : 5;
   });
   return total;
 }
