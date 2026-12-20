@@ -98,6 +98,9 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .guidedimg{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #4a3423;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #4a3423}
 .progressdots{color:var(--muted);letter-spacing:.3em}
+.overlay.ready .timer{color:var(--accent);animation:pop .45s ease}
+.overlay.ready .guidedimg{outline:3px solid var(--accent);outline-offset:3px}
+.readylabel{color:var(--accent);font-weight:bold;letter-spacing:.15em;text-transform:uppercase;margin:0}
 
 /* Food */
 .foodrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #241d17}
@@ -135,7 +138,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 <body>
 <div class="wrap">
   <h1>🎬 Mubi's Fitness Quest</h1>
-  <p class="sub">Fifteen minutes a day. No crew, no equipment — just you, like your films.</p>
+  <p class="sub">15 minutes. No crew, no gym, no excuses — your chair has had enough screen time.</p>
 
   <!-- Character / level -->
   <section class="card hero" aria-label="Your character and level">
@@ -147,9 +150,9 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
     </div>
     <p class="small muted" id="xpText">0 XP</p>
     <div class="stats">
-      <div><b><span class="flame" id="flame">🔥</span> <span id="streak">0</span></b><span class="small muted">day streak</span></div>
-      <div><b id="totalDays">0</b><span class="small muted">workouts done</span></div>
-      <div><b id="badgeCount">0</b><span class="small muted">badges</span></div>
+      <div><b><span class="flame" id="flame">🔥</span> <span id="streak">0</span></b><span class="small muted">day streak (don't break the chain)</span></div>
+      <div><b id="totalDays">0</b><span class="small muted">scenes wrapped</span></div>
+      <div><b id="badgeCount">0</b><span class="small muted">trophies</span></div>
     </div>
   </section>
 
@@ -162,53 +165,53 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
         <input type="date" id="dateInput">
       </div>
       <button id="nextDay" aria-label="Next day">→</button>
-      <button id="todayBtn">Today</button>
+      <button id="todayBtn">Today!</button>
     </div>
     <div class="week" id="weekView" aria-label="This week"></div>
-    <p class="small muted">Tap any day to view or backfill it. Life happens; the quest forgives.</p>
+    <p class="small muted">Forgot to log yesterday? Backfill it. The continuity department won't tell. 🤫</p>
   </section>
 
   <!-- Quests -->
   <section class="card" aria-label="Daily quests">
-    <h2>⚔️ Today's quests</h2>
+    <h2>⚔️ Today's missions (main quest: show up)</h2>
     <div id="questList"></div>
   </section>
 
   <!-- Weekly boss -->
   <section class="card" aria-label="Weekly boss challenge">
-    <h2>🐉 Weekly boss challenge</h2>
+    <h2>🐉 Weekly boss fight (he pays 100 XP)</h2>
     <div id="bossBox"></div>
   </section>
 
   <!-- Routine -->
   <section class="card" aria-label="Daily routine">
-    <h2>🏋️ The 15-minute routine</h2>
-    <p class="note small">General wellness, not medical advice. Mild stretch and effort are fine —
+    <h2>🏋️ The 15-minute main quest</h2>
+    <p class="note small">Director's note: general wellness, not medical advice. Mild stretch and effort are fine —
     stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
     <div class="diffbox" id="difficultyBox"></div>
     <div class="row" style="margin-bottom:12px">
-      <div class="grow"><label for="difficultySelect">Strength difficulty</label>
+      <div class="grow"><label for="difficultySelect">How spicy should strength be?</label>
         <select id="difficultySelect">
-          <option value="auto">Auto (levels up as you train)</option>
-          <option value="1">Level 1 — Warm-up act</option>
-          <option value="2">Level 2 — Main scene</option>
-          <option value="3">Level 3 — Final boss</option>
+          <option value="auto">Auto (gets spicier as you train)</option>
+          <option value="1">Level 1 — Warm-up act (gentle villain)</option>
+          <option value="2">Level 2 — Main scene (villain has dialogue)</option>
+          <option value="3">Level 3 — Final boss (he brought friends)</option>
         </select></div>
     </div>
-    <p><button class="primary" id="startGuided" style="width:100%">▶ Start guided mode</button></p>
+    <p><button class="primary" id="startGuided" style="width:100%">▶ Roll camera — guided mode</button></p>
     <div id="routineList"></div>
     <div class="row" style="margin-top:14px">
-      <button class="primary grow" id="markDone">✓ Mark whole day done</button>
-      <button class="ghost" id="clearDay">Clear checks</button>
+      <button class="primary grow" id="markDone">✓ Wrap the whole day</button>
+      <button class="ghost" id="clearDay">Untick all (oops button)</button>
     </div>
     <p class="small muted" id="dayStatus"></p>
   </section>
 
   <!-- Walking, water, sleep -->
   <section class="card" aria-label="Walking, water and sleep">
-    <h2>🚶 Side quests</h2>
-    <h3>Walking</h3>
-    <p><span class="big" id="walkTotal">0</span> <span class="muted">min walked</span>
+    <h2>🚶 Side quests (easy XP, zero drama)</h2>
+    <h3>Walking — location scouting 🚶</h3>
+    <p><span class="big" id="walkTotal">0</span> <span class="muted">min scouted</span>
        <span class="muted" id="walkWeek"></span></p>
     <div class="row">
       <button data-walk="10">+10 min</button>
@@ -217,23 +220,23 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
       <button class="ghost" id="walkUndo">↩ Undo</button>
     </div>
     <div class="row" style="margin-top:10px">
-      <div class="grow"><label for="walkCustom">Custom minutes</label>
+      <div class="grow"><label for="walkCustom">Custom minutes (heroic detours count)</label>
         <input type="number" id="walkCustom" min="1" max="600" inputmode="numeric" placeholder="e.g. 45"></div>
-      <button id="walkAddCustom" style="align-self:end">+ Add walk</button>
+      <button id="walkAddCustom" style="align-self:end">+ Log the scout</button>
     </div>
-    <p class="small muted">20 min earns the walking quest · 30 min earns a bonus. 🚶</p>
+    <p class="small muted">20 min clears the quest · 30 min = bonus loot. Your legs are the location van now. 🚶</p>
     <div class="sidegrid">
       <div>
-        <h3>Water</h3>
-        <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 glasses</span></p>
+        <h3>Water — hero hydration 💧</h3>
+        <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 glasses (plants envy you)</span></p>
         <div class="row">
           <button id="waterMinus" aria-label="Remove a glass">−</button>
-          <button class="primary grow" id="waterPlus">+ Glass 🥤</button>
+          <button class="primary grow" id="waterPlus">+ One glass down 🥤</button>
         </div>
       </div>
       <div>
-        <h3>Sleep</h3>
-        <p class="small muted" id="sleepText">Not logged yet.</p>
+        <h3>Sleep — offline rendering 😴</h3>
+        <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
         <div class="row">
           <div class="grow"><label for="sleepInput">Hours slept</label>
             <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
@@ -245,9 +248,8 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 
   <!-- Food -->
   <section class="card" aria-label="Food and calories">
-    <h2>🍛 Food log</h2>
-    <p class="small muted">Calorie values are rough estimates for a typical serving — good enough
-    for awareness, not exact science.</p>
+    <h2>🍛 Fuel log (snacks included, no judgement)</h2>
+    <p class="small muted">Calories are rough estimates, not lab results. Close enough beats perfect-but-never-logged.</p>
     <p><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">1850</span> kcal</span>
        <span class="muted" id="kcalLeft"></span></p>
     <div class="kcalbar"><div class="kcalfill" id="kcalFill"></div></div>
@@ -269,15 +271,15 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
       </ul>
     </details>
 
-    <label for="foodSelect">Add a food</label>
+    <label for="foodSelect">Add a food (yes, the murukku too)</label>
     <select id="foodSelect"></select>
     <div class="grid2" style="margin-top:10px">
-      <div><label for="foodQty">Quantity (servings)</label>
+      <div><label for="foodQty">Quantity (servings — be honest, hero)</label>
         <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal"></div>
-      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add food</button></div>
+      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add to the plot</button></div>
     </div>
 
-    <h3>Custom food</h3>
+    <h3>Mystery food? Log it anyway 🕵️</h3>
     <div class="grid2">
       <div><label for="customName">Name</label><input type="text" id="customName" placeholder="e.g. Amma's pongal"></div>
       <div><label for="customKcal">Calories (kcal)</label>
@@ -286,31 +288,31 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
     <div class="grid2" style="margin-top:10px">
       <div><label for="customProtein">Protein (g, optional)</label>
         <input type="number" id="customProtein" min="0" inputmode="decimal" placeholder="e.g. 12"></div>
-      <div style="align-self:end"><button id="addCustom" style="width:100%">+ Add custom food</button></div>
+      <div style="align-self:end"><button id="addCustom" style="width:100%">+ Log the mystery</button></div>
     </div>
 
     <div id="foodList"></div>
 
-    <h3>Daily goals</h3>
+    <h3>Daily targets 🎯</h3>
     <p class="muted">🎯 Mubi's plan (75kg, 176cm, 23, mostly sitting): burn ≈2,090 kcal/day → eat <b>1,850 kcal</b> + <b>120g protein</b> to lose ~0.3–0.4 kg/week. Re-check after 2 weeks of weight logs.</p>
-    <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan (1,850 kcal · 120g protein)</button></p>
+    <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan (1,850 kcal · 120g protein) 🎬</button></p>
     <div class="row">
       <div class="grow"><label for="goalInput">Calorie goal (kcal)</label>
         <input type="number" id="goalInput" min="800" step="50" inputmode="numeric"></div>
-      <button id="saveGoal" style="align-self:end">Save goal</button>
+      <button id="saveGoal" style="align-self:end">Lock it in</button>
     </div>
     <div class="row" style="margin-top:10px">
       <div class="grow"><label for="proteinGoalInput">Protein goal (g)</label>
         <input type="number" id="proteinGoalInput" min="20" max="300" step="5" inputmode="numeric"></div>
-      <button id="saveProteinGoal" style="align-self:end">Save goal</button>
+      <button id="saveProteinGoal" style="align-self:end">Lock it in</button>
     </div>
   </section>
 
   <!-- Weight -->
   <section class="card" aria-label="Weight log">
-    <h2>⚖️ Weight (optional)</h2>
+    <h2>⚖️ Weight (optional — the scale is not the director)</h2>
     <div class="row">
-      <div class="grow"><label for="weightInput">Weight today (kg)</label>
+      <div class="grow"><label for="weightInput">Weight today (kg, morning = fairest)</label>
         <input type="number" id="weightInput" min="20" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 68.5"></div>
       <button id="saveWeight" style="align-self:end">Save</button>
     </div>
@@ -320,58 +322,59 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 
   <!-- Badges -->
   <section class="card" aria-label="Badges">
-    <h2>🏆 Badges</h2>
+    <h2>🏆 Trophy shelf</h2>
     <div class="badges" id="badgeGrid"></div>
   </section>
 
   <!-- History -->
   <section class="card" aria-label="History">
-    <h2>📅 Last 5 weeks</h2>
+    <h2>📅 Last 5 weeks (the rushes)</h2>
     <div class="history" id="historyGrid"></div>
-    <p class="small muted">Green = workout done · amber = partly done · tap a square to open that day.</p>
+    <p class="small muted">Green = wrapped · amber = half-shot · blank = the chair won that day. Tap a square to open it.</p>
   </section>
 
   <!-- Backup -->
   <section class="card" aria-label="Backup">
-    <h2>💾 Your data</h2>
-    <p class="small muted">Everything — workouts, food, weight, XP, levels, badges — is stored only
+    <h2>💾 Save game</h2>
+    <p class="small muted">Your whole save file — workouts, food, weight, XP, trophies — lives only
     in this browser on this device. No account, no tracking, nothing leaves your phone.
-    Export a backup now and then, especially before clearing browser data or switching phones.</p>
+    Download a backup now and then, especially before clearing browser data or switching phones. Losing a save file is the real final boss.</p>
     <div class="row">
-      <button id="exportBtn">⬇ Export backup</button>
-      <button id="importBtn">⬆ Import backup</button>
+      <button id="exportBtn">⬇ Download save file</button>
+      <button id="importBtn">⬆ Load save file</button>
       <input type="file" id="importFile" accept="application/json" hidden aria-label="Choose backup file">
     </div>
     <p class="small muted" id="backupMsg" role="status"></p>
   </section>
 
-  <footer>Shot solo. Trained solo. 🎥</footer>
+  <footer>Shot solo. Trained solo. Snacks were harmed. 🎥</footer>
 </div>
 
 <!-- Guided overlay -->
 <div class="overlay" id="guided" role="dialog" aria-modal="true" aria-label="Guided workout">
   <p class="progressdots" id="guidedProgress"></p>
   <p class="muted" id="guidedPart"></p>
+  <p class="readylabel" id="guidedReady" hidden>🎬 Get ready…</p>
   <img class="guidedimg" id="guidedImg" alt="">
   <p class="guidedname" id="guidedName"></p>
   <p class="exmeta" id="guidedMeta"></p>
   <p class="cue" id="guidedCue" style="max-width:420px"></p>
   <p class="timer" id="guidedTimer" aria-live="off">0:30</p>
   <div class="row" style="justify-content:center">
-    <button id="gBack">← Back</button>
-    <button class="primary" id="gPause">⏸ Pause</button>
-    <button id="gSkip">Skip →</button>
+    <button id="gBack">← Previous scene</button>
+    <button class="primary" id="gPause">⏸ Intermission</button>
+    <button id="gSkip">Skip scene →</button>
   </div>
-  <p><button class="ghost" id="gExit">✕ Exit guided mode</button></p>
+  <p><button class="ghost" id="gExit">✕ Cut! Exit guided mode</button></p>
 </div>
 
 <!-- Level up -->
 <div class="levelup" id="levelUp" role="dialog" aria-modal="true" aria-label="Level up">
   <div class="inner">
     <span class="avatar" id="levelUpAvatar">⭐</span>
-    <h2 style="font-size:2.2rem;margin:.2em 0">LEVEL UP!</h2>
+    <h2 style="font-size:2.2rem;margin:.2em 0">LEVEL UP, HERO!</h2>
     <p id="levelUpText" style="font-size:1.2rem"></p>
-    <button class="primary" id="levelUpClose">Let's go 🎬</button>
+    <button class="primary" id="levelUpClose">Back to set 🎬</button>
   </div>
 </div>
 
@@ -383,7 +386,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 var STORE_KEY = 'mubi-fitness-quest-v1';
 
 var ROUTINE = [
-  { part:'🌿 Mobility', items:[
+  { part:'🌿 Act 1: Unfold yourself', items:[
     {id:'neck',      name:'Neck stretch',        meta:'30s each side', secs:60, cue:'Ear toward shoulder, gentle. Switch sides halfway.'},
     {id:'shoulder',  name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.'},
     {id:'chest',     name:'Chest opener',        meta:'30s',           secs:30, cue:'Hands behind back or on a door frame, open the chest. Editing posture, undone.'},
@@ -393,14 +396,14 @@ var ROUTINE = [
     {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
     {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Wall push, back heel down. Rider legs, thank you.'}
   ]},
-  { part:'💪 Strength — 2 rounds', rounds:2, items:[
+  { part:'💪 Act 2: Fight scene — 2 rounds', rounds:2, items:[
     {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
     {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: wall or knees down. Body in one straight line.'},
     {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.'},
     {id:'lunges',  name:'Reverse lunges',meta:'8 each side',  secs:60, cue:'Step back, torso tall, front knee steady.'},
     {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.'}
   ]},
-  { part:'🌙 Cool-down', items:[
+  { part:'🌙 Act 3: Cool-down & credits', items:[
     {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
     {id:'fold',       name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
     {id:'breathing',  name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
@@ -456,49 +459,49 @@ var LEVELS = [
 ];
 
 var BADGES = [
-  {id:'first',    icon:'🎬', name:'First Take',      desc:'Finish your first workout', test:function(s){return s.totalDone>=1;}},
-  {id:'streak3',  icon:'🔥', name:'On a Roll',       desc:'3-day streak',              test:function(s){return s.bestStreak>=3;}},
-  {id:'streak7',  icon:'🌋', name:'Week of Fire',    desc:'7-day streak',              test:function(s){return s.bestStreak>=7;}},
-  {id:'streak30', icon:'☀️', name:'Unstoppable',     desc:'30-day streak',             test:function(s){return s.bestStreak>=30;}},
-  {id:'push100',  icon:'💪', name:'100 Push-ups',    desc:'100 push-ups total',        test:function(s){return s.pushups>=100;}},
-  {id:'push500',  icon:'🦍', name:'500 Push-ups',    desc:'500 push-ups total',        test:function(s){return s.pushups>=500;}},
-  {id:'squat500', icon:'🦵', name:'500 Squats',      desc:'500 squats total',          test:function(s){return s.squats>=500;}},
-  {id:'food7',    icon:'🍛', name:'Food Logger',     desc:'Log food on 7 days',        test:function(s){return s.foodDays>=7;}},
-  {id:'days10',   icon:'🎞️', name:'10 Workouts',     desc:'10 workouts done',          test:function(s){return s.totalDone>=10;}},
-  {id:'days50',   icon:'🏆', name:'50 Workouts',     desc:'50 workouts done',          test:function(s){return s.totalDone>=50;}},
-  {id:'level5',   icon:'📷', name:'Crew Member',     desc:'Reach level 5',             test:function(s){return s.level>=5;}},
-  {id:'level8',   icon:'🎬', name:'Director',        desc:'Reach level 8',             test:function(s){return s.level>=8;}},
-  {id:'boss1',    icon:'🐉', name:'Boss Slayer',     desc:'Defeat a weekly boss',      test:function(s){return s.bossWins>=1;}}
+  {id:'first',    icon:'🎬', name:'First Take',      desc:'Workout #1 done. The legend begins (quietly).', test:function(s){return s.totalDone>=1;}},
+  {id:'streak3',  icon:'🔥', name:'On a Roll',       desc:'3-day streak. Momentum has entered the chat.',              test:function(s){return s.bestStreak>=3;}},
+  {id:'streak7',  icon:'🌋', name:'Week of Fire',    desc:'7-day streak. Your chair filed a complaint.',              test:function(s){return s.bestStreak>=7;}},
+  {id:'streak30', icon:'☀️', name:'Unstoppable',     desc:'30-day streak. Basically a franchise now.',             test:function(s){return s.bestStreak>=30;}},
+  {id:'push100',  icon:'💪', name:'Century Club',    desc:'100 push-ups total. Floor: defeated.',        test:function(s){return s.pushups>=100;}},
+  {id:'push500',  icon:'🦍', name:'Push-up Menace',  desc:'500 push-ups total. The floor fears you.',        test:function(s){return s.pushups>=500;}},
+  {id:'squat500', icon:'🦵', name:'Thighs of Thunder', desc:'500 squats total. Stairs tremble.',          test:function(s){return s.squats>=500;}},
+  {id:'food7',    icon:'🍛', name:'Snack Confessor', desc:'Food logged on 7 days. Honesty looks good on you.',        test:function(s){return s.foodDays>=7;}},
+  {id:'days10',   icon:'🎞️', name:'10 Workouts',     desc:'10 workouts done (a short film)',          test:function(s){return s.totalDone>=10;}},
+  {id:'days50',   icon:'🏆', name:'50 Workouts',     desc:'50 workouts done (feature length!)',          test:function(s){return s.totalDone>=50;}},
+  {id:'level5',   icon:'📷', name:'Crew Member',     desc:'Reach level 5. Someone get this hero a call sheet.',             test:function(s){return s.level>=5;}},
+  {id:'level8',   icon:'🎬', name:'Director',        desc:'Reach level 8. Director\'s chair: yours.',             test:function(s){return s.level>=8;}},
+  {id:'boss1',    icon:'🐉', name:'Boss Slayer',     desc:'Defeated a weekly boss. He had it coming.',      test:function(s){return s.bossWins>=1;}}
 ];
 
 var QUESTS = [
-  {id:'mobility', icon:'🌿', name:'Warm-up act',      desc:'Finish all mobility exercises', xp:20,
+  {id:'mobility', icon:'🌿', name:'Unfold the editor', desc:'Finish all mobility — un-pretzel yourself', xp:20,
    test:function(d){ return ROUTINE[0].items.every(function(it){return d.checks[it.id];}); }},
-  {id:'strength', icon:'💪', name:'Main scene',       desc:'Finish all strength exercises', xp:30,
+  {id:'strength', icon:'💪', name:'Fight scene',       desc:'Finish all strength exercises (the chair fears you now)', xp:30,
    test:function(d){ return ROUTINE[1].items.every(function(it){return d.checks[it.id];}); }},
-  {id:'fullday',  icon:'🎬', name:"That's a wrap",    desc:'Complete the full routine',     xp:50,
+  {id:'fullday',  icon:'🎬', name:"That's a wrap",    desc:'Complete the full routine. Roll credits, eat protein.',     xp:50,
    test:function(d){ return isDone(d); }},
-  {id:'logfood',  icon:'🍛', name:'Fuel check',       desc:'Log at least 3 foods today',    xp:15,
+  {id:'logfood',  icon:'🍛', name:'Confess the snacks', desc:'Log at least 3 foods — murukku counts, hero',    xp:15,
    test:function(d){ return d.foods.length>=3; }},
-  {id:'protein',  icon:'🥚', name:'Protein hero',     desc:'Hit your daily protein goal', xp:15,
+  {id:'protein',  icon:'🥚', name:'Protein heist',     desc:'Hit your daily protein goal. Steal it all.', xp:15,
    test:function(d,goal,proteinGoal){ return dayProtein(d)>=(proteinGoal||90); }},
-  {id:'walk',     icon:'🚶', name:'Location scout',   desc:'Walk 20 minutes today (30 for a bonus)', xp:15,
+  {id:'walk',     icon:'🚶', name:'Location scout',   desc:'Scout locations for 20 min (30 = bonus loot)', xp:15,
    test:function(d){ return (d.walk||0)>=20; }},
-  {id:'undergoal',icon:'🎯', name:'On budget',        desc:'Finish the day at or under your calorie goal (with food logged)', xp:20,
+  {id:'undergoal',icon:'🎯', name:'Under budget',      desc:'End the day at/under your calorie goal (no invisible meals)', xp:20,
    test:function(d,goal){ var t=dayKcal(d); return t>0 && t<=goal; }}
 ];
 
 var BOSSES = [
-  {id:'pushups', icon:'💪', name:'The Push-up Hydra', target:100, unit:'push-ups',
-   desc:'100 push-ups this week (counted from checked strength days, approx.)'},
-  {id:'squats',  icon:'🦵', name:'The Squat Mountain', target:150, unit:'squats',
-   desc:'150 squats this week (counted from checked strength days, approx.)'},
-  {id:'routines',icon:'🎬', name:'The Marathon Shoot', target:5, unit:'full routines',
-   desc:'Complete the full routine on 5 days this week'},
-  {id:'walk',    icon:'🚶', name:'The Long Location Scout', target:150, unit:'walking minutes',
-   desc:'Walk 150 minutes total this week'},
-  {id:'food',    icon:'🍛', name:'The Fuel Keeper', target:7, unit:'food-log days',
-   desc:'Log food on all 7 days this week'}
+  {id:'pushups', icon:'💪', name:'The Push-up Hydra (many arms, all rude)', target:100, unit:'push-ups',
+   desc:'100 push-ups this week. Cut off one rep, two more appear. (Approx. count)'},
+  {id:'squats',  icon:'🦵', name:'Mount Squatmore', target:150, unit:'squats',
+   desc:'150 squats this week. The mountain is just your legs complaining. (Approx. count)'},
+  {id:'routines',icon:'🎬', name:'The 5-Day Shoot (no overtime pay)', target:5, unit:'full routines',
+   desc:'Complete the full routine on 5 days this week. Craft services = protein.'},
+  {id:'walk',    icon:'🚶', name:'Sir Walks-A-Lot', target:150, unit:'walking minutes',
+   desc:'Walk 150 minutes this week. He never sits. Suspicious.'},
+  {id:'food',    icon:'🍛', name:'The Snack Accountant', target:7, unit:'food-log days',
+   desc:'Log food on all 7 days this week. He audits the murukku.'}
 ];
 
 /* ================= State ================= */
@@ -619,7 +622,7 @@ function awardXP(amount, reason){
   if(after.level>before){
     document.getElementById('levelUpAvatar').textContent = after.icon;
     document.getElementById('levelUpText').textContent =
-      'Level '+after.level+' · '+after.title+' — the production is levelling up!';
+      'Level '+after.level+' · '+after.title+' — bigger trailer, same hero!';
     document.getElementById('levelUp').classList.add('open');
     confetti();
   }
@@ -633,7 +636,7 @@ function checkBadges(){
   if(fresh.length){
     save();
     fresh.forEach(function(b,i){
-      setTimeout(function(){ toast('🏆 Badge unlocked: '+b.name+'!'); confetti(); }, i*900);
+      setTimeout(function(){ toast('🏆 Trophy unlocked: '+b.name+'! Shelf it.'); confetti(); }, i*900);
     });
   }
 }
@@ -643,16 +646,16 @@ function checkQuests(date){
     var key=date+':'+q.id;
     if(!state.questXp[key] && q.test(d, state.goal, state.proteinGoal)){
       state.questXp[key]=true;
-      awardXP(q.xp, 'Quest: '+q.name);
+      awardXP(q.xp, 'Quest cleared: '+q.name);
     }
   });
 }
 function checkSideQuests(date){
   var d=day(date);
   var awards=[
-    ['walk30', (d.walk||0)>=30, 10, 'Walking bonus: 30 min'],
-    ['water',  (d.water||0)>=8, 10, 'Hydration hero: 8 glasses'],
-    ['sleep',  d.sleep!==null && d.sleep>=7, 10, 'Well rested: 7+ hrs sleep']
+    ['walk30', (d.walk||0)>=30, 10, 'Walking bonus: 30 min scouted'],
+    ['water',  (d.water||0)>=8, 10, 'Hydration hero: 8 glasses down'],
+    ['sleep',  d.sleep!==null && d.sleep>=7, 10, 'Well rested: 7+ hrs offline rendering']
   ];
   awards.forEach(function(a){
     var key=date+':'+a[0];
@@ -695,7 +698,7 @@ function checkBoss(date){
   var bp=bossProgress(date), key='boss:'+bp.key;
   if(bp.total>=bp.boss.target && !state.questXp[key]){
     state.questXp[key]=true;
-    awardXP(100, 'Weekly boss defeated: '+bp.boss.name);
+    awardXP(100, 'Boss defeated: '+bp.boss.name+' (he pays up)');
     confetti();
   }
 }
@@ -717,8 +720,8 @@ function render(){
   $('xpFill').style.width=pct+'%';
   $('xpBarWrap').setAttribute('aria-valuenow',pct);
   $('xpText').textContent = li.nextAt
-    ? state.xp+' XP · '+(li.nextAt-state.xp)+' XP to Level '+(li.level+1)+' ('+li.nextTitle+')'
-    : state.xp+' XP · Max level. Final boss defeated.';
+    ? state.xp+' XP · '+(li.nextAt-state.xp)+' XP to Level '+(li.level+1)+' ('+li.nextTitle+') — promotion incoming'
+    : state.xp+' XP · Max level. The boss works for you now.';
   $('streak').textContent=s.streak;
   $('flame').textContent = s.streak>=7 ? '🌋' : (s.streak>0 ? '🔥' : '🕯️');
   $('totalDays').textContent=s.totalDone;
@@ -747,7 +750,7 @@ function renderQuests(d){
   $('questList').innerHTML=QUESTS.map(function(q){
     var done=q.test(d,state.goal,state.proteinGoal);
     var desc=q.id==='protein'
-      ? 'Hit your protein goal ('+state.proteinGoal+'g) — at '+dayProtein(d)+'g now'
+      ? 'Steal '+state.proteinGoal+'g protein — '+dayProtein(d)+'g in the bag so far'
       : q.desc;
     return '<div class="quest'+(done?' done':'')+'"><span class="icon">'+q.icon+'</span>'+
       '<div><div class="qname"><b>'+esc(q.name)+'</b>'+(done?' ✓':'')+'</div>'+
@@ -762,7 +765,7 @@ function renderBoss(){
   var pct=Math.min(100,Math.round(bp.total/boss.target*100));
   $('bossBox').innerHTML=
     '<div class="quest'+(done?' done':'')+'"><span class="icon">'+boss.icon+'</span>'+
-    '<div class="grow"><div class="qname"><b>'+esc(boss.name)+'</b>'+(done?' ✓ defeated!':'')+'</div>'+
+    '<div class="grow"><div class="qname"><b>'+esc(boss.name)+'</b>'+(done?' ✓ defeated! (loot collected)':'')+'</div>'+
     '<div class="small muted">'+esc(boss.desc)+'</div>'+
     '<div class="kcalbar"><div class="bossfill" style="width:'+pct+'%"></div></div>'+
     '<div class="small muted">'+bp.total+' / '+boss.target+' '+esc(boss.unit)+
@@ -771,28 +774,28 @@ function renderBoss(){
 }
 function renderDifficulty(){
   var lvl=difficulty(), done=completedDaysCount(), auto=autoDifficulty();
-  var names={1:'Warm-up act',2:'Main scene',3:'Final boss'};
+  var names={1:'Warm-up act (gentle villain)',2:'Main scene (villain has dialogue)',3:'Final boss (he brought friends)'};
   var progress = lvl>=3
-    ? 'Max difficulty — full final-boss mode. 🐉'
-    : (lvl===1 ? (7-done)+' more completed days to Level 2'
-               : (21-done)+' more completed days to Level 3');
+    ? 'Max difficulty. The boss brought his whole family. 🐉'
+    : (lvl===1 ? (7-done)+' more wrapped days until the villain gets dialogue (Level 2)'
+               : (21-done)+' more wrapped days until the boss brings friends (Level 3)');
   if(parseInt(state.difficulty,10)>=1 && lvl!==auto)
     progress+=' · (manual override; auto would be Level '+auto+')';
-  $('difficultyBox').innerHTML='<b>💪 Strength difficulty: Level '+lvl+' · '+names[lvl]+'</b>'+
-    '<div class="small muted">'+done+' workouts completed · '+progress+'</div>';
+  $('difficultyBox').innerHTML='<b>🌶️ Spice level: Level '+lvl+' · '+names[lvl]+'</b>'+
+    '<div class="small muted">'+done+' scenes wrapped · '+progress+'</div>';
   $('difficultySelect').value=state.difficulty;
 }
 function renderSide(d){
   $('walkTotal').textContent=d.walk||0;
   var monday=weekMonday(selected), weekTotal=0;
   for(var i=0;i<7;i++) weekTotal+=(peekDay(addDays(monday,i)).walk||0);
-  $('walkWeek').textContent='· '+weekTotal+' min this week';
+  $('walkWeek').textContent='· '+weekTotal+' min scouted this week';
   $('walkUndo').disabled=!(d.walkLog&&d.walkLog.length);
   $('waterTotal').textContent=d.water||0;
   $('sleepInput').value=(d.sleep===null||d.sleep===undefined)?'':d.sleep;
   $('sleepText').textContent=(d.sleep===null||d.sleep===undefined)
-    ? 'Not logged yet. 7+ hrs earns XP. 😴'
-    : 'Logged: '+d.sleep+' hrs'+(d.sleep>=7?' · well rested ✓':' · early night tonight, hero');
+    ? 'Not logged yet. 7+ hrs of offline rendering earns XP. 😴'
+    : 'Rendered: '+d.sleep+' hrs'+(d.sleep>=7?' · fully charged ✓':' · director says early night, hero');
 }
 function renderRoutine(d){
   var html='';
@@ -814,15 +817,15 @@ function renderRoutine(d){
   });
   var n=checkedCount(d);
   $('dayStatus').textContent = isDone(d)
-    ? '🎬 Day complete. That\'s a wrap!'
-    : n+' of '+ALL_EX.length+' exercises done'+(selected===todayStr()?' today.':' on this day.');
+    ? '🎬 That\'s a wrap! Go eat protein, hero.'
+    : n+' of '+ALL_EX.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
 }
 function renderFood(d){
   var total=dayKcal(d);
   $('kcalTotal').textContent=total;
   $('kcalGoalText').textContent=state.goal;
   var left=state.goal-total;
-  $('kcalLeft').textContent = left>=0 ? '· '+left+' kcal left' : '· '+(-left)+' kcal over (no drama, tomorrow is a new scene)';
+  $('kcalLeft').textContent = left>=0 ? '· '+left+' kcal left in the budget' : '· '+(-left)+' kcal over — plot twist, not a tragedy. Tomorrow: new scene.';
   var fill=$('kcalFill');
   fill.style.width=Math.min(100,total/state.goal*100)+'%';
   fill.className='kcalfill'+(total>state.goal?' over':'');
@@ -831,11 +834,11 @@ function renderFood(d){
   $('proteinTotal').textContent=protein;
   $('proteinGoalText').textContent=state.proteinGoal;
   var pLeft=state.proteinGoal-protein;
-  $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g to go' : '· goal smashed 💪';
+  $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g protein still at large' : '· protein heist complete 💪';
   $('proteinFill').style.width=Math.min(100,protein/state.proteinGoal*100)+'%';
   $('proteinGoalInput').value=state.proteinGoal;
   if(!d.foods.length){
-    $('foodList').innerHTML='<p class="muted small">Nothing logged yet. Every hero needs fuel. 🍛</p>';
+    $('foodList').innerHTML='<p class="muted small">Nothing logged. Either you\'re fasting, or the murukku is hiding. 🍛</p>';
     return;
   }
   $('foodList').innerHTML=d.foods.map(function(f,i){
@@ -861,10 +864,10 @@ function renderWeight(){
   if(entries.length>=2){
     var diff=(entries[entries.length-1].kg-entries[0].kg).toFixed(1);
     $('weightTrend').textContent='From '+entries[0].kg+' kg ('+entries[0].date+') to '+
-      entries[entries.length-1].kg+' kg — '+(diff>0?'+':'')+diff+' kg overall. Trend matters, single days don\'t.';
+      entries[entries.length-1].kg+' kg — '+(diff>0?'+':'')+diff+' kg overall. Watch the trend, ignore daily drama.';
   } else if(entries.length===1){
-    $('weightTrend').textContent='One entry logged. Add another in a week or so to see a trend.';
-  } else $('weightTrend').textContent='No entries yet — totally optional.';
+    $('weightTrend').textContent='One weigh-in logged. Add another in a week — sequels need a first film.';
+  } else $('weightTrend').textContent='No weigh-ins yet. The scale can wait; it\'s not the director.';
   $('weightList').innerHTML=entries.slice(-7).reverse().map(function(e){
     return '<div class="foodrow"><span class="grow">'+e.date+'</span><b>'+e.kg+' kg</b></div>';
   }).join('');
@@ -899,14 +902,14 @@ function toggleExercise(id){
   d.checks[id]=!d.checks[id];
   if(d.checks[id]){
     var key=selected+':'+id;
-    if(!state.exXp[key]){ state.exXp[key]=true; awardXP(5,'Exercise done'); }
+    if(!state.exXp[key]){ state.exXp[key]=true; awardXP(5,'Scene done'); }
   }
   if(!wasDone && isDone(d)) celebrateDay();
   afterChange(selected);
 }
 function celebrateDay(){
   confetti();
-  toast('🎬 Day complete! That\'s a wrap, hero.');
+  toast('🎬 That\'s a wrap! Hero status: confirmed.');
 }
 $('markDone').addEventListener('click',function(){
   var d=day(selected), wasDone=isDone(d);
@@ -940,7 +943,7 @@ $('dateInput').addEventListener('change',function(){
 function addFoodEntry(name,kcal,qty,protein){
   day(selected).foods.push({name:name,kcal:kcal,qty:qty,protein:protein||0});
   var key=selected+':food'+day(selected).foods.length;
-  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First food logged'); }
+  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First confession logged'); }
   afterChange(selected);
 }
 $('addFood').addEventListener('click',function(){
@@ -951,24 +954,24 @@ $('addFood').addEventListener('click',function(){
 $('addCustom').addEventListener('click',function(){
   var name=$('customName').value.trim(), kcal=parseFloat($('customKcal').value);
   var protein=parseFloat($('customProtein').value);
-  if(!name||!(kcal>=0)){ toast('Give the food a name and calories first'); return; }
+  if(!name||!(kcal>=0)){ toast('Name + calories, hero — the accountant is watching'); return; }
   $('customName').value=''; $('customKcal').value=''; $('customProtein').value='';
   addFoodEntry(name,kcal,1,protein>=0?protein:0);
 });
 $('saveGoal').addEventListener('click',function(){
-$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan applied: 1,850 kcal · 120g protein'); });
+$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan locked: 1,850 kcal · 120g protein. Action!'); });
   var g=parseInt($('goalInput').value,10);
-  if(g>=800){ state.goal=g; save(); render(); toast('🎯 Goal set to '+g+' kcal'); }
+  if(g>=800){ state.goal=g; save(); render(); toast('🎯 Budget set to '+g+' kcal. Spend wisely.'); }
 });
 $('saveProteinGoal').addEventListener('click',function(){
   var g=parseInt($('proteinGoalInput').value,10);
-  if(g>=20&&g<=300){ state.proteinGoal=g; save(); render(); toast('🥚 Protein goal set to '+g+'g'); }
-  else toast('Protein goal should be between 20g and 300g');
+  if(g>=20&&g<=300){ state.proteinGoal=g; save(); render(); toast('🥚 Protein heist target: '+g+'g'); }
+  else toast('Protein target must be 20g–300g, hero');
 });
 $('saveWeight').addEventListener('click',function(){
   var w=parseFloat($('weightInput').value);
-  if(w>=20&&w<=300){ day(selected).weight=w; save(); render(); toast('⚖️ Weight saved'); }
-  else toast('Enter a weight in kg, e.g. 68.5');
+  if(w>=20&&w<=300){ day(selected).weight=w; save(); render(); toast('⚖️ Weigh-in saved. One data point, zero drama.'); }
+  else toast('Weight in kg, e.g. 74.5 — the scale accepts decimals');
 });
 
 /* Walking / water / sleep */
@@ -983,7 +986,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-walk]'),function(e
 $('walkAddCustom').addEventListener('click',function(){
   var mins=parseInt($('walkCustom').value,10);
   if(mins>=1&&mins<=600){ $('walkCustom').value=''; addWalk(mins); }
-  else toast('Enter walking minutes, e.g. 45');
+  else toast('Walking minutes, e.g. 45. The scout needs numbers.');
 });
 $('walkUndo').addEventListener('click',function(){
   var d=day(selected);
@@ -997,13 +1000,13 @@ $('waterMinus').addEventListener('click',function(){
 });
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
-  if(h>=0&&h<=24){ day(selected).sleep=h; afterChange(selected); toast('😴 Sleep logged: '+h+' hrs'); }
-  else toast('Enter hours slept, e.g. 7.5');
+  if(h>=0&&h<=24){ day(selected).sleep=h; afterChange(selected); toast('😴 Rendered '+h+' hrs. Hero recharged.'); }
+  else toast('Hours slept, e.g. 7.5. Dreaming counts as rendering.');
 });
 $('difficultySelect').addEventListener('change',function(){
   state.difficulty=this.value; save(); render();
-  toast(this.value==='auto' ? '💪 Difficulty: Auto'
-    : '💪 Strength difficulty set to Level '+this.value);
+  toast(this.value==='auto' ? '🌶️ Spice: Auto (the game decides)'
+    : '🌶️ Spice set to Level '+this.value+'. Brave.');
 });
 
 /* Backup */
@@ -1014,7 +1017,7 @@ $('exportBtn').addEventListener('click',function(){
   a.download='fitness-quest-backup-'+todayStr()+'.json';
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
-  $('backupMsg').textContent='Backup downloaded. Keep it somewhere safe. 💾';
+  $('backupMsg').textContent='Save file downloaded. Guard it like unreleased footage. 💾';
 });
 $('importBtn').addEventListener('click',function(){ $('importFile').click(); });
 $('importFile').addEventListener('change',function(){
@@ -1027,9 +1030,9 @@ $('importFile').addEventListener('change',function(){
       var d=defaultState();
       for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
       state=s; save(); selected=todayStr(); render();
-      $('backupMsg').textContent='Backup restored — XP, badges and all. Welcome back, hero. 🎬';
+      $('backupMsg').textContent='Save loaded — XP, trophies and all. Welcome back, hero. 🎬';
     }catch(e){
-      $('backupMsg').textContent='That file doesn\'t look like a Fitness Quest backup. Nothing was changed.';
+      $('backupMsg').textContent='That file is not a Fitness Quest save. Nothing changed, no jump scare.';
     }
   };
   reader.readAsText(file);
@@ -1038,6 +1041,7 @@ $('importFile').addEventListener('change',function(){
 
 /* ================= Guided mode ================= */
 var guidedSteps=[], gIndex=0, gLeft=0, gTimer=null, gPaused=false;
+var gPhase='work', gReadyLeft=0; /* 'ready' = get-ready countdown before gIndex step */
 function buildSteps(){
   var steps=[];
   ROUTINE.forEach(function(g){
@@ -1052,11 +1056,11 @@ function buildSteps(){
   });
   return steps;
 }
-function beep(){
+function beep(freq){
   try{
     var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
     var o=ctx.createOscillator(), g=ctx.createGain();
-    o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
+    o.frequency.value=freq||880; o.connect(g); g.connect(ctx.destination);
     g.gain.setValueAtTime(.15,ctx.currentTime);
     g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
     o.start(); o.stop(ctx.currentTime+.4);
@@ -1064,19 +1068,50 @@ function beep(){
   if(navigator.vibrate) navigator.vibrate(120);
 }
 function fmtSecs(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
-function showStep(){
-  var st=guidedSteps[gIndex];
-  if(!st){ finishGuided(); return; }
+function paintStep(st){
   $('guidedPart').textContent=st.part;
   $('guidedName').textContent=st.name;
   $('guidedImg').src='images/'+st.id+'.webp'; $('guidedImg').alt=st.name+' illustration';
   $('guidedMeta').textContent=st.meta;
   $('guidedCue').textContent=st.cue;
-  $('guidedProgress').textContent='Step '+(gIndex+1)+' of '+guidedSteps.length;
+  $('guidedProgress').textContent='Scene '+(gIndex+1)+' of '+guidedSteps.length;
+}
+function showStep(){
+  var st=guidedSteps[gIndex];
+  if(!st){ finishGuided(); return; }
+  gPhase='work';
+  $('guided').classList.remove('ready');
+  $('guidedReady').hidden=true;
+  $('gSkip').textContent='Skip scene →';
+  $('gBack').disabled=false;
+  paintStep(st);
   gLeft=st.secs; $('guidedTimer').textContent=fmtSecs(gLeft);
 }
+function showReady(secs){
+  var st=guidedSteps[gIndex];
+  if(!st){ finishGuided(); return; }
+  gPhase='ready'; gReadyLeft=secs;
+  $('guided').classList.add('ready');
+  $('guidedReady').hidden=false;
+  $('guidedReady').textContent = gIndex===0
+    ? '🎬 Places, everyone! First scene…' : '🎬 Next scene — get into position…';
+  $('gSkip').textContent='Start now ▶';
+  $('gBack').disabled=true;
+  paintStep(st);
+  $('guidedTimer').textContent=gReadyLeft;
+  beep(660);
+}
+function startWork(){ showStep(); beep(990); }
 function tick(){
   if(gPaused) return;
+  if(gPhase==='ready'){
+    gReadyLeft--;
+    if(gReadyLeft<=0){ startWork(); return; }
+    $('guidedTimer').textContent=gReadyLeft;
+    var t=$('guidedTimer'); t.style.animation='none'; void t.offsetWidth; t.style.animation='';
+    beep(660);
+    return;
+  }
   gLeft--;
   if(gLeft<=0){ advance(true); return; }
   $('guidedTimer').textContent=fmtSecs(gLeft);
@@ -1095,7 +1130,7 @@ function advance(auto){
   }
   gIndex++;
   if(gIndex>=guidedSteps.length){ finishGuided(); return; }
-  showStep();
+  showReady(5);
 }
 function finishGuided(){
   stopTimer();
@@ -1107,17 +1142,19 @@ function finishGuided(){
 function stopTimer(){ if(gTimer){ clearInterval(gTimer); gTimer=null; } }
 $('startGuided').addEventListener('click',function(){
   guidedSteps=buildSteps(); gIndex=0; gPaused=false;
-  $('gPause').textContent='⏸ Pause';
+  $('gPause').textContent='⏸ Intermission';
   $('guided').classList.add('open');
-  showStep(); stopTimer(); gTimer=setInterval(tick,1000);
+  showReady(3); stopTimer(); gTimer=setInterval(tick,1000);
 });
 $('gPause').addEventListener('click',function(){
   gPaused=!gPaused;
-  this.textContent=gPaused?'▶ Resume':'⏸ Pause';
+  this.textContent=gPaused?'▶ Resume':'⏸ Intermission';
 });
-$('gSkip').addEventListener('click',function(){ advance(false); });
+$('gSkip').addEventListener('click',function(){
+  if(gPhase==='ready') startWork(); else advance(false);
+});
 $('gBack').addEventListener('click',function(){
-  if(gIndex>0){ gIndex--; showStep(); }
+  if(gPhase==='work' && gIndex>0){ gIndex--; showStep(); }
 });
 $('gExit').addEventListener('click',function(){
   stopTimer(); $('guided').classList.remove('open'); afterChange(selected);
