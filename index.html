@@ -90,6 +90,15 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .ex.checked .box{background:var(--green);border-color:var(--green)}
 .ex.checked .exname{color:var(--muted);text-decoration:line-through}
 .exname{font-weight:bold}
+.supertile{display:flex;align-items:center;justify-content:center;font-size:2rem;background:#fdeeda}
+.superdots{display:flex;gap:8px;margin:10px 0}
+.superdot{flex:1;min-height:52px;border:1px solid var(--line);border-radius:12px;background:#f7efdd;color:var(--muted);font-size:.8rem}
+.superdot b{display:block;font-size:1.05rem;color:var(--text)}
+.superdot.done{background:#e3f0da;border-color:#9cc493;color:#3f6b35}
+.superdot.today{outline:2px solid var(--accent)}
+#superToggle{width:100%;background:none;border:none;padding:6px 0;min-height:52px;display:flex;align-items:center;gap:10px;font-size:1.15rem;font-weight:bold;text-align:left}
+#superToggle .rprog{color:var(--muted);font-size:.95rem;font-weight:400}
+#superToggle .rarrow{margin-left:auto;color:var(--accent);font-size:1.2rem}
 .exmeta{color:var(--accent);font-family:'Poppins',system-ui,sans-serif;font-size:.8rem}
 .cue{color:var(--muted);font-size:.9rem}
 
@@ -396,6 +405,20 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
         <button class="ghost" id="clearDay">Untick all (oops button)</button>
       </div>
       <p class="small muted" id="dayStatus"></p>
+    </div>
+  </section>
+
+  <!-- Superman frame (home adaptation, Mon/Wed/Fri) -->
+  <section class="card" aria-label="Superman frame">
+    <button id="superToggle" aria-expanded="true" aria-controls="superBody">
+      <span>🦸 Superman frame</span>
+      <span class="rprog" id="superProgress"></span>
+      <span class="rarrow" id="superArrow" aria-hidden="true">▴</span>
+    </button>
+    <div id="superBody">
+      <div class="superdots" id="superDots"></div>
+      <div id="superList"></div>
+      <p class="small muted">🎯 Stop each set 1–2 reps before failure. Add a rep or two every week — shoulders first, frame follows.</p>
     </div>
   </section>
 
@@ -903,9 +926,39 @@ var BOSSES = [
 ];
 
 
+/* Superman Physique Blueprint, home adaptation: shoulder priority,
+   Mon/Wed/Fri. No gym, one 3kg dumbbell / water bottles, no wall. */
+var SUPERMAN = {
+  A:{name:'Day A · Shoulders + upper chest', items:[
+    {id:'pike',   name:'Pike push-ups', meta:'3 × 6–12', img:'images/pushups.webp', cue:'Hips high, head toward floor between hands. This is your overhead press.'},
+    {id:'feetup', name:'Feet-elevated push-ups', meta:'2 × 8–15', img:'images/pushups.webp', cue:'Feet on chair or bed, body straight. Upper chest does the work.'},
+    {id:'latraise',name:'Lateral raise (3kg / bottles)', meta:'3 × 15–25 slow', img:'images/gym-lateralraise.webp', cue:'Slight bend, lift to shoulder height, lower slow. Side delts = width.'},
+    {id:'rearfly',name:'Bent-over rear-delt fly', meta:'2 × 15–25', img:'images/shoulder.webp', cue:'Hinge over, open arms wide like wings, squeeze shoulder blades.'},
+    {id:'srow',   name:'One-arm row (3kg)', meta:'2 × 12 / side', img:'images/gym-onearmrow.webp', cue:'Elbow to hip, pause, lower slow. Then switch sides.'},
+    {id:'scurl',  name:'Bicep curl (3kg)', meta:'2 × 12 / side', img:'images/gym-bicepcurl.webp', cue:'Elbow still, no swinging. Then switch sides.'}
+  ]},
+  B:{name:'Day B · Back + V-taper', items:[
+    {id:'brow',   name:'One-arm row (3kg), slow', meta:'3 × 12 / side', img:'images/gym-onearmrow.webp', cue:'3 seconds down. Back thickness makes shoulders look wider.'},
+    {id:'suphold',name:'Superman hold', meta:'3 × 30s', icon:'🦸', cue:'Face down, lift arms, chest and legs. Fly, hero, fly.'},
+    {id:'sytw',   name:'Prone Y-T-W', meta:'2 × 8 each', img:'images/proneytw.webp', cue:'Thumbs up, lift into Y, then T, then W. Squeeze shoulder blades.'},
+    {id:'blatraise',name:'Lateral raise (3kg / bottles)', meta:'2 × 15–25', img:'images/gym-lateralraise.webp', cue:'Second delt hit of the week. Slow and clean.'},
+    {id:'diamond',name:'Diamond push-ups', meta:'3 × 6–15', img:'images/pushups.webp', cue:'Hands together under chest. Triceps + front delts.'},
+    {id:'snow',   name:'Reverse snow angels (prone)', meta:'2 × 12', img:'images/wallangels.webp', cue:'Face down, arms sweep from hips to overhead, thumbs up. No wall needed.'}
+  ]},
+  C:{name:'Day C · Legs base', items:[
+    {id:'split',  name:'Split squats', meta:'3 × 8–12 / leg', img:'images/lunges.webp', cue:'One foot forward, drop straight down, torso tall.'},
+    {id:'srdl',   name:'Romanian deadlift (3kg)', meta:'2 × 12', img:'images/gym-rdl.webp', cue:'Hinge hips back, flat back, dumbbell slides down thighs.'},
+    {id:'sbridge',name:'Glute bridge', meta:'2 × 15', img:'images/bridge.webp', cue:'Squeeze glutes hard at the top for a second.'},
+    {id:'scalf',  name:'Calf raises', meta:'2 × 15–25', img:'images/gym-calfraise.webp', cue:'Full stretch at bottom, pause at top.'},
+    {id:'tib',    name:'Tibialis raises', meta:'2 × 20–30', icon:'🦶', cue:'Back near a chair for balance, lift toes up toward shins.'},
+    {id:'squathold',name:'Squat hold', meta:'2 × 40s', img:'images/squats.webp', cue:'Sit into a deep squat and hold. No wall needed.'}
+  ]}
+};
+var SUPER_DAYS = {1:'A', 3:'B', 5:'C'}; /* Mon Wed Fri (getDay) */
+
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
-  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false,
+  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, superman:{}, remindWater:false,
   updatedAt:0}; }
 var state = load();
 function load(){
@@ -1141,7 +1194,7 @@ function render(){
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
+  renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1356,6 +1409,80 @@ function renderRoutine(d){
     ? '🎬 That\'s a wrap! Go eat protein, hero.'
     : n+' of '+ALL_EX.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
 }
+var superOpen=true;
+function superStreak(){
+  var n=0, date=todayStr();
+  for(var i=0;i<370;i++){
+    var dow=parseDate(date).getDay();
+    if(SUPER_DAYS[dow]){
+      var rec=(state.superman||{})[date];
+      if(rec && rec.done) n++;
+      else if(date!==todayStr()) break;
+    }
+    date=addDays(date,-1);
+  }
+  return n;
+}
+function renderSuperman(){
+  if(!state.superman) state.superman={};
+  var dow=parseDate(selected).getDay(), dayId=SUPER_DAYS[dow];
+  var monday=weekMonday(selected), names=['Mon','Wed','Fri'], offs=[0,2,4], ids=['A','B','C'];
+  var dots='';
+  for(var i=0;i<3;i++){
+    var date=addDays(monday,offs[i]), rec=state.superman[date];
+    dots+='<button class="superdot'+(rec&&rec.done?' done':'')+(date===todayStr()?' today':'')+
+      '" data-superdate="'+date+'" aria-label="'+names[i]+' Day '+ids[i]+(rec&&rec.done?', done':'')+'">'+
+      names[i]+'<b>'+(rec&&rec.done?'✓':'Day '+ids[i])+'</b></button>';
+  }
+  $('superDots').innerHTML=dots;
+  Array.prototype.forEach.call($('superDots').children,function(el){
+    el.addEventListener('click',function(){ selected=el.getAttribute('data-superdate'); render(); });
+  });
+  var streak=superStreak();
+  if(!dayId){
+    $('superProgress').textContent=(streak?'🔥 '+streak+' · ':'')+(dow===0?'rest day':'routine only');
+    $('superList').innerHTML='<p class="muted" style="margin:6px 0">'+
+      (dow===0?'🌙 Sunday = full rest. Even Superman recharges.':'🌿 No Superman session today — daily routine only. Next frame session is on the dots above.')+'</p>';
+  } else {
+    var plan=SUPERMAN[dayId], rec2=state.superman[selected]||{checks:{}};
+    var done=plan.items.filter(function(it){return rec2.checks[it.id];}).length;
+    $('superProgress').textContent=(streak?'🔥 '+streak+' · ':'')+done+'/'+plan.items.length+' done';
+    var html='<h3>'+esc(plan.name)+'</h3>';
+    plan.items.forEach(function(it){
+      var on=!!rec2.checks[it.id];
+      html+='<button class="ex'+(on?' checked':'')+'" data-super="'+it.id+'" aria-pressed="'+on+
+        '" aria-label="'+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
+        '<span class="box">'+(on?'✓':'')+'</span>'+
+        (it.img?'<img class="eximg" src="'+it.img+'" alt="" loading="lazy">'
+               :'<span class="eximg supertile" aria-hidden="true">'+it.icon+'</span>')+
+        '<span><span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
+        '<span class="cue">'+esc(it.cue)+'</span></span></button>';
+    });
+    if(done===plan.items.length)
+      html+='<p class="small" style="color:#3f6b35;font-weight:bold">🦸 Frame session complete. Cape optional.</p>';
+    $('superList').innerHTML=html;
+    Array.prototype.forEach.call($('superList').querySelectorAll('[data-super]'),function(el){
+      el.addEventListener('click',function(){ toggleSuperman(dayId, el.getAttribute('data-super')); });
+    });
+  }
+  $('superBody').hidden=!superOpen;
+  $('superToggle').setAttribute('aria-expanded',superOpen?'true':'false');
+  $('superArrow').textContent=superOpen?'▴':'▾';
+}
+function toggleSuperman(dayId,id){
+  if(!state.superman) state.superman={};
+  if(!state.superman[selected]) state.superman[selected]={day:dayId,checks:{},done:false};
+  var rec=state.superman[selected];
+  rec.day=dayId; if(!rec.checks) rec.checks={};
+  rec.checks[id]=!rec.checks[id];
+  var plan=SUPERMAN[dayId];
+  rec.done=plan.items.every(function(it){return rec.checks[it.id];});
+  if(rec.done){
+    var key=selected+':superman';
+    if(!state.questXp[key]){ state.questXp[key]=true; awardXP(30,'Superman frame session'); confetti(); }
+  }
+  save(); render();
+}
 function renderFood(d){
   var total=dayKcal(d);
   $('kcalTotal').textContent=total;
@@ -1450,6 +1577,9 @@ function celebrateDay(){
   confetti();
   toast('🎬 That\'s a wrap! Hero status: confirmed.');
 }
+$('superToggle').addEventListener('click',function(){
+  superOpen=!superOpen; renderSuperman();
+});
 $('routineToggle').addEventListener('click',function(){
   routineOpen=!routineOpen;
   $('routineBody').hidden=!routineOpen;
