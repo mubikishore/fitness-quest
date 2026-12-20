@@ -209,12 +209,42 @@ button,input,select,textarea{font-family:inherit}
 .drinkrow.next{border-color:var(--accent);background:#241a0d}
 .drinkrow .dtime{font-weight:bold;min-width:86px}
 .drinkrow .dmark{margin-left:auto}
+
+/* Minimal home */
+h1{font-size:1.45rem}
+.hero{padding:14px 18px;margin-bottom:14px}
+.herostrip{display:flex;align-items:center;gap:14px}
+.hero .avatar{font-size:2.1rem}
+.heromain{flex:1;min-width:0;text-align:left}
+.hero .leveltitle{font-size:1.02rem;font-weight:600;margin:0}
+.hero .xpbar{height:8px;margin:7px 0 4px}
+.hero .xpText,.hero #xpText{margin:0;font-size:.78rem}
+.herostats{text-align:center;flex:none}
+.herostats b{font-size:1.15rem;display:block;line-height:1.2}
+.herostats .small{font-size:.68rem}
+.herotiny{color:var(--muted);font-size:.72rem;margin-top:2px}
+.guidedrow{display:flex;gap:10px;align-items:stretch;margin:0 0 6px}
+.guidedrow #startGuided{flex:1}
+.spicewrap{flex:none;display:flex}
+#difficultySelect{width:auto;min-height:48px;padding:8px 10px;border-radius:14px;font-size:.92rem;background:var(--panel2)}
+#difficultyBox{border:none;background:none;padding:0;margin:0 2px 14px;text-align:right;color:var(--muted);font-size:.75rem}
+.daycard{padding:12px 14px;margin-bottom:14px}
+.daycard .week{margin-top:8px}
+.daycard .daycell{min-height:44px;padding:5px 2px}
+.daycard input{padding:8px 10px;min-height:44px}
+.daycard button{min-height:44px}
+.sleepcard{text-align:center;border-color:#3a4a6b;background:linear-gradient(180deg,#101827,var(--panel))}
+.sleepcard h2{font-size:1.6rem;margin:.2em 0 .6em}
+#sleepNowBtn{width:100%;padding:20px;font-size:1.25rem;border-radius:16px}
+.sleepcard.quiet{padding:8px 18px;background:var(--panel)}
+.routinecard h2{font-size:1.1rem;margin-bottom:.5em}
+details.safety{margin:0 0 12px;color:var(--muted);font-size:.82rem}
+details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>🎬 Mubi's Fitness Quest</h1>
-  <p class="sub">15 minutes. No crew, no gym, no excuses — your chair has had enough screen time.</p>
+  <h1>🎬 Fitness Quest</h1>
 
 <div class="page active" id="page-home">
   <!-- Wake-up: first thing in the morning -->
@@ -230,52 +260,74 @@ button,input,select,textarea{font-family:inherit}
     <button class="wakequiet" id="wakeQuiet" hidden></button>
   </section>
 
+  <!-- Sleep prompt: appears after 10 PM -->
+  <section class="card sleepcard" id="sleepCard" aria-label="Sleep time" hidden>
+    <div id="sleepAsk">
+      <h2>🌙 Going to sleep?</h2>
+      <p><button class="primary" id="sleepNowBtn">🌙 Yes, sleep now</button></p>
+      <div class="row">
+        <div class="grow"><input type="time" id="sleepHomeTarget" aria-label="Sleep target time"></div>
+        <button class="ghost" id="sleepNotYet">Not yet</button>
+      </div>
+    </div>
+    <button class="wakequiet" id="sleepQuiet" hidden></button>
+  </section>
+
   <!-- Character / level -->
   <section class="card hero" aria-label="Your character and level">
-    <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
-    <p class="leveltitle"><span id="levelTitle">Level 1 · Extra</span></p>
-    <div class="xpbar" role="progressbar" aria-label="Experience progress" id="xpBarWrap"
-         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-      <div class="xpfill" id="xpFill"></div>
-    </div>
-    <p class="small muted" id="xpText">0 XP</p>
-    <div class="stats">
-      <div><b><span class="flame" id="flame">🔥</span> <span id="streak">0</span></b><span class="small muted">day streak (don't break the chain)</span></div>
-      <div><b id="totalDays">0</b><span class="small muted">scenes wrapped</span></div>
-      <div><b id="badgeCount">0</b><span class="small muted">trophies</span></div>
+    <div class="herostrip">
+      <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
+      <div class="heromain">
+        <p class="leveltitle"><span id="levelTitle">Level 1 · Extra</span></p>
+        <div class="xpbar" role="progressbar" aria-label="Experience progress" id="xpBarWrap"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="xpfill" id="xpFill"></div>
+        </div>
+        <p class="small muted" id="xpText">0 XP</p>
+      </div>
+      <div class="herostats">
+        <b><span class="flame" id="flame">🔥</span> <span id="streak">0</span></b>
+        <span class="small muted">streak</span>
+        <div class="herotiny">🎬 <span id="totalDays">0</span> · 🏆 <span id="badgeCount">0</span></div>
+      </div>
     </div>
   </section>
 
+  <!-- Guided mode + tiny spice selector -->
+  <div class="guidedrow">
+    <button class="primary" id="startGuided">▶ Guided mode</button>
+    <div class="spicewrap">
+      <select id="difficultySelect" aria-label="Spice level — how hard strength should be" title="Spice level">
+        <option value="auto">🌶️ Auto</option>
+        <option value="1">🌶️ 1</option>
+        <option value="2">🌶️ 2</option>
+        <option value="3">🌶️ 3</option>
+      </select>
+    </div>
+  </div>
+  <div id="difficultyBox"></div>
+
   <!-- Date -->
-  <section class="card" aria-label="Choose a day">
+  <section class="card daycard" aria-label="Choose a day">
     <div class="datenav">
       <button id="prevDay" aria-label="Previous day">←</button>
       <div class="grow">
-        <label for="dateInput">Day</label>
-        <input type="date" id="dateInput">
+        <input type="date" id="dateInput" aria-label="Day">
       </div>
       <button id="nextDay" aria-label="Next day">→</button>
-      <button id="todayBtn">Today!</button>
+      <button id="todayBtn">Today</button>
     </div>
     <div class="week" id="weekView" aria-label="This week"></div>
   </section>
 
   <!-- Routine -->
-  <section class="card" aria-label="Daily routine">
-    <h2>🏋️ The 15-minute main quest</h2>
-    <p class="note small">Director's note: general wellness, not medical advice. Mild stretch and effort are fine —
-    stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
-    <div class="diffbox" id="difficultyBox"></div>
-    <div class="row" style="margin-bottom:12px">
-      <div class="grow"><label for="difficultySelect">How spicy should strength be?</label>
-        <select id="difficultySelect">
-          <option value="auto">Auto (gets spicier as you train)</option>
-          <option value="1">Level 1 — Warm-up act (gentle villain)</option>
-          <option value="2">Level 2 — Main scene (villain has dialogue)</option>
-          <option value="3">Level 3 — Final boss (he brought friends)</option>
-        </select></div>
-    </div>
-    <p><button class="primary" id="startGuided" style="width:100%">▶ Roll camera — guided mode</button></p>
+  <section class="card routinecard" aria-label="Daily routine">
+    <h2>🏋️ 15 min</h2>
+    <details class="safety">
+      <summary>⚠️ Stop if sharp pain</summary>
+      <p>General wellness, not medical advice. Mild stretch and effort are fine —
+      stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
+    </details>
     <div id="routineList"></div>
     <div class="row" style="margin-top:14px">
       <button class="primary grow" id="markDone">✓ Wrap the whole day</button>
@@ -668,7 +720,7 @@ var selected = todayStr();
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
                                             walk:0, walkLog:[], water:0, sleep:null,
-                                            wake:null, sleepTarget:'23:00', sleepStart:null};
+                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false};
   var d = state.days[date];
   if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
   if(typeof d.walk!=='number') d.walk=0;
@@ -679,10 +731,11 @@ function day(date){
   if(d.wake===undefined) d.wake=null;
   if(!d.sleepTarget) d.sleepTarget='23:00';
   if(d.sleepStart===undefined) d.sleepStart=null;
+  if(d.sleepDismissed===undefined) d.sleepDismissed=false;
   return d;
 }
 function peekDay(date){ return state.days[date] ||
-  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null}; }
+  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false}; }
 function checkedCount(d){ return ALL_EX.filter(function(id){return d.checks[id];}).length; }
 function isDone(d){ return !!d.doneFlag || checkedCount(d)===ALL_EX.length; }
 function dayKcal(d){ return Math.round(d.foods.reduce(function(a,f){return a+f.kcal*f.qty;},0)); }
@@ -863,15 +916,15 @@ function render(){
   $('xpFill').style.width=pct+'%';
   $('xpBarWrap').setAttribute('aria-valuenow',pct);
   $('xpText').textContent = li.nextAt
-    ? state.xp+' XP · '+(li.nextAt-state.xp)+' XP to Level '+(li.level+1)+' ('+li.nextTitle+') — promotion incoming'
-    : state.xp+' XP · Max level. The boss works for you now.';
+    ? state.xp+' XP · '+(li.nextAt-state.xp)+' to Lv '+(li.level+1)
+    : state.xp+' XP · Max level 👑';
   $('streak').textContent=s.streak;
   $('flame').textContent = s.streak>=7 ? '🌋' : (s.streak>0 ? '🔥' : '🕯️');
   $('totalDays').textContent=s.totalDone;
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d);
+  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -920,15 +973,11 @@ function renderBoss(){
 }
 function renderDifficulty(){
   var lvl=difficulty(), done=completedDaysCount(), auto=autoDifficulty();
-  var names={1:'Warm-up act (gentle villain)',2:'Main scene (villain has dialogue)',3:'Final boss (he brought friends)'};
-  var progress = lvl>=3
-    ? 'Max difficulty. The boss brought his whole family. 🐉'
-    : (lvl===1 ? (7-done)+' more wrapped days until the villain gets dialogue (Level 2)'
-               : (21-done)+' more wrapped days until the boss brings friends (Level 3)');
-  if(parseInt(state.difficulty,10)>=1 && lvl!==auto)
-    progress+=' · (manual override; auto would be Level '+auto+')';
-  $('difficultyBox').innerHTML='<b>🌶️ Spice level: Level '+lvl+' · '+names[lvl]+'</b>'+
-    '<div class="small muted">'+done+' scenes wrapped · '+progress+'</div>';
+  var names={1:'Warm-up act',2:'Main scene',3:'Final boss'};
+  var progress = lvl>=3 ? 'max 🐉'
+    : ((lvl===1 ? 7-done : 21-done)+' days to Lv '+(lvl+1));
+  if(parseInt(state.difficulty,10)>=1 && lvl!==auto) progress+=' · auto: Lv '+auto;
+  $('difficultyBox').textContent='🌶️ Lv '+lvl+' '+names[lvl]+' · '+progress;
   $('difficultySelect').value=state.difficulty;
 }
 function renderSide(d){
@@ -1312,10 +1361,39 @@ $('wakeInput').addEventListener('change',function(){
 $('sleepTargetInput').addEventListener('change',function(){
   day(selected).sleepTarget=this.value||'23:00'; save(); render();
 });
-$('sleepBtn').addEventListener('click',function(){
+function startSleep(){
   var d=day(selected); d.sleepStart=nowHM(); save(); render();
   toast('🌙 Lights out '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.');
+}
+$('sleepBtn').addEventListener('click',startSleep);
+$('sleepNowBtn').addEventListener('click',startSleep);
+$('sleepNotYet').addEventListener('click',function(){
+  day(selected).sleepDismissed=true; save(); render();
 });
+$('sleepQuiet').addEventListener('click',function(){ showPage('page-side'); });
+$('sleepHomeTarget').addEventListener('change',function(){
+  day(selected).sleepTarget=this.value||'23:00'; save(); render();
+});
+function renderSleepHome(d){
+  var card=$('sleepCard'); if(!card) return;
+  if(selected!==todayStr()){ card.hidden=true; return; }
+  if(d.sleepStart){
+    card.hidden=false; card.classList.add('quiet');
+    $('sleepAsk').hidden=true; $('sleepQuiet').hidden=false;
+    $('sleepQuiet').textContent='🌙 Sleeping since '+fmtHM(parseHM(d.sleepStart))+'  ›';
+    return;
+  }
+  var now=new Date(), mins=now.getHours()*60+now.getMinutes();
+  var logged=(d.sleep!==null && d.sleep!==undefined);
+  if(mins>=22*60 && !logged && !d.sleepDismissed){
+    card.hidden=false; card.classList.remove('quiet');
+    $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
+    if(document.activeElement!==$('sleepHomeTarget'))
+      $('sleepHomeTarget').value=d.sleepTarget||'23:00';
+  }else{
+    card.hidden=true;
+  }
+}
 $('remindBtn').addEventListener('click',function(){
   if(!('Notification' in window)){
     toast('No notifications here — Add to Home Screen on iPhone 📱'); return;
@@ -1337,7 +1415,7 @@ $('remindBtn').addEventListener('click',function(){
 });
 setInterval(function(){
   checkDrinkReminder();
-  renderSide(day(selected)); renderWakeHome(day(selected)); /* keep next-drink fresh */
+  renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); /* keep next-drink + prompts fresh */
 },60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
