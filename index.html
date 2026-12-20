@@ -722,7 +722,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <div class="row">
       <button id="gBack">← Previous scene</button>
       <button class="primary" id="gPause">⏸ Intermission</button>
-      <button id="gSkip">Skip scene →</button>
+      <button id="gSkip">Done ✓ Next →</button>
     </div>
     <p><button class="ghost" id="gExit">✕ Cut! Exit guided mode</button></p>
   </div>
@@ -1995,6 +1995,32 @@ var guidedSteps=[], gIndex=0, gTimer=null, gPaused=false;
 var gPhase='work'; /* 'ready' = get-ready countdown before gIndex step */
 /* Timestamp-based timing: no setInterval drift, no per-second re-render glitch */
 var gEndAt=0, gTotalMs=1, gRemainMs=0, gLastBeepSec=999;
+/* Per-side exercises get TWO guided steps (Left, then Right) so each side
+   has its own timer and a clear switch-sides moment. The checklist is
+   unchanged: one row / one check / one XP award per exercise, granted only
+   when the Right (second) side is finished. */
+var PER_SIDE = {neck:1, shoulder:1, thoracic:1, hipflexor:1, hamstring:1,
+                calf:1, lunges:1, deadbug:1,
+                dbrow:1, dbpress:1, dbcurl:1};
+function sideSecs(it){
+  /* Dumbbell work is 2 sets per side: a full minute each side, not half
+     of 90s. Everything else: half the old both-sides timer, rounded to 5s. */
+  if(it.id==='dbrow'||it.id==='dbpress'||it.id==='dbcurl') return 60;
+  return Math.max(20, Math.round(it.secs/2/5)*5);
+}
+function sideMeta(meta, side){
+  var m = meta.replace(/\s*each side/i, ' · '+side+' side');
+  if(/^\d+ ·/.test(m)) m = m.replace(/^(\d+) ·/, '$1 reps ·');
+  return m;
+}
+function sideCue(cue, side){
+  var c = cue
+    .replace(/\s*Switch sides halfway\./i, '')
+    .replace(/One dumbbell — do one side, then switch\.\s*/i, 'One dumbbell. ')
+    .replace(/,\s*then switch sides/i, '')
+    .replace(/\s*Then switch sides\./i, '');
+  return (side==='Left' ? '👈 Left side first. ' : '🔄 Switch sides — right side now. ') + c;
+}
 function buildSteps(){
   var steps=[];
   ROUTINE.forEach(function(g){
@@ -2002,8 +2028,19 @@ function buildSteps(){
     for(var r=1;r<=rounds;r++){
       g.items.forEach(function(rawIt){
         var it=exDisplay(rawIt);
-        steps.push({id:it.id,img:it.img,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
-                    part:g.part+(rounds>1?' · Round '+r+' of '+rounds:'')});
+        var part=g.part+(rounds>1?' · Round '+r+' of '+rounds:'');
+        if(PER_SIDE[it.id]){
+          ['Left','Right'].forEach(function(side){
+            steps.push({id:it.id,img:it.img,side:side,
+                        completes:(side==='Right'),
+                        name:it.name+' — '+side+' side',
+                        meta:sideMeta(it.meta,side),cue:sideCue(it.cue,side),
+                        secs:sideSecs(it),part:part});
+          });
+        } else {
+          steps.push({id:it.id,img:it.img,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
+                      completes:true,part:part});
+        }
       });
     }
   });
@@ -2040,14 +2077,34 @@ function paintTimer(){
   $('guidedTimer').textContent = gPhase==='ready' ? sec : fmtSecs(sec);
   $('guidedFill').style.width=Math.max(0,Math.min(100,left/gTotalMs*100))+'%';
 }
+function paintNav(){
+  /* Prev/Next are NEVER disabled: the timer must not lock navigation.
+     On the first scene Previous restarts it instead of doing nothing. */
+  $('gBack').disabled=false;
+  $('gBack').textContent = gIndex===0 ? '↺ Restart scene' : '← Previous scene';
+  $('gSkip').disabled=false;
+  if(gPhase==='ready'){
+    $('gSkip').textContent='Start now ▶';
+  } else {
+    var st=guidedSteps[gIndex];
+    $('gSkip').textContent = (st && st.side==='Left')
+      ? 'Done left ✓ Next →' : 'Done ✓ Next →';
+  }
+}
+function unpause(){
+  /* Manual navigation always lands on a running timer, even if the
+     previous scene was paused — otherwise the new scene looks frozen. */
+  gPaused=false;
+  $('gPause').textContent='⏸ Intermission';
+}
 function showStep(){
   var st=guidedSteps[gIndex];
   if(!st){ finishGuided(); return; }
   gPhase='work';
+  unpause();
   $('guided').classList.remove('ready');
   $('guidedReady').hidden=true;
-  $('gSkip').textContent='Skip scene →';
-  $('gBack').disabled=false;
+  paintNav();
   paintStep(st);
   startCountdown(st.secs);
 }
@@ -2055,12 +2112,20 @@ function showReady(secs){
   var st=guidedSteps[gIndex];
   if(!st){ finishGuided(); return; }
   gPhase='ready';
+  unpause();
   $('guided').classList.add('ready');
   $('guidedReady').hidden=false;
-  $('guidedReady').textContent = gIndex===0
-    ? '🎬 Places, everyone! First scene…' : '🎬 Next scene — get into position…';
-  $('gSkip').textContent='Start now ▶';
-  $('gBack').disabled=true;
+  var prev=guidedSteps[gIndex-1];
+  if(st.side==='Right' && prev && prev.id===st.id && prev.part===st.part){
+    $('guidedReady').textContent='🔄 Switch sides! Right side…';
+  } else if(gIndex===0){
+    $('guidedReady').textContent='🎬 Places, everyone! First scene…';
+  } else if(st.side==='Left'){
+    $('guidedReady').textContent='🎬 Next scene — left side first…';
+  } else {
+    $('guidedReady').textContent='🎬 Next scene — get into position…';
+  }
+  paintNav();
   paintStep(st);
   startCountdown(secs);
 }
@@ -2077,19 +2142,24 @@ function tick(){
   paintTimer();
 }
 function advance(auto){
+  /* Both timer expiry and the manual Done/Next button land here and both
+     count the scene as done. A per-side exercise is only checked/XP'd
+     after its Right side; finishing Left just moves to the switch. */
   var st=guidedSteps[gIndex];
-  if(st && auto){
+  if(st && st.completes!==false){
     var d=day(selected);
     if(!d.checks[st.id]){
       d.checks[st.id]=true;
       grantXP(state.exXp, selected+':'+st.id, 5, 'Scene done', true);
       save();
     }
-    beep();
   }
+  if(auto) beep();
   gIndex++;
   if(gIndex>=guidedSteps.length){ finishGuided(); return; }
-  showReady(10);
+  var next=guidedSteps[gIndex];
+  var switching = st && next.side==='Right' && next.id===st.id && next.part===st.part;
+  showReady(switching ? 5 : 10);
 }
 function finishGuided(){
   stopTimer();
@@ -2112,10 +2182,17 @@ $('gPause').addEventListener('click',function(){
   paintTimer();
 });
 $('gSkip').addEventListener('click',function(){
+  /* Always works, timer or not: in get-ready it starts the scene now,
+     during a scene it marks it done and moves on. */
   if(gPhase==='ready') startWork(); else advance(false);
 });
 $('gBack').addEventListener('click',function(){
-  if(gPhase==='work' && gIndex>0){ gIndex--; showStep(); }
+  /* Always works, including during get-ready and while paused. Going
+     back never unchecks or revokes XP — redoing a scene can't double-award
+     because grantXP is keyed per exercise per day. */
+  if(gIndex>0){ gIndex--; showStep(); }
+  else if(gPhase==='work'){ showStep(); }
+  else { showReady(5); }
 });
 $('gExit').addEventListener('click',function(){
   stopTimer(); $('guided').classList.remove('open'); afterChange(selected);
