@@ -19,13 +19,13 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:'Poppins',system-ui,sans-serif;line-height:1.5;
   background-image:radial-gradient(ellipse at 50% -10%,#2a1d10 0%,transparent 60%);}
-.wrap{max-width:640px;margin:0 auto;padding:20px 16px 80px}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px 130px}
 h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.01em}
-h2{font-size:1.25rem;margin:0 0 .6em}
+h2{font-size:1.35rem;margin:0 0 .8em}
 h3{font-size:1rem;margin:1.2em 0 .4em;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-family:'Poppins',system-ui,sans-serif;font-size:.75rem}
 .sub{color:var(--muted);margin:0 0 18px;font-style:italic}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  padding:18px;margin:0 0 16px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+  padding:24px 22px;margin:0 0 22px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
   background:var(--panel2);color:var(--text);padding:12px 18px;min-height:48px}
 button:active{transform:scale(.98)}
@@ -41,7 +41,7 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .big{font-size:1.8rem;font-weight:bold}
 
 /* Hero / character */
-.hero{text-align:center;padding:24px 18px}
+.hero{text-align:center;padding:32px 22px}
 .avatar{font-size:4.2rem;line-height:1.1;display:block;filter:drop-shadow(0 6px 14px rgba(255,160,60,.35))}
 .leveltitle{font-size:1.3rem;margin:.2em 0 0}
 .xpbar{height:18px;background:#0f0d0b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
@@ -123,7 +123,7 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 @media(max-width:520px){.sidegrid{grid-template-columns:1fr}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+.toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(80px);
   background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;padding:12px 22px;
   border-radius:999px;z-index:60;transition:transform .35s;font-weight:bold;max-width:92vw;text-align:center}
 .toast.show{transform:translateX(-50%) translateY(0)}
@@ -137,6 +137,42 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .note{border-left:3px solid var(--accent);padding:8px 12px;color:var(--muted);background:#171208;border-radius:0 10px 10px 0}
 footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 button,input,select,textarea{font-family:inherit}
+
+/* Pages + bottom nav + missions drawer */
+.page{display:none}
+.page.active{display:block;animation:pagein .25s ease}
+@keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#startGuided{padding:18px;font-size:1.1rem;border-radius:16px}
+#bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;
+  background:rgba(18,15,12,.96);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);
+  padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+#bottomNav button{flex:1;background:none;border:none;border-radius:14px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:56px;
+  font-size:1.45rem;line-height:1.15}
+#bottomNav button small{font-size:.68rem;letter-spacing:.02em}
+#bottomNav button.active{color:var(--accent);background:#241a0d}
+#missionsBtn{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:41;
+  width:58px;height:58px;min-height:58px;border-radius:50%;font-size:1.5rem;padding:0;
+  background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none;
+  box-shadow:0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+#missionsBadge{position:absolute;top:-4px;right:-4px;background:var(--accent2);color:#fff;
+  font-size:.75rem;font-weight:bold;min-width:22px;height:22px;border-radius:999px;
+  display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid var(--bg)}
+#missionsBadge[hidden]{display:none}
+#missionsOverlay{position:fixed;inset:0;z-index:45;background:rgba(5,4,3,.72);
+  display:flex;align-items:flex-end;justify-content:center}
+#missionsOverlay[hidden]{display:none}
+.missions-sheet{position:relative;width:100%;max-width:640px;max-height:86vh;overflow-y:auto;
+  background:var(--bg);border:1px solid var(--line);border-bottom:none;
+  border-radius:24px 24px 0 0;padding:26px 18px calc(20px + env(safe-area-inset-bottom));
+  animation:sheetup .3s ease}
+@keyframes sheetup{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.missions-sheet .card{margin:0;box-shadow:none}
+#missionsClose{position:absolute;top:14px;right:14px;z-index:2;width:44px;height:44px;min-height:44px;
+  border-radius:50%;padding:0;font-size:1rem}
+@media(min-width:700px){.missions-sheet{border-radius:24px;margin-bottom:96px;border-bottom:1px solid var(--line)}}
+
 </style>
 </head>
 <body>
@@ -144,6 +180,7 @@ button,input,select,textarea{font-family:inherit}
   <h1>🎬 Mubi's Fitness Quest</h1>
   <p class="sub">15 minutes. No crew, no gym, no excuses — your chair has had enough screen time.</p>
 
+<div class="page active" id="page-home">
   <!-- Character / level -->
   <section class="card hero" aria-label="Your character and level">
     <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
@@ -175,18 +212,6 @@ button,input,select,textarea{font-family:inherit}
     <p class="small muted">Forgot to log yesterday? Backfill it. The continuity department won't tell. 🤫</p>
   </section>
 
-  <!-- Quests -->
-  <section class="card" aria-label="Daily quests">
-    <h2>⚔️ Today's missions (main quest: show up)</h2>
-    <div id="questList"></div>
-  </section>
-
-  <!-- Weekly boss -->
-  <section class="card" aria-label="Weekly boss challenge">
-    <h2>🐉 Weekly boss fight (he pays 100 XP)</h2>
-    <div id="bossBox"></div>
-  </section>
-
   <!-- Routine -->
   <section class="card" aria-label="Daily routine">
     <h2>🏋️ The 15-minute main quest</h2>
@@ -210,46 +235,9 @@ button,input,select,textarea{font-family:inherit}
     </div>
     <p class="small muted" id="dayStatus"></p>
   </section>
+</div>
 
-  <!-- Walking, water, sleep -->
-  <section class="card" aria-label="Walking, water and sleep">
-    <h2>🚶 Side quests (easy XP, zero drama)</h2>
-    <h3>Walking — location scouting 🚶</h3>
-    <p><span class="big" id="walkTotal">0</span> <span class="muted">min scouted</span>
-       <span class="muted" id="walkWeek"></span></p>
-    <div class="row">
-      <button data-walk="10">+10 min</button>
-      <button data-walk="20">+20 min</button>
-      <button data-walk="30">+30 min</button>
-      <button class="ghost" id="walkUndo">↩ Undo</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <div class="grow"><label for="walkCustom">Custom minutes (heroic detours count)</label>
-        <input type="number" id="walkCustom" min="1" max="600" inputmode="numeric" placeholder="e.g. 45"></div>
-      <button id="walkAddCustom" style="align-self:end">+ Log the scout</button>
-    </div>
-    <p class="small muted">20 min clears the quest · 30 min = bonus loot. Your legs are the location van now. 🚶</p>
-    <div class="sidegrid">
-      <div>
-        <h3>Water — hero hydration 💧</h3>
-        <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 glasses (plants envy you)</span></p>
-        <div class="row">
-          <button id="waterMinus" aria-label="Remove a glass">−</button>
-          <button class="primary grow" id="waterPlus">+ One glass down 🥤</button>
-        </div>
-      </div>
-      <div>
-        <h3>Sleep — offline rendering 😴</h3>
-        <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
-        <div class="row">
-          <div class="grow"><label for="sleepInput">Hours slept</label>
-            <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
-          <button id="saveSleep" style="align-self:end">Save</button>
-        </div>
-      </div>
-    </div>
-  </section>
-
+<div class="page" id="page-food">
   <!-- Food -->
   <section class="card" aria-label="Food and calories">
     <h2>🍛 Fuel log (snacks included, no judgement)</h2>
@@ -323,6 +311,55 @@ button,input,select,textarea{font-family:inherit}
     <p class="small muted" id="weightTrend"></p>
     <div id="weightList"></div>
   </section>
+</div>
+
+<div class="page" id="page-side">
+  <!-- Walking, water, sleep -->
+  <section class="card" aria-label="Walking, water and sleep">
+    <h2>🚶 Side quests (easy XP, zero drama)</h2>
+    <h3>Walking — location scouting 🚶</h3>
+    <p><span class="big" id="walkTotal">0</span> <span class="muted">min scouted</span>
+       <span class="muted" id="walkWeek"></span></p>
+    <div class="row">
+      <button data-walk="10">+10 min</button>
+      <button data-walk="20">+20 min</button>
+      <button data-walk="30">+30 min</button>
+      <button class="ghost" id="walkUndo">↩ Undo</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <div class="grow"><label for="walkCustom">Custom minutes (heroic detours count)</label>
+        <input type="number" id="walkCustom" min="1" max="600" inputmode="numeric" placeholder="e.g. 45"></div>
+      <button id="walkAddCustom" style="align-self:end">+ Log the scout</button>
+    </div>
+    <p class="small muted">20 min clears the quest · 30 min = bonus loot. Your legs are the location van now. 🚶</p>
+    <div class="sidegrid">
+      <div>
+        <h3>Water — hero hydration 💧</h3>
+        <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 glasses (plants envy you)</span></p>
+        <div class="row">
+          <button id="waterMinus" aria-label="Remove a glass">−</button>
+          <button class="primary grow" id="waterPlus">+ One glass down 🥤</button>
+        </div>
+      </div>
+      <div>
+        <h3>Sleep — offline rendering 😴</h3>
+        <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
+        <div class="row">
+          <div class="grow"><label for="sleepInput">Hours slept</label>
+            <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
+          <button id="saveSleep" style="align-self:end">Save</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="page" id="page-boss">
+  <!-- Weekly boss -->
+  <section class="card" aria-label="Weekly boss challenge">
+    <h2>🐉 Weekly boss fight (he pays 100 XP)</h2>
+    <div id="bossBox"></div>
+  </section>
 
   <!-- Badges -->
   <section class="card" aria-label="Badges">
@@ -350,9 +387,33 @@ button,input,select,textarea{font-family:inherit}
     </div>
     <p class="small muted" id="backupMsg" role="status"></p>
   </section>
+</div>
 
   <footer>Shot solo. Trained solo. Snacks were harmed. 🎥</footer>
 </div>
+
+<!-- Missions floating button + drawer -->
+<button id="missionsBtn" aria-label="Open today's missions" aria-haspopup="dialog">
+  <span aria-hidden="true">⚔️</span><span id="missionsBadge" hidden>0</span>
+</button>
+<div id="missionsOverlay" role="dialog" aria-modal="true" aria-label="Today's missions" hidden>
+  <div class="missions-sheet">
+    <button id="missionsClose" aria-label="Close missions">✕</button>
+  <!-- Quests -->
+  <section class="card" aria-label="Daily quests">
+    <h2>⚔️ Today's missions (main quest: show up)</h2>
+    <div id="questList"></div>
+  </section>
+  </div>
+</div>
+
+<!-- Bottom navigation -->
+<nav id="bottomNav" aria-label="Main">
+  <button data-page="page-home" class="active"><span aria-hidden="true">🏠</span><small>Home</small></button>
+  <button data-page="page-food"><span aria-hidden="true">🍛</span><small>Food</small></button>
+  <button data-page="page-side"><span aria-hidden="true">🚶</span><small>Side quests</small></button>
+  <button data-page="page-boss"><span aria-hidden="true">🐉</span><small>Boss</small></button>
+</nav>
 
 <!-- Guided overlay -->
 <div class="overlay" id="guided" role="dialog" aria-modal="true" aria-label="Guided workout">
@@ -751,6 +812,9 @@ function renderWeek(){
   });
 }
 function renderQuests(d){
+  var remaining=QUESTS.filter(function(q){ return !q.test(d,state.goal,state.proteinGoal); }).length;
+  var mb=$('missionsBadge');
+  if(mb){ mb.textContent=remaining; mb.hidden=remaining===0; }
   $('questList').innerHTML=QUESTS.map(function(q){
     var done=q.test(d,state.goal,state.proteinGoal);
     var desc=q.id==='protein'
@@ -894,7 +958,7 @@ function renderHistory(){
   }
   $('historyGrid').innerHTML=html;
   Array.prototype.forEach.call($('historyGrid').children,function(el){
-    function go(){ selected=el.getAttribute('data-date'); render(); window.scrollTo({top:0,behavior:'smooth'}); }
+    function go(){ selected=el.getAttribute('data-date'); render(); showPage('page-home'); }
     el.addEventListener('click',go);
     el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); }});
   });
@@ -1187,6 +1251,33 @@ function confetti(){
     (function(node){ setTimeout(function(){ node.remove(); },4200); })(el);
   }
 }
+
+
+/* ================= Pages / navigation ================= */
+function showPage(id){
+  Array.prototype.forEach.call(document.querySelectorAll('.page'),function(pg){
+    pg.classList.toggle('active', pg.id===id);
+  });
+  Array.prototype.forEach.call($('bottomNav').querySelectorAll('button'),function(btn){
+    var on=btn.getAttribute('data-page')===id;
+    btn.classList.toggle('active',on);
+    if(on) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
+  });
+  window.scrollTo({top:0});
+}
+Array.prototype.forEach.call($('bottomNav').querySelectorAll('button'),function(btn){
+  btn.addEventListener('click',function(){ showPage(btn.getAttribute('data-page')); });
+});
+function openMissions(){ $('missionsOverlay').hidden=false; $('missionsClose').focus(); }
+function closeMissions(){ $('missionsOverlay').hidden=true; $('missionsBtn').focus(); }
+$('missionsBtn').addEventListener('click',openMissions);
+$('missionsClose').addEventListener('click',closeMissions);
+$('missionsOverlay').addEventListener('click',function(e){
+  if(e.target===this) closeMissions();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape' && !$('missionsOverlay').hidden) closeMissions();
+});
 
 render();
 </script>
