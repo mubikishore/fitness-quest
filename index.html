@@ -95,6 +95,8 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .overlay.open{display:flex}
 .timer{font-size:5rem;font-weight:bold;font-variant-numeric:tabular-nums;margin:.1em 0}
 .guidedname{font-size:2rem;margin:0}
+.guidedimg{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #4a3423;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #4a3423}
 .progressdots{color:var(--muted);letter-spacing:.3em}
 
 /* Food */
@@ -258,6 +260,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 <div class="overlay" id="guided" role="dialog" aria-modal="true" aria-label="Guided workout">
   <p class="progressdots" id="guidedProgress"></p>
   <p class="muted" id="guidedPart"></p>
+  <img class="guidedimg" id="guidedImg" alt="">
   <p class="guidedname" id="guidedName"></p>
   <p class="exmeta" id="guidedMeta"></p>
   <p class="cue" id="guidedCue" style="max-width:420px"></p>
@@ -529,7 +532,7 @@ function renderRoutine(d){
       var on=!!d.checks[it.id];
       html+='<button class="ex'+(on?' checked':'')+'" data-ex="'+it.id+'" aria-pressed="'+on+
         '" aria-label="'+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
-        '<span class="box">'+(on?'✓':'')+'</span><span>'+
+        '<span class="box">'+(on?'✓':'')+'</span><img class="eximg" src="images/'+it.id+'.webp" alt="" loading="lazy"><span>'+
         '<span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
         '<span class="cue">'+esc(it.cue)+'</span></span></button>';
     });
@@ -744,6 +747,7 @@ function showStep(){
   if(!st){ finishGuided(); return; }
   $('guidedPart').textContent=st.part;
   $('guidedName').textContent=st.name;
+  $('guidedImg').src='images/'+st.id+'.webp'; $('guidedImg').alt=st.name+' illustration';
   $('guidedMeta').textContent=st.meta;
   $('guidedCue').textContent=st.cue;
   $('guidedProgress').textContent='Step '+(gIndex+1)+' of '+guidedSteps.length;
