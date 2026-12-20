@@ -173,6 +173,29 @@ button,input,select,textarea{font-family:inherit}
   border-radius:50%;padding:0;font-size:1rem}
 @media(min-width:700px){.missions-sheet{border-radius:24px;margin-bottom:96px;border-bottom:1px solid var(--line)}}
 
+
+/* 2L bottle + wake/sleep */
+.bottlewrap{display:flex;gap:18px;align-items:flex-start;margin:14px 0}
+.bottlecol{flex:none;text-align:center}
+.bottlecap{width:38px;height:16px;margin:0 auto;background:var(--accent);border-radius:6px 6px 2px 2px}
+.bottleneck{width:56px;height:22px;margin:0 auto;border:3px solid #6b5426;border-bottom:none;
+  border-radius:10px 10px 0 0;background:#0f0d0b}
+.bottle{width:108px;height:320px;border:3px solid #6b5426;border-radius:16px 16px 26px 26px;
+  position:relative;overflow:hidden;background:#0f0d0b}
+.bottlefill{position:absolute;left:0;right:0;bottom:0;height:0;
+  background:linear-gradient(180deg,#7fd4ff,#1e7fc4);opacity:.85;transition:height .7s ease}
+.bseg{position:absolute;left:0;right:0;height:12.5%;background:transparent;border:none;
+  border-top:1px dashed rgba(242,233,220,.35);border-radius:0;min-height:0;padding:0;
+  color:var(--muted);font-size:.72rem;display:flex;align-items:center;justify-content:center;z-index:2}
+.bseg.done{color:#06283d;font-weight:bold}
+.bseg.next{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent);font-weight:bold}
+.drinkrow{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);
+  border-radius:10px;margin:0 0 7px;background:#100e0c;font-size:.92rem}
+.drinkrow.done{color:var(--muted)}
+.drinkrow.done .dtime{text-decoration:line-through}
+.drinkrow.next{border-color:var(--accent);background:#241a0d}
+.drinkrow .dtime{font-weight:bold;min-width:86px}
+.drinkrow .dmark{margin-left:auto}
 </style>
 </head>
 <body>
@@ -332,24 +355,48 @@ button,input,select,textarea{font-family:inherit}
       <button id="walkAddCustom" style="align-self:end">+ Log the scout</button>
     </div>
     <p class="small muted">20 min clears the quest · 30 min = bonus loot. Your legs are the location van now. 🚶</p>
-    <div class="sidegrid">
-      <div>
-        <h3>Water — hero hydration 💧</h3>
-        <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 glasses (plants envy you)</span></p>
-        <div class="row">
-          <button id="waterMinus" aria-label="Remove a glass">−</button>
-          <button class="primary grow" id="waterPlus">+ One glass down 🥤</button>
-        </div>
+    <h3>☀️ Wake up — call time</h3>
+    <div class="row">
+      <button class="primary grow" id="wakeBtn">☀️ I woke up</button>
+    </div>
+    <p class="small muted" id="wakeText">Tap when you wake up — your bottle schedule starts from there. 🎬</p>
+    <div class="grid2">
+      <div><label for="wakeInput">Woke up at</label>
+        <input type="time" id="wakeInput"></div>
+      <div><label for="sleepTargetInput">Sleep target 🌙</label>
+        <input type="time" id="sleepTargetInput" value="23:00"></div>
+    </div>
+
+    <h3>💧 The 2L bottle — hero hydration</h3>
+    <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 segments · 2L bottle · each segment 250ml</span>
+       <span class="muted" id="waterMl"></span></p>
+    <p class="small" id="nextDrink"></p>
+    <div class="bottlewrap">
+      <div class="bottlecol" aria-label="2 litre bottle, tap a segment">
+        <div class="bottlecap"></div><div class="bottleneck"></div>
+        <div class="bottle" id="bottle"></div>
+        <p class="small muted">tap a segment ✓<br>tap again = undo</p>
       </div>
-      <div>
-        <h3>Sleep — offline rendering 😴</h3>
-        <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
-        <div class="row">
-          <div class="grow"><label for="sleepInput">Hours slept</label>
-            <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
-          <button id="saveSleep" style="align-self:end">Save</button>
-        </div>
+      <div class="grow">
+        <div id="drinkSchedule"></div>
+        <p><button id="remindBtn" style="width:100%">🔔 Remind me</button></p>
+        <p class="small muted" id="remindNote">Reminders ping while this site is open.
+          On iPhone: Share → Add to Home Screen first, then turn reminders on. 📱</p>
       </div>
+    </div>
+    <div class="row">
+      <button id="waterMinus" aria-label="Undo one segment">− segment</button>
+      <button class="primary grow" id="waterPlus">+ Segment done 🥤</button>
+    </div>
+
+    <h3>😴 Sleep — offline rendering</h3>
+    <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
+    <p><button class="primary" id="sleepBtn" style="width:100%">🌙 Going to sleep</button></p>
+    <p class="small muted">Tap at bedtime, then ☀️ I woke up in the morning — sleep hours log themselves.</p>
+    <div class="row">
+      <div class="grow"><label for="sleepInput">Hours slept (manual, if you forgot)</label>
+        <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
+      <button id="saveSleep" style="align-self:end">Save</button>
     </div>
   </section>
 </div>
@@ -571,7 +618,7 @@ var BOSSES = [
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
-  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}}; }
+  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false}; }
 var state = load();
 function load(){
   try{
@@ -594,17 +641,22 @@ function addDays(s,n){ var dt=parseDate(s); dt.setDate(dt.getDate()+n); return f
 var selected = todayStr();
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
-                                            walk:0, walkLog:[], water:0, sleep:null};
+                                            walk:0, walkLog:[], water:0, sleep:null,
+                                            wake:null, sleepTarget:'23:00', sleepStart:null};
   var d = state.days[date];
   if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
   if(typeof d.walk!=='number') d.walk=0;
   if(!d.walkLog) d.walkLog=[];
   if(typeof d.water!=='number') d.water=0;
+  d.water=Math.max(0,Math.min(8,Math.round(d.water))); /* 8 bottle segments */
   if(d.sleep===undefined) d.sleep=null;
+  if(d.wake===undefined) d.wake=null;
+  if(!d.sleepTarget) d.sleepTarget='23:00';
+  if(d.sleepStart===undefined) d.sleepStart=null;
   return d;
 }
 function peekDay(date){ return state.days[date] ||
-  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null}; }
+  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null}; }
 function checkedCount(d){ return ALL_EX.filter(function(id){return d.checks[id];}).length; }
 function isDone(d){ return !!d.doneFlag || checkedCount(d)===ALL_EX.length; }
 function dayKcal(d){ return Math.round(d.foods.reduce(function(a,f){return a+f.kcal*f.qty;},0)); }
@@ -719,7 +771,7 @@ function checkSideQuests(date){
   var d=day(date);
   var awards=[
     ['walk30', (d.walk||0)>=30, 10, 'Walking bonus: 30 min scouted'],
-    ['water',  (d.water||0)>=8, 10, 'Hydration hero: 8 glasses down'],
+    ['water',  (d.water||0)>=8, 10, 'Hydration hero: whole 2L bottle down'],
     ['sleep',  d.sleep!==null && d.sleep>=7, 10, 'Well rested: 7+ hrs offline rendering']
   ];
   awards.forEach(function(a){
@@ -859,11 +911,131 @@ function renderSide(d){
   for(var i=0;i<7;i++) weekTotal+=(peekDay(addDays(monday,i)).walk||0);
   $('walkWeek').textContent='· '+weekTotal+' min scouted this week';
   $('walkUndo').disabled=!(d.walkLog&&d.walkLog.length);
-  $('waterTotal').textContent=d.water||0;
-  $('sleepInput').value=(d.sleep===null||d.sleep===undefined)?'':d.sleep;
+  renderBottle(d);
+  if(document.activeElement!==$('sleepInput'))
+    $('sleepInput').value=(d.sleep===null||d.sleep===undefined)?'':d.sleep;
   $('sleepText').textContent=(d.sleep===null||d.sleep===undefined)
-    ? 'Not logged yet. 7+ hrs of offline rendering earns XP. 😴'
+    ? (d.sleepStart ? '🌙 Sleep timer running since '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.'
+                    : 'Not logged yet. 7+ hrs of offline rendering earns XP. 😴')
     : 'Rendered: '+d.sleep+' hrs'+(d.sleep>=7?' · fully charged ✓':' · director says early night, hero');
+}
+
+/* ================= Bottle / wake / sleep ================= */
+function parseHM(s){
+  if(!s) return null;
+  var p=String(s).split(':'); if(p.length<2) return null;
+  var h=parseInt(p[0],10), m=parseInt(p[1],10);
+  if(isNaN(h)||isNaN(m)) return null;
+  return ((h%24)*60+m)%1440;
+}
+function fmtHM(mins){
+  if(mins===null||mins===undefined) return '';
+  mins=((Math.round(mins)%1440)+1440)%1440;
+  var h=Math.floor(mins/60), m=mins%60, ap=h>=12?'PM':'AM', h12=h%12||12;
+  return h12+':'+('0'+m).slice(-2)+' '+ap;
+}
+function nowHM(){ var n=new Date(); return ('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2); }
+function nowMins(){ var n=new Date(); return n.getHours()*60+n.getMinutes(); }
+/* 8 drink times: wake+30min .. sleepTarget-60min (fallback 7 AM..9 PM).
+   Times may exceed 1440 when sleep target is past midnight. */
+function drinkSchedule(d){
+  var wake=parseHM(d.wake), target=parseHM(d.sleepTarget);
+  var start, end;
+  if(wake===null){ start=7*60; end=21*60; }
+  else{
+    start=wake+30;
+    end=(target===null?23*60:target)-60;
+    if(end<=start) end+=1440;            /* sleep target past midnight */
+    if(end-start<7*30) end=start+7*30;   /* keep sane spacing */
+  }
+  var times=[];
+  for(var i=0;i<8;i++) times.push(Math.round(start+i*(end-start)/7));
+  return times;
+}
+function renderBottle(d){
+  var done=Math.max(0,Math.min(8,d.water||0));
+  $('waterTotal').textContent=done;
+  $('waterMl').textContent='· '+(done*250)+'ml down'+(done>=8?' · bottle empty, hero! 🏆':'');
+  /* bottle segments: 8 at top .. 1 at bottom */
+  var html='<div class="bottlefill" style="height:'+(done/8*100)+'%"></div>';
+  for(var seg=8;seg>=1;seg--){
+    var cls='bseg'+(seg<=done?' done':'')+(seg===done+1?' next':'');
+    html+='<button class="'+cls+'" data-seg="'+seg+'" style="bottom:'+((seg-1)*12.5)+'%" '+
+      'aria-label="Segment '+seg+' of 8'+(seg<=done?', done':'')+'">'+
+      (seg<=done?'✓':seg)+'</button>';
+  }
+  $('bottle').innerHTML=html;
+  Array.prototype.forEach.call($('bottle').querySelectorAll('[data-seg]'),function(el){
+    el.addEventListener('click',function(){
+      var seg=+el.getAttribute('data-seg'), dd=day(selected);
+      dd.water=(seg===(dd.water||0)) ? seg-1 : seg;  /* tap top done segment = undo */
+      afterChange(selected);
+    });
+  });
+  /* wake / sleep inputs (don't fight the user while editing) */
+  if(document.activeElement!==$('wakeInput')) $('wakeInput').value=d.wake||'';
+  if(document.activeElement!==$('sleepTargetInput')) $('sleepTargetInput').value=d.sleepTarget||'23:00';
+  $('wakeText').textContent=d.wake
+    ? '☀️ Up at '+fmtHM(parseHM(d.wake))+' · sleep target '+fmtHM(parseHM(d.sleepTarget))+'. Bottle schedule is rolling. 💧'
+    : 'Tap ☀️ I woke up and your bottle schedule starts from there. (Showing default 7 AM–9 PM for now.)';
+  /* schedule list + next drink */
+  var times=drinkSchedule(d), now=nowMins();
+  if(now<times[0]-720) now+=1440; /* early hours: still on yesterday's clock */
+  $('drinkSchedule').innerHTML=times.map(function(t,i){
+    var isDone=i<done, isNext=i===done;
+    return '<div class="drinkrow'+(isDone?' done':'')+(isNext?' next':'')+'">'+
+      '<span class="dtime">'+fmtHM(t)+'</span><span>Segment '+(i+1)+' · 250ml</span>'+
+      '<span class="dmark">'+(isDone?'✓':(isNext?'👈 next':''))+'</span></div>';
+  }).join('');
+  if(done>=8){
+    $('nextDrink').innerHTML='🏆 <b>Bottle finished!</b> Refill it tomorrow, hero.';
+  }else if(selected!==todayStr()){
+    $('nextDrink').innerHTML='💧 Next segment: <b>'+fmtHM(times[done])+'</b>';
+  }else{
+    var diff=times[done]-now;
+    $('nextDrink').innerHTML=diff<=0
+      ? '💧 <b>Drink now, hero</b> — segment '+(done+1)+' was due '+fmtHM(times[done])+'.'
+      : '💧 Next drink <b>'+fmtHM(times[done])+'</b> · in '+
+        (diff>=60?Math.floor(diff/60)+'h ':'')+(diff%60)+'m';
+  }
+  /* reminder button state */
+  var rb=$('remindBtn');
+  if(!('Notification' in window)){
+    rb.textContent='🔔 Reminders not supported here';
+    $('remindNote').textContent='This browser can\'t do notifications. On iPhone: Share → Add to Home Screen, open it from there, then try again. 📱';
+  }else if(state.remindWater && Notification.permission==='granted'){
+    rb.textContent='🔔 Reminders ON — tap to mute';
+    $('remindNote').textContent='Pinging at each drink time while the site is open / on your home screen. 💧';
+  }else if(Notification.permission==='denied'){
+    rb.textContent='🔔 Reminders blocked — tap for help';
+    $('remindNote').textContent='Notifications are blocked for this site. Allow them in your browser/phone settings, then tap again. 📱';
+  }else{
+    rb.textContent='🔔 Remind me';
+    $('remindNote').textContent='Reminders ping while this site is open. On iPhone: Share → Add to Home Screen first, then turn reminders on. 📱';
+  }
+}
+function checkDrinkReminder(){
+  if(!state.remindWater || !('Notification' in window) || Notification.permission!=='granted') return;
+  var today=todayStr(), d=day(today), done=d.water||0;
+  if(done>=8) return;
+  var times=drinkSchedule(d), now=nowMins();
+  if(now<times[0]-720) now+=1440;
+  var due=-1;
+  for(var i=done;i<8;i++){ if(times[i]<=now) due=i; }
+  if(due<0) return;
+  var key=STORE_KEY+'-drink-notified', rec={};
+  try{ rec=JSON.parse(localStorage.getItem(key)||'{}'); }catch(e){}
+  if(rec.date!==today) rec={date:today,segs:[]};
+  if(rec.segs.indexOf(due)>=0) return;
+  /* mark all overdue segments notified, ping once for the latest (no spam) */
+  for(var j=done;j<=due;j++){ if(rec.segs.indexOf(j)<0) rec.segs.push(j); }
+  try{ localStorage.setItem(key,JSON.stringify(rec)); }catch(e){}
+  try{
+    var n=new Notification('💧 Drink, hero!',{
+      body:'Segment '+(due+1)+' of your 2L bottle is due ('+fmtHM(times[due])+'). 250ml, then tap it done.',
+      tag:'fitness-quest-drink-'+today+'-'+due});
+    n.onclick=function(){ window.focus(); n.close(); };
+  }catch(e){}
 }
 function renderRoutine(d){
   var html='';
@@ -1061,11 +1233,64 @@ $('walkUndo').addEventListener('click',function(){
   if(d.walkLog.length){ d.walk=Math.max(0,(d.walk||0)-d.walkLog.pop()); save(); render(); }
 });
 $('waterPlus').addEventListener('click',function(){
-  var d=day(selected); d.water=Math.min(20,(d.water||0)+1); afterChange(selected);
+  var d=day(selected); d.water=Math.min(8,(d.water||0)+1); afterChange(selected);
 });
 $('waterMinus').addEventListener('click',function(){
   var d=day(selected); d.water=Math.max(0,(d.water||0)-1); save(); render();
 });
+$('wakeBtn').addEventListener('click',function(){
+  var d=day(selected); d.wake=nowHM();
+  /* if a bedtime was logged (today after midnight, or yesterday), log sleep hours */
+  var bed=parseHM(d.sleepStart), bedDay=selected;
+  if(bed===null){ bed=parseHM(peekDay(addDays(selected,-1)).sleepStart); bedDay=addDays(selected,-1); }
+  if(bed!==null){
+    var wakeM=parseHM(d.wake);
+    var dur=(bedDay===selected) ? (wakeM-bed) : (1440-bed+wakeM);
+    if(dur>0 && dur<=16*60){
+      d.sleep=Math.round(dur/6)/10; /* hours, 1 decimal */
+      if(bedDay===selected) d.sleepStart=null;
+      else day(bedDay).sleepStart=null;
+      afterChange(selected);
+      toast('☀️ Up! Slept '+d.sleep+' hrs. Bottle schedule rolling 💧');
+      return;
+    }
+  }
+  save(); render();
+  toast('☀️ Up at '+fmtHM(parseHM(d.wake))+'! First segment in 30 min 💧');
+});
+$('wakeInput').addEventListener('change',function(){
+  day(selected).wake=this.value||null; save(); render();
+});
+$('sleepTargetInput').addEventListener('change',function(){
+  day(selected).sleepTarget=this.value||'23:00'; save(); render();
+});
+$('sleepBtn').addEventListener('click',function(){
+  var d=day(selected); d.sleepStart=nowHM(); save(); render();
+  toast('🌙 Lights out '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.');
+});
+$('remindBtn').addEventListener('click',function(){
+  if(!('Notification' in window)){
+    toast('No notifications here — Add to Home Screen on iPhone 📱'); return;
+  }
+  if(state.remindWater && Notification.permission==='granted'){
+    state.remindWater=false; save(); render(); toast('🔕 Reminders muted. Bottle believes in you anyway.'); return;
+  }
+  if(Notification.permission==='denied'){
+    toast('Notifications blocked — allow them in settings, then tap again 📱'); return;
+  }
+  Notification.requestPermission().then(function(perm){
+    if(perm==='granted'){
+      state.remindWater=true; save(); render(); checkDrinkReminder();
+      toast('🔔 Reminders on! First ping at your next drink time 💧');
+    }else{
+      toast('No permission, no pings. The bottle will wait. 💧');
+    }
+  }).catch(function(){ toast('Could not enable reminders here 📱'); });
+});
+setInterval(function(){
+  checkDrinkReminder();
+  renderSide(day(selected)); /* keep next-drink countdown fresh */
+},60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
   if(h>=0&&h<=24){ day(selected).sleep=h; afterChange(selected); toast('😴 Rendered '+h+' hrs. Hero recharged.'); }
