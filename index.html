@@ -170,7 +170,23 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .wakequiet{width:100%;background:none;border:none;color:var(--muted);font-size:1rem;padding:6px;min-height:44px}
 .wakecard.quiet{padding:8px 18px;background:var(--panel)}
 /* Minimal food page */
-#foodSelect{font-size:1.1rem;padding:16px}
+/* Food search */
+#foodSearch{width:100%;font-size:1.1rem;padding:16px;box-sizing:border-box}
+.foodresults{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f7efdd}
+.foodresults:empty{display:none}
+.foodhit{display:flex;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);
+  padding:13px 14px;min-height:52px;align-items:center;gap:8px;font-size:1rem}
+.foodhit:last-child{border-bottom:none}
+.foodhit .grow{flex:1}
+.foodhit.sel{background:#fdeeda}
+.qtyrow{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.qtybtn{width:52px;height:52px;font-size:1.5rem;border-radius:14px}
+#foodQty{width:76px;text-align:center;font-size:1.25rem;padding:12px 4px}
+.qtychip{padding:10px 16px;border-radius:999px;min-height:44px}
+.qtychip.on{background:#f59b23;color:#241505;font-weight:bold}
+.selname{font-size:1.2rem;font-weight:600;margin-top:14px}
+.accrow{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:48px;font-size:1rem}
+.accrow input{width:26px;height:26px;accent-color:#b45309}
 .foodnums{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-top:18px}
 .foodnums .big{font-size:2.2rem}
 details.more{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}
@@ -431,11 +447,22 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Food -->
   <section class="card" aria-label="Food and calories">
     <h2>🍛 What did you eat?</h2>
-    <select id="foodSelect" aria-label="Pick a food"></select>
-    <div class="grid2" style="margin-top:10px">
-      <div><label for="foodQty">Qty</label>
-        <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal"></div>
-      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add</button></div>
+    <input type="search" id="foodSearch" placeholder="🔍 Type to search — idli, murukku, coffee…" aria-label="Search food" autocomplete="off">
+    <div class="foodresults" id="foodResults"></div>
+    <div id="foodPicked" hidden>
+      <div class="selname" id="foodSelName"></div>
+      <div class="qtyrow">
+        <button class="qtybtn" id="qtyMinus" aria-label="Less">−</button>
+        <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal" aria-label="Quantity">
+        <span class="muted" id="foodUnit"></span>
+        <button class="qtybtn" id="qtyPlus" aria-label="More">+</button>
+        <span id="qtyChips"></span>
+      </div>
+      <label class="accrow" id="accRow" hidden>
+        <input type="checkbox" id="accCheck" checked>
+        <span>🥣 With sambar + chutney <span class="muted">(+60 kcal)</span></span>
+      </label>
+      <p style="margin-top:12px"><button class="primary" id="addFood" style="width:100%;padding:16px;font-size:1.1rem">+ Add</button></p>
     </div>
 
     <div class="foodnums">
@@ -461,7 +488,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
           <li>🍚 Rice: 1 cup ≈ 200 kcal · plate ≈ 300–400</li>
           <li>✊ Fist ≈ 1 cup rice · 🖐️ Palm ≈ protein portion</li>
           <li>👍 Thumb ≈ 1 tbsp oil/ghee ≈ 120 kcal</li>
-          <li>🤏 Handful of snacks ≈ 30g</li>
+          <li>🤏 Handful ≈ 30g snacks · chips handful ≈ 15g</li>
         </ul>
       </details>
 
@@ -757,26 +784,90 @@ var STRENGTH_LEVELS = {
 var ALL_EX = [];
 ROUTINE.forEach(function(g){ g.items.forEach(function(it){ ALL_EX.push(it.id); }); });
 
-var FOODS = [ /* name, kcal, protein g (rough estimates) */
-  ['Idli (2 pc)',120,4],['Dosa (plain)',170,4],['Masala dosa',250,6],['Sambar rice (1 plate)',420,12],
-  ['Curd rice (1 plate)',350,10],['Lemon rice (1 plate)',400,7],['Chicken biryani (1 plate)',600,28],
-  ['Veg biryani (1 plate)',500,12],['Chapati (1 pc)',100,3],['Dal (1 bowl)',180,9],
-  ['Paneer curry (1 bowl)',320,18],['Egg, boiled (1)',75,6],['Egg omelette (2 eggs)',180,12],
-  ['Chicken curry (1 bowl)',300,26],['Fish curry (1 bowl)',260,24],['Banana (1)',105,1],
-  ['Apple (1)',95,0],['Milk (1 glass, 250ml)',150,8],['Curd (1 bowl)',100,6],
-  ['Filter coffee with sugar',80,2],['Tea with milk & sugar',90,3],['Oats with milk (1 bowl)',300,10],
-  ['Peanut butter toast (1 slice)',220,8],['Upma (1 plate)',280,6],['Pongal (1 plate)',380,8],
-  ['Poori (2 pc) + aloo',420,8],['Parotta (1 pc)',300,5],['White rice (1 cup cooked)',200,4],
-  ['Brown rice (1 cup cooked)',215,5],['Sambar (1 bowl)',120,6],['Rasam (1 bowl)',60,2],
-  ['Mixed veg poriyal (1 bowl)',140,3],['Groundnuts (small handful)',170,7],
-  ['Protein shake / whey (1 scoop)',120,24],['Biscuits (4 pc)',180,2],['Chocolate (small bar)',230,3],
-  /* Snacks — the usual suspects */
-  ['Murukku (small handful, ~30g)',150,2],['Chivda / mixture (small handful, ~30g)',160,3],
-  ['Potato chips (small pack, ~30g)',160,2],['Potato chips (large pack, ~60g)',320,4],
-  ['Cashews (small handful, ~30g)',170,5],['Almonds (small handful, ~30g)',175,6],
-  ['Dark chocolate (2 squares, ~20g)',110,1],['Peanuts, roasted (small handful, ~30g)',170,7],
-  ['Mixture / namkeen sev (small handful)',155,3],['Banana chips (small handful, ~30g)',155,1],
-  ['Dates (4 pc)',110,1],['Popcorn (medium bowl, lightly salted)',120,3]
+var FOODS = [ /* name, kcal, protein g, unit, flags(s = sambar+chutney) — rough estimates */
+  /* South Indian tiffin */
+  ['Idli',40,1.5,'pc','s'],['Mini idli (sambar idli bowl)',220,7,'bowl'],
+  ['Dosa (plain)',170,4,'pc','s'],['Masala dosa',250,6,'pc','s'],
+  ['Ghee roast dosa',320,5,'pc','s'],['Rava dosa',230,5,'pc','s'],
+  ['Onion dosa',210,5,'pc','s'],['Podi dosa',260,6,'pc','s'],
+  ['Set dosa',90,2.5,'pc','s'],['Uttapam',220,6,'pc','s'],
+  ['Onion uttapam',250,7,'pc','s'],['Pongal (ven pongal)',190,5,'cup','s'],
+  ['Sweet pongal',260,5,'cup'],['Upma (rava)',140,4,'cup','s'],
+  ['Semiya upma',160,4,'cup','s'],['Aval upma (poha)',150,3,'cup'],
+  ['Poori',110,2,'pc'],['Chapati / roti',100,3,'pc'],
+  ['Parotta',300,5,'pc'],['Kothu parotta',480,14,'plate'],
+  ['Appam',120,2,'pc'],['Egg appam',190,8,'pc'],
+  ['Puttu',180,4,'pc'],['Idiyappam',60,1,'pc'],
+  ['Paniyaram',45,1,'pc','s'],['Medu vada',130,4,'pc','s'],
+  ['Masala vada',140,5,'pc'],['Bonda (aloo)',160,3,'pc'],
+  ['Bajji (banana/raw banana)',120,2,'pc'],['Onion bajji (plate)',220,4,'plate'],
+  ['Mysore bonda',150,4,'pc','s'],
+  /* Rice & meals */
+  ['White rice (cooked)',200,4,'cup'],['Brown rice (cooked)',215,5,'cup'],
+  ['Sambar rice',420,12,'plate'],['Curd rice',350,10,'plate'],
+  ['Lemon rice',400,7,'plate'],['Tamarind rice (puliyodarai)',420,8,'plate'],
+  ['Tomato rice',380,8,'plate'],['Coconut rice',430,7,'plate'],
+  ['Bisibelebath',450,12,'plate'],['Veg fried rice',450,9,'plate'],
+  ['Egg fried rice',500,14,'plate'],['Chicken fried rice',550,24,'plate'],
+  ['South Indian meals / thali',700,20,'plate'],
+  ['Chicken biryani',600,28,'plate'],['Mutton biryani',680,30,'plate'],
+  ['Egg biryani',520,18,'plate'],['Veg biryani',500,12,'plate'],
+  ['Prawn biryani',580,26,'plate'],
+  /* Curries & sides */
+  ['Sambar',120,6,'bowl'],['Rasam',60,2,'bowl'],
+  ['Dal tadka',180,9,'bowl'],['Chicken curry',300,26,'bowl'],
+  ['Mutton curry',380,28,'bowl'],['Fish curry',260,24,'bowl'],
+  ['Egg curry',220,13,'bowl'],['Prawn curry',240,22,'bowl'],
+  ['Paneer butter masala',340,16,'bowl'],['Palak paneer',280,15,'bowl'],
+  ['Kootu',150,6,'bowl'],['Poriyal (veg stir-fry)',140,3,'bowl'],
+  ['Avial',200,5,'bowl'],['Aloo masala',180,4,'bowl'],
+  ['Rajma',240,11,'bowl'],['Chole',260,11,'bowl'],
+  ['Butter chicken',420,28,'bowl'],['Chicken 65',320,26,'plate'],
+  ['Fish fry',220,24,'pc'],['Chicken fry',300,28,'plate'],
+  ['Curd / yoghurt',100,6,'bowl'],['Raita',80,4,'bowl'],
+  ['Coconut chutney',45,1,'tbsp'],['Sambar + chutney set',60,3,'serving'],
+  /* Breads & north */
+  ['Naan (butter)',260,7,'pc'],['Garlic naan',290,7,'pc'],
+  ['Kulcha',220,6,'pc'],['Phulka',70,2,'pc'],
+  ['Pav bhaji',450,10,'plate'],['Chole bhature',550,14,'plate'],
+  ['Aloo paratha',290,6,'pc'],['Paneer paratha',340,10,'pc'],
+  /* Snacks & bakery */
+  ['Samosa',260,5,'pc'],['Veg puff',220,4,'pc'],
+  ['Egg puff',260,8,'pc'],['Chicken puff',290,10,'pc'],
+  ['Veg momos (steamed)',35,1,'pc'],['Chicken momos (steamed)',45,3,'pc'],
+  ['Veg momos (fried)',55,1,'pc'],['Chicken momos (fried)',65,3,'pc'],
+  ['Murukku',150,2,'handful'],['Kara sev',155,3,'handful'],
+  ['Chivda',160,3,'handful'],['Mixture',160,3,'handful'],
+  ['Potato chips',80,1,'handful'],['Banana chips',155,1,'handful'],
+  ['Biscuits',45,1,'pc'],['Cashews',170,5,'handful'],
+  ['Almonds',175,6,'handful'],['Peanuts, roasted',170,7,'handful'],
+  ['Groundnuts (boiled)',140,6,'handful'],['Popcorn',120,3,'bowl'],
+  ['Dark chocolate',55,1,'square'],['Chocolate bar (small)',230,3,'bar'],
+  ['Dates',28,0,'pc'],['Bread slice',80,3,'slice'],
+  ['Peanut butter toast',220,8,'slice'],['Cake slice',320,4,'slice'],
+  ['Maggi / instant noodles',380,8,'pack'],['Hakka noodles (veg)',420,10,'plate'],
+  /* Sweets */
+  ['Mysore pak',180,2,'pc'],['Jalebi',150,1,'pc'],
+  ['Gulab jamun',150,2,'pc'],['Payasam',220,5,'cup'],
+  ['Kesari',240,3,'cup'],['Laddu (motichoor)',160,2,'pc'],
+  ['Poli / bobbatlu',280,5,'pc'],['Ice cream (scoop)',160,3,'scoop'],
+  /* Drinks */
+  ['Filter coffee (with sugar)',80,2,'glass'],['Filter coffee (no sugar)',40,2,'glass'],
+  ['Tea (milk + sugar)',90,3,'cup'],['Masala chai',110,3,'cup'],
+  ['Black coffee',5,0,'cup'],['Cold coffee',220,6,'glass'],
+  ['Tender coconut',45,1,'pc'],['Buttermilk',60,3,'glass'],
+  ['Sweet lassi',210,7,'glass'],['Milk (250ml)',150,8,'glass'],
+  ['Orange juice',120,2,'glass'],['Watermelon juice',90,2,'glass'],
+  ['Protein shake / whey',120,24,'scoop'],['Soft drink (can)',140,0,'can'],
+  /* Fruit, egg, breakfast, occasional */
+  ['Banana',105,1,'pc'],['Apple',95,0,'pc'],['Orange',60,1,'pc'],
+  ['Mango',150,1,'pc'],['Papaya (cup)',60,1,'cup'],['Grapes',70,1,'handful'],
+  ['Egg, boiled',75,6,'pc'],['Egg omelette (2 eggs)',180,12,'pc'],
+  ['Scrambled eggs (2)',190,12,'plate'],['Oats with milk',300,10,'bowl'],
+  ['Cornflakes with milk',260,7,'bowl'],['Pizza slice',285,12,'slice'],
+  ['Burger (veg)',380,10,'pc'],['Burger (chicken)',480,22,'pc'],
+  ['French fries (medium)',320,4,'pack'],['Grilled chicken breast',220,38,'pc'],
+  ['Paneer tikka',280,18,'plate'],['Idli podi + oil (tbsp)',90,2,'tbsp']
 ];
 
 var LEVELS = [
@@ -1340,7 +1431,7 @@ function renderFood(d){
   }
   $('foodList').innerHTML=d.foods.map(function(f,i){
     return '<div class="foodrow"><div class="grow"><b>'+esc(f.name)+'</b>'+
-      (f.qty!==1?' <span class="muted">× '+f.qty+'</span>':'')+'</div>'+
+      ((f.qty!==1||f.unit)?' <span class="muted">× '+f.qty+(f.unit?' '+esc(f.unit):'')+'</span>':'')+'</div>'+
       '<span>'+Math.round(f.kcal*f.qty)+' kcal'+
       (proteinOf(f)>0?' · '+Math.round(proteinOf(f)*f.qty)+'g':'')+'</span>'+
       '<button class="del" data-del="'+i+'" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
@@ -1438,21 +1529,85 @@ $('dateInput').addEventListener('change',function(){
 });
 
 /* Food */
-(function initFoods(){
-  $('foodSelect').innerHTML=FOODS.map(function(f,i){
-    return '<option value="'+i+'">'+esc(f[0])+' — ~'+f[1]+' kcal · '+f[2]+'g protein</option>';
-  }).join('');
-})();
-function addFoodEntry(name,kcal,qty,protein){
-  day(selected).foods.push({name:name,kcal:kcal,qty:qty,protein:protein||0});
-  var key=selected+':food'+day(selected).foods.length;
+var pickedFood=null;
+function foodLabel(f){ return f[0]+' · ~'+f[1]+' kcal · '+f[2]+'g protein / '+f[3]; }
+function renderFoodResults(){
+  var q=$('foodSearch').value.trim().toLowerCase();
+  var box=$('foodResults');
+  if(!q){ box.innerHTML=''; return; }
+  var hits=FOODS.map(function(f,i){return {f:f,i:i};}).filter(function(x){
+    return x.f[0].toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){
+    var as=a.f[0].toLowerCase().indexOf(q)===0?0:1, bs=b.f[0].toLowerCase().indexOf(q)===0?0:1;
+    return as-bs || a.f[0].localeCompare(b.f[0]);
+  }).slice(0,12);
+  box.innerHTML=hits.length?hits.map(function(x){
+    return '<button class="foodhit'+(pickedFood===x.i?' sel':'')+'" data-food="'+x.i+'">'+
+      '<span class="grow"><b>'+esc(x.f[0])+'</b></span>'+
+      '<span class="muted small">~'+x.f[1]+' kcal · '+x.f[2]+'g / '+esc(x.f[3])+'</span></button>';
+  }).join(''):'<p class="muted small" style="padding:12px 14px">Not found — try ⚙️ More → custom food 🕵️</p>';
+  Array.prototype.forEach.call(box.querySelectorAll('[data-food]'),function(el){
+    el.addEventListener('click',function(){ pickFood(+el.getAttribute('data-food')); });
+  });
+}
+function pickFood(i){
+  pickedFood=i;
+  var f=FOODS[i];
+  $('foodPicked').hidden=false;
+  $('foodSelName').textContent=f[0];
+  $('foodUnit').textContent=f[3]+' · ~'+f[1]+' kcal each';
+  $('foodQty').value=1;
+  var chips=(f[3]==='pc'||f[3]==='handful'||f[3]==='slice'||f[3]==='square');
+  $('qtyChips').innerHTML=chips?[1,2,3,4].map(function(n){
+    return '<button class="qtychip'+(n===1?' on':'')+'" data-qty="'+n+'">'+n+'</button>';
+  }).join(' '):'';
+  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
+    el.addEventListener('click',function(){ setQty(+el.getAttribute('data-qty')); });
+  });
+  var acc=(f[4]==='s');
+  $('accRow').hidden=!acc;
+  if(acc) $('accCheck').checked=true;
+  renderFoodResults();
+}
+function setQty(n){
+  n=Math.max(0.25,Math.round(n*4)/4);
+  $('foodQty').value=n;
+  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
+    el.classList.toggle('on',+el.getAttribute('data-qty')===n);
+  });
+}
+$('foodSearch').addEventListener('input',renderFoodResults);
+$('foodSearch').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault();
+    var first=$('foodResults').querySelector('[data-food]');
+    if(first) pickFood(+first.getAttribute('data-food'));
+  }
+});
+$('qtyMinus').addEventListener('click',function(){ setQty((parseFloat($('foodQty').value)||1)-1); });
+$('qtyPlus').addEventListener('click',function(){ setQty((parseFloat($('foodQty').value)||1)+1); });
+$('foodQty').addEventListener('input',function(){
+  var n=parseFloat(this.value);
+  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
+    el.classList.toggle('on',+el.getAttribute('data-qty')===n);
+  });
+});
+function addFoodEntry(name,kcal,qty,protein,unit){
+  day(selected).foods.push({name:name,kcal:kcal,qty:qty,protein:protein||0,unit:unit||''});
   if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First confession logged'); }
   afterChange(selected);
 }
 $('addFood').addEventListener('click',function(){
-  var f=FOODS[+$('foodSelect').value];
+  if(pickedFood===null){ toast('Search and tap a food first 🔍'); return; }
+  var f=FOODS[pickedFood];
   var qty=parseFloat($('foodQty').value)||1;
-  addFoodEntry(f[0],f[1],qty,f[2]);
+  var withAcc=(f[4]==='s' && $('accCheck').checked);
+  day(selected).foods.push({name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]});
+  if(withAcc) day(selected).foods.push({name:'Sambar + chutney',kcal:60,qty:1,protein:3,unit:'serving'});
+  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First confession logged'); }
+  afterChange(selected);
+  toast('🍛 '+f[0]+' × '+qty+(withAcc?' + sambar & chutney':'')+' logged');
+  $('foodSearch').value=''; $('foodResults').innerHTML='';
+  pickedFood=null; $('foodPicked').hidden=true;
 });
 $('addCustom').addEventListener('click',function(){
   var name=$('customName').value.trim(), kcal=parseFloat($('customKcal').value);
