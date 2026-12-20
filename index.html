@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mubi's Fitness Quest</title>
-<meta name="description" content="A daily fitness quest: 15-minute routine, food log, XP, levels and streaks.">
+<meta name="description" content="A daily fitness quest: home routine, gym guide, food log, XP, levels and streaks.">
 <style>
 @font-face{font-family:'Poppins';src:url('fonts/poppins-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Poppins';src:url('fonts/poppins-semibold.woff2') format('woff2');font-weight:600 700;font-display:swap}
@@ -101,7 +101,23 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .guidedimg{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #4a3423;box-shadow:0 10px 30px rgba(0,0,0,.5)}
 .eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #4a3423}
 .progressdots{color:var(--muted);letter-spacing:.3em}
-.overlay.ready .timer{color:var(--accent);animation:pop .45s ease}
+.overlay.ready .timer{color:var(--accent)}
+.gbar{width:min(78vw,340px);height:8px;background:#241d17;border-radius:999px;overflow:hidden;margin:2px 0 14px}
+.gfill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .2s linear}
+/* Gym */
+.gymtoggle{display:flex;gap:10px;margin:14px 0}
+.gymtoggle button{flex:1;font-size:1.1rem;font-weight:600}
+.gymtoggle button.active{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none}
+.gymrow{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px;background:#100e0c}
+.gymrow .grow{min-width:0}
+.gymsets{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
+.setbtn{width:48px;height:48px;min-height:48px;padding:0;border-radius:12px;font-weight:600}
+.setbtn.done{background:var(--green);border-color:var(--green);color:#10240c}
+.gymweight{width:92px;flex:none;text-align:center}
+.gymweight input{text-align:center;padding:10px 6px}
+.restrow{display:flex;gap:10px;align-items:center;margin:16px 0}
+.restrow button{flex:1}
+#restTimer{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:76px;text-align:center;color:var(--accent)}
 .overlay.ready .guidedimg{outline:3px solid var(--accent);outline-offset:3px}
 .readylabel{color:var(--accent);font-weight:bold;letter-spacing:.15em;text-transform:uppercase;margin:0}
 
@@ -319,8 +335,8 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Routine (collapsible) -->
   <section class="card routinecard" aria-label="Daily routine">
     <button id="routineToggle" aria-expanded="false" aria-controls="routineBody">
-      <span>🏋️ 15 min</span>
-      <span class="rprog" id="routineProgress">0/16 done</span>
+      <span>🏋️ Routine</span>
+      <span class="rprog" id="routineProgress">0/20 done</span>
       <span class="rarrow" id="routineArrow" aria-hidden="true">▾</span>
     </button>
     <div id="routineBody" hidden>
@@ -506,6 +522,29 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </section>
 </div>
 
+<div class="page" id="page-gym">
+  <section class="card" aria-label="Gym guide">
+    <h2>🏋️ Gym</h2>
+    <p class="muted" id="gymNext" style="margin:0"></p>
+    <p class="small muted" style="margin:6px 0 0">3 days/week, never back-to-back · A → B → A…</p>
+    <div class="gymtoggle" role="group" aria-label="Choose workout">
+      <button id="gymBtnA" data-gym="A">Workout A</button>
+      <button id="gymBtnB" data-gym="B">Workout B</button>
+    </div>
+    <p class="small muted">🔥 Warm-up: 5 min walk + 1 light set of the first exercise.</p>
+    <div id="gymList"></div>
+    <div class="restrow" aria-label="Rest timer">
+      <span id="restTimer">⏱️</span>
+      <button data-rest="60">60s</button>
+      <button data-rest="90">90s</button>
+      <button data-rest="120">120s</button>
+    </div>
+    <button class="primary" id="gymFinish" style="width:100%;padding:18px;font-size:1.1rem;border-radius:16px">✅ Finish workout (+50 XP)</button>
+    <p class="small muted" style="margin:14px 0 0">📈 Hit top reps on every set → add the smallest weight next time.<br>
+    Start light, keep 2–3 reps in the tank. Sharp pain = stop. 🛑</p>
+  </section>
+</div>
+
 <div class="page" id="page-boss">
   <!-- Weekly boss -->
   <section class="card" aria-label="Weekly boss challenge">
@@ -564,7 +603,8 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 <nav id="bottomNav" aria-label="Main">
   <button data-page="page-home" class="active"><span aria-hidden="true">🏠</span><small>Home</small></button>
   <button data-page="page-food"><span aria-hidden="true">🍛</span><small>Food</small></button>
-  <button data-page="page-side"><span aria-hidden="true">🚶</span><small>Side quests</small></button>
+  <button data-page="page-gym"><span aria-hidden="true">🏋️</span><small>Gym</small></button>
+  <button data-page="page-side"><span aria-hidden="true">🚶</span><small>Side</small></button>
   <button data-page="page-boss"><span aria-hidden="true">🐉</span><small>Boss</small></button>
 </nav>
 
@@ -578,6 +618,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <p class="exmeta" id="guidedMeta"></p>
   <p class="cue" id="guidedCue" style="max-width:420px"></p>
   <p class="timer" id="guidedTimer" aria-live="off">0:30</p>
+  <div class="gbar" aria-hidden="true"><div class="gfill" id="guidedFill"></div></div>
   <div class="row" style="justify-content:center">
     <button id="gBack">← Previous scene</button>
     <button class="primary" id="gPause">⏸ Intermission</button>
@@ -612,7 +653,11 @@ var ROUTINE = [
     {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.'},
     {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.'},
     {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
-    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Wall push, back heel down. Rider legs, thank you.'}
+    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Wall push, back heel down. Rider legs, thank you.'},
+    {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.'},
+    {id:'wallangels',name:'Wall angels',         meta:'8 reps',        secs:45, cue:'Back flat on wall, arms slide up and down like a snow angel. Slow.'},
+    {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.'},
+    {id:'doorway',   name:'Doorway chest stretch',meta:'30s each side',secs:60, cue:'Forearm on door frame, step through gently. Switch sides halfway.'}
   ]},
   { part:'💪 Act 2: Fight scene — 2 rounds', rounds:2, items:[
     {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
@@ -722,9 +767,29 @@ var BOSSES = [
    desc:'Log food on all 7 days this week. He audits the murukku.'}
 ];
 
+var GYM = {
+  A:[
+    {id:'goblet',    name:'Goblet squat',        sets:3, reps:'8–12',  cue:'Hold dumbbell at chest, sit down between heels, chest tall.'},
+    {id:'dbbench',   name:'Dumbbell bench press',sets:3, reps:'8–12',  cue:'Elbows ~45° from body, press up, lower slow.'},
+    {id:'cablerow',  name:'Seated cable row',    sets:3, reps:'10–12', cue:'Chest tall, pull to belly, squeeze shoulder blades.'},
+    {id:'rdl',       name:'Romanian deadlift',   sets:2, reps:'10–12', cue:'Hips back, soft knees, dumbbells slide down thighs, flat back.'},
+    {id:'facepull',  name:'Face pull',           sets:2, reps:'12–15', cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
+    {id:'plank',     name:'Plank',               sets:2, reps:'30–45s',cue:'Straight line head to heels, squeeze glutes, breathe.'}
+  ],
+  B:[
+    {id:'legpress',  name:'Leg press',           sets:3, reps:'10–12', cue:'Feet shoulder-width, knees track over toes, no lockout slam.'},
+    {id:'latpull',   name:'Lat pulldown',        sets:3, reps:'8–12',  cue:'Pull bar to upper chest, elbows down, no swinging.'},
+    {id:'dbshoulder',name:'Dumbbell shoulder press',sets:3,reps:'8–12',cue:'Press overhead, ribs down, don\'t arch your back.'},
+    {id:'csrow',     name:'Chest-supported / one-arm row',sets:3,reps:'10–12',cue:'Pull elbow to hip, pause, lower slow. Each side if one-arm.'},
+    {id:'hipthrust', name:'Hip thrust / glute bridge',sets:3,reps:'10–15',cue:'Chin tucked, squeeze glutes hard at the top for 1s.'},
+    {id:'calfraise', name:'Calf raise',          sets:2, reps:'12–15', cue:'Full stretch at bottom, pause at top. No bouncing.'}
+  ]
+};
+
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
-  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false}; }
+  xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false,
+  gymWeights:{}, gymLast:null}; }
 var state = load();
 function load(){
   try{
@@ -748,7 +813,8 @@ var selected = todayStr();
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
                                             walk:0, walkLog:[], water:0, sleep:null,
-                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false};
+                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false,
+                                            gymSets:{}, gymDone:null};
   var d = state.days[date];
   if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
   if(typeof d.walk!=='number') d.walk=0;
@@ -760,10 +826,12 @@ function day(date){
   if(!d.sleepTarget) d.sleepTarget='23:00';
   if(d.sleepStart===undefined) d.sleepStart=null;
   if(d.sleepDismissed===undefined) d.sleepDismissed=false;
+  if(!d.gymSets) d.gymSets={};
+  if(d.gymDone===undefined) d.gymDone=null;
   return d;
 }
 function peekDay(date){ return state.days[date] ||
-  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false}; }
+  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false,gymSets:{},gymDone:null}; }
 function checkedCount(d){ return ALL_EX.filter(function(id){return d.checks[id];}).length; }
 function isDone(d){ return !!d.doneFlag || checkedCount(d)===ALL_EX.length; }
 function dayKcal(d){ return Math.round(d.foods.reduce(function(a,f){return a+f.kcal*f.qty;},0)); }
@@ -952,7 +1020,7 @@ function render(){
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
+  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderGym(d);
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1499,9 +1567,89 @@ $('importFile').addEventListener('change',function(){
   this.value='';
 });
 
+/* ================= Gym guide ================= */
+var gymView=null; /* 'A' | 'B' | null = auto-suggest */
+function gymNextWorkout(){ return state.gymLast==='A' ? 'B' : 'A'; }
+function renderGym(d){
+  if(!state.gymWeights) state.gymWeights={};
+  var next=gymNextWorkout();
+  if(!gymView) gymView=next;
+  $('gymNext').innerHTML = d.gymDone
+    ? '✅ Workout '+esc(d.gymDone)+' done'+(selected===todayStr()?' today':'')+'. Next up: <b>'+next+'</b>'
+    : '👉 Next workout: <b>'+next+'</b>'+(gymView!==next?' (viewing '+gymView+')':'');
+  $('gymBtnA').classList.toggle('active',gymView==='A');
+  $('gymBtnB').classList.toggle('active',gymView==='B');
+  $('gymFinish').textContent = d.gymDone
+    ? '✅ Workout '+d.gymDone+' done — nice one'
+    : '✅ Finish workout '+gymView+' (+50 XP)';
+  $('gymList').innerHTML=GYM[gymView].map(function(ex){
+    var done=(d.gymSets&&d.gymSets[ex.id])||[];
+    var sets='';
+    for(var i=0;i<ex.sets;i++){
+      sets+='<button class="setbtn'+(done[i]?' done':'')+'" data-gymset="'+ex.id+':'+i+'" '+
+        'aria-pressed="'+!!done[i]+'" aria-label="'+esc(ex.name)+' set '+(i+1)+'">'+(done[i]?'✓':(i+1))+'</button>';
+    }
+    var w=state.gymWeights[ex.id];
+    return '<div class="gymrow"><div class="row"><div class="grow">'+
+      '<b>'+esc(ex.name)+'</b> <span class="exmeta">'+ex.sets+' × '+esc(ex.reps)+'</span><br>'+
+      '<span class="cue">'+esc(ex.cue)+'</span></div>'+
+      '<div class="gymweight"><input type="number" min="0" step="0.5" inputmode="decimal" '+
+      'data-gymweight="'+ex.id+'" value="'+(w===undefined||w===null?'':w)+'" placeholder="kg" '+
+      'aria-label="'+esc(ex.name)+' weight in kg"></div></div>'+
+      '<div class="gymsets">'+sets+'</div></div>';
+  }).join('');
+  Array.prototype.forEach.call($('gymList').querySelectorAll('[data-gymset]'),function(btn){
+    btn.addEventListener('click',function(){
+      var parts=btn.getAttribute('data-gymset').split(':'), id=parts[0], idx=+parts[1];
+      var dd=day(selected);
+      if(!dd.gymSets[id]) dd.gymSets[id]=[];
+      dd.gymSets[id][idx]=!dd.gymSets[id][idx];
+      save(); renderGym(dd);
+    });
+  });
+  Array.prototype.forEach.call($('gymList').querySelectorAll('[data-gymweight]'),function(inp){
+    inp.addEventListener('change',function(){
+      var v=parseFloat(inp.value);
+      if(isNaN(v)||v<0) delete state.gymWeights[inp.getAttribute('data-gymweight')];
+      else state.gymWeights[inp.getAttribute('data-gymweight')]=v;
+      save(); toast('🏋️ Weight saved. Future you says thanks.');
+    });
+  });
+}
+$('gymBtnA').addEventListener('click',function(){ gymView='A'; renderGym(day(selected)); });
+$('gymBtnB').addEventListener('click',function(){ gymView='B'; renderGym(day(selected)); });
+$('gymFinish').addEventListener('click',function(){
+  var d=day(selected);
+  if(d.gymDone){ toast('✅ Already logged. Rest is training too.'); return; }
+  d.gymDone=gymView; state.gymLast=gymView;
+  var key=selected+':gym';
+  if(!state.questXp[key]){ state.questXp[key]=true; awardXP(50,'Gym workout '+gymView+' done'); }
+  confetti(); gymView=gymNextWorkout();
+  afterChange(selected);
+});
+/* Rest timer (timestamp-based) */
+var restEndAt=0, restInt=null;
+function paintRest(){
+  var left=Math.max(0,restEndAt-Date.now());
+  $('restTimer').textContent=left>0?fmtSecs(Math.ceil(left/1000)):'⏱️';
+  if(left<=0 && restInt){ clearInterval(restInt); restInt=null; beep(990); toast('⏱️ Rest over — next set, hero!'); }
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-rest]'),function(btn){
+  btn.addEventListener('click',function(){
+    restEndAt=Date.now()+(+btn.getAttribute('data-rest'))*1000;
+    if(restInt) clearInterval(restInt);
+    restInt=setInterval(paintRest,200); paintRest();
+  });
+});
+$('restTimer').addEventListener('click',function(){
+  if(restInt){ clearInterval(restInt); restInt=null; restEndAt=0; $('restTimer').textContent='⏱️'; }
+});
+
 /* ================= Guided mode ================= */
-var guidedSteps=[], gIndex=0, gLeft=0, gTimer=null, gPaused=false;
-var gPhase='work', gReadyLeft=0; /* 'ready' = get-ready countdown before gIndex step */
+var guidedSteps=[], gIndex=0, gTimer=null, gPaused=false;
+var gPhase='work'; /* 'ready' = get-ready countdown before gIndex step */
+/* Timestamp-based timing: no setInterval drift, no per-second re-render glitch */
+var gEndAt=0, gTotalMs=1, gRemainMs=0, gLastBeepSec=999;
 function buildSteps(){
   var steps=[];
   ROUTINE.forEach(function(g){
@@ -1536,6 +1684,17 @@ function paintStep(st){
   $('guidedCue').textContent=st.cue;
   $('guidedProgress').textContent='Scene '+(gIndex+1)+' of '+guidedSteps.length;
 }
+function startCountdown(secs){
+  gTotalMs=secs*1000; gRemainMs=gTotalMs; gLastBeepSec=999;
+  gEndAt=Date.now()+gRemainMs;
+  paintTimer();
+}
+function remainMs(){ return gPaused ? gRemainMs : Math.max(0,gEndAt-Date.now()); }
+function paintTimer(){
+  var left=remainMs(), sec=Math.ceil(left/1000);
+  $('guidedTimer').textContent = gPhase==='ready' ? sec : fmtSecs(sec);
+  $('guidedFill').style.width=Math.max(0,Math.min(100,left/gTotalMs*100))+'%';
+}
 function showStep(){
   var st=guidedSteps[gIndex];
   if(!st){ finishGuided(); return; }
@@ -1545,12 +1704,12 @@ function showStep(){
   $('gSkip').textContent='Skip scene →';
   $('gBack').disabled=false;
   paintStep(st);
-  gLeft=st.secs; $('guidedTimer').textContent=fmtSecs(gLeft);
+  startCountdown(st.secs);
 }
 function showReady(secs){
   var st=guidedSteps[gIndex];
   if(!st){ finishGuided(); return; }
-  gPhase='ready'; gReadyLeft=secs;
+  gPhase='ready';
   $('guided').classList.add('ready');
   $('guidedReady').hidden=false;
   $('guidedReady').textContent = gIndex===0
@@ -1558,23 +1717,19 @@ function showReady(secs){
   $('gSkip').textContent='Start now ▶';
   $('gBack').disabled=true;
   paintStep(st);
-  $('guidedTimer').textContent=gReadyLeft;
-  beep(660);
+  startCountdown(secs);
 }
 function startWork(){ showStep(); beep(990); }
 function tick(){
   if(gPaused) return;
-  if(gPhase==='ready'){
-    gReadyLeft--;
-    if(gReadyLeft<=0){ startWork(); return; }
-    $('guidedTimer').textContent=gReadyLeft;
-    var t=$('guidedTimer'); t.style.animation='none'; void t.offsetWidth; t.style.animation='';
-    beep(660);
+  var left=gEndAt-Date.now();
+  if(left<=0){
+    if(gPhase==='ready') startWork(); else advance(true);
     return;
   }
-  gLeft--;
-  if(gLeft<=0){ advance(true); return; }
-  $('guidedTimer').textContent=fmtSecs(gLeft);
+  var sec=Math.ceil(left/1000);
+  if(sec<=3 && sec!==gLastBeepSec){ gLastBeepSec=sec; beep(gPhase==='ready'?660:880); }
+  paintTimer();
 }
 function advance(auto){
   var st=guidedSteps[gIndex];
@@ -1604,11 +1759,13 @@ $('startGuided').addEventListener('click',function(){
   guidedSteps=buildSteps(); gIndex=0; gPaused=false;
   $('gPause').textContent='⏸ Intermission';
   $('guided').classList.add('open');
-  showReady(5); stopTimer(); gTimer=setInterval(tick,1000);
+  showReady(5); stopTimer(); gTimer=setInterval(tick,200);
 });
 $('gPause').addEventListener('click',function(){
-  gPaused=!gPaused;
+  if(!gPaused){ gRemainMs=Math.max(0,gEndAt-Date.now()); gPaused=true; }
+  else { gPaused=false; gEndAt=Date.now()+gRemainMs; }
   this.textContent=gPaused?'▶ Resume':'⏸ Intermission';
+  paintTimer();
 });
 $('gSkip').addEventListener('click',function(){
   if(gPhase==='ready') startWork(); else advance(false);
