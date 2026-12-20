@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mubi's Fitness Quest</title>
-<meta name="description" content="A daily fitness quest: home routine, gym guide, food log, XP, levels and streaks.">
-<meta name="theme-color" content="#faf6ef">
+<meta name="description" content="A daily fitness quest: home routine, food log, XP, levels and streaks.">
+<meta name="theme-color" content="#efe7d8">
 <style>
 @font-face{font-family:'Poppins';src:url('fonts/poppins-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Poppins';src:url('fonts/poppins-semibold.woff2') format('woff2');font-weight:600 700;font-display:swap}
 
 :root{
-  --bg:#faf6ef; --panel:#f1e8d8; --panel2:#e7dbc4; --line:#d9c7a7;
+  --bg:#efe7d8; --panel:#faf6ef; --panel2:#efe3cf; --line:#d9c7a7;
   --text:#33291d; --muted:#7d6f5c; --accent:#b45309; --accent2:#e0522d;
   --green:#4e9a51; --red:#c93b2e; --radius:16px;
 }
@@ -19,7 +19,7 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:'Poppins',system-ui,sans-serif;line-height:1.5;
-  background-image:url('images/paper.webp');background-size:512px 512px;}
+  background-image:radial-gradient(circle,rgba(140,105,60,.12) 1px,transparent 1.2px);background-size:24px 24px;}
 .wrap{max-width:640px;margin:0 auto;padding:28px 18px 130px}
 h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.01em}
 h2{font-size:1.35rem;margin:0 0 .8em}
@@ -118,34 +118,6 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .overlay.ready .timer{color:var(--accent)}
 .gbar{width:min(78vw,340px);height:8px;background:#e9ddc9;border-radius:999px;overflow:hidden;margin:2px 0 14px}
 .gfill{height:100%;width:100%;background:var(--accent);border-radius:999px;transition:width .2s linear}
-/* Gym pictorial guide */
-.gymtoday{font-size:1.7rem;font-weight:700;margin:0;line-height:1.2}
-.gymdays{display:flex;gap:6px;margin:14px 0}
-.gymdays button{flex:1;padding:10px 0;font-weight:600;border-radius:12px}
-.gymdays button.active{background:#f59b23;color:#241505;border:none}
-.gymdays button .dot{display:block;font-size:.65rem;line-height:1}
-.gymcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#f7efdd;overflow:hidden}
-.gymcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3ede2}
-.gymcard .gyminfo{padding:14px 16px}
-.gymcard .gymname{font-size:1.25rem;font-weight:700}
-.gymcard .gymmeta{color:var(--accent);font-weight:600;margin:2px 0}
-.gymgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.gymgrid .gymcard{margin:0}
-.gymgrid .gymcard img{aspect-ratio:1}
-.gymgrid .gyminfo{padding:10px 12px}
-.gymgrid .gymname{font-size:1rem}
-.warmcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#f7efdd;padding:14px 16px}
-.warmcard .gymname{font-size:1.1rem;font-weight:700}
-.warmcard ul{margin:8px 0 0;padding-left:20px;line-height:1.7}
-.gymeffort{font-weight:600;margin-top:6px}
-.ramp{background:#fdeeda;border:1px solid #dcbd85;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600}
-#gymFeedback{margin:14px 0 0;text-align:center}
-#gymFeedback .fbrow{display:flex;gap:8px;margin-top:10px}
-#gymFeedback .fbrow button{flex:1;padding:14px 4px;font-weight:600;border-radius:14px}
-#gymFeedback .fbskip{margin-top:8px}
-.restrow{display:flex;gap:10px;align-items:center;margin:16px 0}
-.restrow button{flex:1}
-#restTimer{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:76px;text-align:center;color:var(--accent)}
 .overlay.ready .guidedimg{outline:3px solid var(--accent);outline-offset:3px}
 .readylabel{color:var(--accent);font-weight:bold;letter-spacing:.15em;text-transform:uppercase;margin:0}
 
@@ -217,7 +189,7 @@ button,input,select,textarea{font-family:inherit}
 @keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #startGuided{padding:18px;font-size:1.1rem;border-radius:16px}
 #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;
-  background:rgba(241,232,216,.97);backdrop-filter:blur(8px);
+  background:rgba(250,246,239,.97);backdrop-filter:blur(8px);
   border-top:1px solid var(--line);
   padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 #bottomNav button{flex:1;background:none;border:none;border-radius:14px;color:var(--muted);
@@ -616,37 +588,6 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </section>
 </div>
 
-<div class="page" id="page-gym">
-  <section class="card" aria-label="Gym guide">
-    <p class="gymtoday" id="gymToday"></p>
-    <p class="muted" id="gymMeta" style="margin:4px 0 0"></p>
-    <div class="gymdays" id="gymDays" role="group" aria-label="Preview a day"></div>
-    <div class="restrow" aria-label="Rest timer" style="margin:0 0 16px">
-      <span id="restTimer">⏱️</span>
-      <button data-rest="60">60s</button>
-      <button data-rest="90">90s</button>
-      <button data-rest="120">120s</button>
-      <button data-rest="180">3m</button>
-    </div>
-    <div id="gymList"></div>
-    <button class="primary" id="gymFinish" style="width:100%;padding:18px;font-size:1.1rem;border-radius:16px">✅ I did this workout</button>
-    <div id="gymFeedback" hidden>
-      <p style="margin:0;font-weight:700">How did it feel?</p>
-      <div class="fbrow">
-        <button data-fb="easy">😌 Easy</button>
-        <button data-fb="right">🙂 Just right</button>
-        <button data-fb="hard">😤 Too hard</button>
-      </div>
-      <button class="ghost fbskip" data-fb="skip">Skip</button>
-    </div>
-    <p class="small muted" id="gymNote" style="margin:14px 0 0"></p>
-    <details style="margin-top:12px">
-      <summary>📈 How progression works</summary>
-      <p class="small muted">Hit the top reps on all sets → weight goes up next time. Your Easy / Just right / Too hard tap tunes it: Easy +5%, Just right +2.5%, Too hard −5% for that day type. Stop every set 2 reps before failure — hard, but form stays clean.</p>
-    </details>
-  </section>
-</div>
-
 <div class="page" id="page-boss">
   <!-- Weekly boss -->
   <section class="card" aria-label="Weekly boss challenge">
@@ -671,9 +612,22 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Backup -->
   <section class="card" aria-label="Backup">
     <h2>💾 Save game</h2>
-    <p class="small muted">Your whole save file — workouts, food, weight, XP, trophies — lives only
-    in this browser on this device. No account, no tracking, nothing leaves your phone.
-    Download a backup now and then, especially before clearing browser data or switching phones. Losing a save file is the real final boss.</p>
+    <p class="small muted">Connect sync once on each device (iPhone, iPad, laptop) and your XP,
+    food, weight and streaks stay the same everywhere. Your save lives in your own private
+    GitHub repo — nowhere else.</p>
+    <p class="small" id="syncStatus" role="status" style="font-weight:600">☁️ Sync not connected</p>
+    <div id="syncSetup">
+      <label for="syncToken">GitHub token (from your private fitness-data repo)</label>
+      <input type="password" id="syncToken" autocomplete="off" placeholder="Paste token here">
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="syncConnect">☁️ Connect sync</button>
+      </div>
+    </div>
+    <div class="row" id="syncActions" hidden>
+      <button id="syncNow">☁️ Sync now</button>
+      <button id="syncDisconnect">Disconnect</button>
+    </div>
+    <p class="small muted" style="margin-top:16px">Backup file still works too — download one now and then. Losing a save file is the real final boss.</p>
     <div class="row">
       <button id="exportBtn">⬇ Download save file</button>
       <button id="importBtn">⬆ Load save file</button>
@@ -716,7 +670,6 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 <nav id="bottomNav" aria-label="Main">
   <button data-page="page-home" class="active"><span aria-hidden="true">🏠</span><small>Home</small></button>
   <button data-page="page-food"><span aria-hidden="true">🍛</span><small>Food</small></button>
-  <button data-page="page-gym"><span aria-hidden="true">🏋️</span><small>Gym</small></button>
   <button data-page="page-side"><span aria-hidden="true">🚶</span><small>Side</small></button>
   <button data-page="page-boss"><span aria-hidden="true">🐉</span><small>Boss</small></button>
 </nav>
@@ -768,18 +721,21 @@ var ROUTINE = [
     {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.'},
     {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.'},
     {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
-    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Wall push, back heel down. Rider legs, thank you.'},
+    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Staggered stance, back heel down, lean in gently. Rider legs, thank you.'},
     {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.'},
-    {id:'wallangels',name:'Wall angels',         meta:'8 reps',        secs:45, cue:'Back flat on wall, arms slide up and down like a snow angel. Slow.'},
+    {id:'wallangels',name:'Floor angels',        meta:'8 reps',        secs:45, cue:'Lie on your back on the floor, arms slide up and down like a snow angel. Slow. No wall needed.'},
     {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.'},
-    {id:'doorway',   name:'Doorway chest stretch',meta:'30s each side',secs:60, cue:'Forearm on door frame, step through gently. Switch sides halfway.'}
+    {id:'doorway',   name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'}
   ]},
   { part:'💪 Act 2: Fight scene — 2 rounds', rounds:2, items:[
     {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
-    {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: wall or knees down. Body in one straight line.'},
+    {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: knees down. Body in one straight line.'},
     {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.'},
     {id:'lunges',  name:'Reverse lunges',meta:'8 each side',  secs:60, cue:'Step back, torso tall, front knee steady.'},
-    {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.'}
+    {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.'},
+    {id:'dbrow',   name:'One-arm row (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — do one side, then switch. Pull elbow to hip, pause, lower slow.', img:'images/gym-onearmrow.webp'},
+    {id:'dbpress', name:'Shoulder press (3kg dumbbell)', meta:'2 × 10 each side', secs:90, cue:'One dumbbell — press overhead, ribs down, then switch sides. Don\'t arch your back.', img:'images/gym-shoulderpress.webp'},
+    {id:'dbcurl',  name:'Bicep curl (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — curl up, lower slow, elbow still. Then switch sides. No swinging.', img:'images/gym-bicepcurl.webp'}
   ]},
   { part:'🌙 Act 3: Cool-down & credits', items:[
     {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
@@ -946,43 +902,11 @@ var BOSSES = [
    desc:'Log food on all 7 days this week. He audits the murukku.'}
 ];
 
-var GYM_EX = {
-  goblet:       {name:'Goblet squat',           sets:3, reps:'8–12',  base:8,    step:2,   unit:'kg',      cue:'Hold dumbbell at chest, sit down between heels, chest tall.'},
-  benchpress:   {name:'Dumbbell bench press',   sets:3, reps:'8–12',  base:6,    step:1,   unit:'kg/hand', cue:'Elbows ~45° from body, press up, lower slow.'},
-  inclinepress: {name:'Incline dumbbell press', sets:3, reps:'8–12',  base:6,    step:1,   unit:'kg/hand', cue:'Bench ~30°, press up over upper chest, lower slow.'},
-  shoulderpress:{name:'Dumbbell shoulder press',sets:3, reps:'8–12',  base:5,    step:1,   unit:'kg/hand', cue:'Press overhead, ribs down, don\'t arch your back.'},
-  lateralraise: {name:'Lateral raise',          sets:3, reps:'10–15', base:3,    step:0.5, unit:'kg/hand', cue:'Lead with elbows, raise to shoulder height, no swinging.'},
-  triceppushdown:{name:'Triceps pushdown',      sets:3, reps:'10–15', base:12.5, step:1,   unit:'kg',      cue:'Elbows pinned to sides, push down, squeeze.'},
-  chestfly:     {name:'Chest fly',              sets:3, reps:'10–15', base:7.5,  step:1,   unit:'kg/hand', cue:'Soft elbows, big hug motion, stretch then squeeze.'},
-  latpulldown:  {name:'Lat pulldown',           sets:3, reps:'8–12',  base:25,   step:2.5, unit:'kg',      cue:'Pull bar to upper chest, elbows down, no swinging.'},
-  cablerow:     {name:'Seated cable row',       sets:3, reps:'10–12', base:20,   step:2.5, unit:'kg',      cue:'Chest tall, pull to belly, squeeze shoulder blades.'},
-  onearmrow:    {name:'One-arm dumbbell row',   sets:3, reps:'10–12', base:8,    step:1,   unit:'kg',      cue:'Pull elbow to hip, pause, lower slow. Each side.'},
-  facepull:     {name:'Face pull',              sets:3, reps:'12–15', base:10,   step:1,   unit:'kg',      cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
-  bicepcurl:    {name:'Dumbbell biceps curl',   sets:3, reps:'10–15', base:5,    step:1,   unit:'kg/hand', cue:'Elbows still, curl up, lower slow. No swinging.'},
-  hammercurl:   {name:'Hammer curl',            sets:3, reps:'10–15', base:5,    step:1,   unit:'kg/hand', cue:'Palms facing each other, curl, lower slow.'},
-  legpress:     {name:'Leg press',              sets:3, reps:'10–12', base:40,   step:5,   unit:'kg',      cue:'Feet shoulder-width, knees track over toes, no lockout slam.'},
-  rdl:          {name:'Romanian deadlift',      sets:3, reps:'10–12', base:8,    step:1,   unit:'kg/hand', cue:'Hips back, soft knees, dumbbells slide down thighs, flat back.'},
-  legextension: {name:'Leg extension',          sets:3, reps:'10–15', base:20,   step:2.5, unit:'kg',      cue:'Kick up, squeeze thighs at top, lower slow.'},
-  legcurl:      {name:'Leg curl',               sets:3, reps:'10–15', base:20,   step:2.5, unit:'kg',      cue:'Curl heels to glutes, pause, lower slow.'},
-  hipthrust:    {name:'Hip thrust / glute bridge',sets:3,reps:'10–15',base:20,   step:2.5, unit:'kg',      cue:'Chin tucked, squeeze glutes hard at the top for 1s.'},
-  calfraise:    {name:'Calf raise',             sets:3, reps:'12–15', base:0,    step:2.5, unit:'kg',      cue:'Full stretch at bottom, pause at top. No bouncing.'},
-  plank:        {name:'Plank',                  sets:3, reps:'30–45s',base:0,    step:0,   unit:'',        cue:'Straight line head to heels, squeeze glutes, breathe.'}
-};
-/* 6-day split: same muscles rest 2 days between sessions */
-var GYM_WEEK = [
-  {title:'Push',       icon:'💪', sub:'Chest · shoulders · triceps', list:['benchpress','inclinepress','shoulderpress','lateralraise','triceppushdown']},
-  {title:'Pull',       icon:'🧲', sub:'Back · biceps · posture',     list:['latpulldown','cablerow','onearmrow','facepull','bicepcurl']},
-  {title:'Legs',       icon:'🦵', sub:'Quads · hamstrings · calves', list:['goblet','legpress','rdl','legextension','legcurl','calfraise']},
-  {title:'Push B',     icon:'💪', sub:'Chest · shoulders · triceps', list:['inclinepress','benchpress','chestfly','lateralraise','triceppushdown']},
-  {title:'Pull B',     icon:'🧲', sub:'Back · biceps · posture',     list:['cablerow','latpulldown','facepull','hammercurl','bicepcurl']},
-  {title:'Legs + Core',icon:'🦵', sub:'Glutes · legs · core',        list:['legpress','hipthrust','goblet','calfraise','plank']},
-  {title:'Rest',       icon:'😴', sub:'Growth day',                  list:[]}
-];
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false,
-  gymWeights:{}, gymLast:null, gymSessions:[], gymAdjust:{}}; }
+  updatedAt:0}; }
 var state = load();
 function load(){
   try{
@@ -992,7 +916,11 @@ function load(){
   }catch(e){}
   return defaultState();
 }
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+function save(){
+  state.updatedAt=Date.now();
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  scheduleSync();
+}
 
 function todayStr(){ return fmtDate(new Date()); }
 function fmtDate(dt){
@@ -1213,7 +1141,7 @@ function render(){
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderGym(d);
+  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1410,7 +1338,7 @@ function renderRoutine(d){
       var on=!!d.checks[it.id];
       html+='<button class="ex'+(on?' checked':'')+'" data-ex="'+it.id+'" aria-pressed="'+on+
         '" aria-label="'+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
-        '<span class="box">'+(on?'✓':'')+'</span><img class="eximg" src="images/'+it.id+'.webp" alt="" loading="lazy"><span>'+
+        '<span class="box">'+(on?'✓':'')+'</span><img class="eximg" src="'+(it.img||('images/'+it.id+'.webp'))+'" alt="" loading="lazy"><span>'+
         '<span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
         '<span class="cue">'+esc(it.cue)+'</span></span></button>';
     });
@@ -1826,164 +1754,6 @@ $('importFile').addEventListener('change',function(){
   this.value='';
 });
 
-/* ================= Gym pictorial guide: 6-day split ================= */
-var gymDayView=null; /* 0=Mon..6=Sun, null = today */
-var GYM_DAY_NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-function gymSessions(){ if(!Array.isArray(state.gymSessions)) state.gymSessions=[]; return state.gymSessions; }
-function gymTodayIdx(){ return (new Date().getDay()+6)%7; }
-function gymLevel(){
-  var ses=gymSessions(), n=ses.length;
-  var lvl=Math.min(12, Math.floor(n/6)+1), note='';
-  if(n){
-    var last=ses[ses.length-1].date;
-    var gap=Math.floor((parseDate(todayStr())-parseDate(last))/86400000);
-    if(gap>30 && lvl>1){ lvl=1; note='🌱 Welcome back — starting fresh at Level 1. No shame, just reps.'; }
-    else if(gap>14 && lvl>1){ lvl=Math.max(1,lvl-2); note='👋 Welcome back — easing in at Level '+lvl+'.'; }
-  }
-  return {level:lvl, note:note, count:n};
-}
-function fmtKg(w){ return (Math.round(w*10)/10).toString().replace(/\.0$/,''); }
-function gymFamily(title){ return title.indexOf('Push')===0?'Push':title.indexOf('Pull')===0?'Pull':'Legs'; }
-function gymAdjustFor(title){
-  if(!state.gymAdjust || typeof state.gymAdjust!=='object') state.gymAdjust={};
-  var v=state.gymAdjust[gymFamily(title)];
-  return (typeof v==='number' && v>0) ? v : 1;
-}
-function gymRound(w){ return w>=20 ? Math.round(w) : Math.round(w*2)/2; }
-function gymWeight(id, ex, lvl, title){
-  /* base grown by level, tuned by your Easy/Just right/Too hard feedback */
-  return gymRound((ex.base+(lvl-1)*ex.step) * gymAdjustFor(title));
-}
-function gymWeightText(id, ex, lvl, title){
-  if(id==='plank') return 'Bodyweight';
-  if(id==='calfraise'){
-    if(lvl<=1) return 'Bodyweight';
-    return '≈ +'+fmtKg(gymRound((5+(lvl-2)*2.5)*gymAdjustFor(title)))+' kg dumbbell';
-  }
-  return '≈ '+fmtKg(gymWeight(id,ex,lvl,title))+' '+ex.unit;
-}
-var GYM_REST={benchpress:'2–3 min',inclinepress:'2–3 min',shoulderpress:'2–3 min',
-  latpulldown:'2–3 min',cablerow:'2–3 min',onearmrow:'2–3 min',goblet:'2–3 min',
-  legpress:'2–3 min',rdl:'2–3 min',hipthrust:'2–3 min',plank:'60s'};
-function gymRest(id){ return GYM_REST[id]||'60–90s'; }
-var GYM_WARMUP={
-  Push:['🚶 5 min incline walk / bike','🌀 Arm circles ×10 each way','🎗️ Band pull-aparts ×12','🧱 Wall push-ups ×10'],
-  Pull:['🚶 5 min incline walk / bike','🌀 Arm circles ×10 each way','🫡 Scap squeezes ×10','🚣 Light rows ×10 (easy weight)'],
-  Legs:['🚶 5 min incline walk / bike','🦵 Leg swings ×10 each leg','⭕ Hip circles ×10 each way','🏋️ Bodyweight squats ×10']
-};
-var gymNextMsg='';
-function renderGym(d){
-  var ses=gymSessions(), info=gymLevel(), lvl=info.level;
-  var todayIdx=gymTodayIdx();
-  if(gymDayView===null) gymDayView=todayIdx;
-  var view=gymDayView, isToday=(view===todayIdx);
-  var plan=GYM_WEEK[view], isRest=(view===6);
-  var todaySes=null;
-  ses.forEach(function(x){ if(x.date===todayStr()) todaySes=x; });
-
-  $('gymToday').textContent=GYM_DAY_NAMES[view]+' · '+plan.title+' '+plan.icon;
-  $('gymMeta').innerHTML=esc(plan.sub)+' · Level '+lvl+' · '+info.count+' workout'+(info.count===1?'':'s')+' done';
-
-  $('gymDays').innerHTML=GYM_DAY_NAMES.map(function(nm,i){
-    return '<button data-gymday="'+i+'" class="'+(i===view?'active':'')+'" aria-pressed="'+(i===view)+'">'
-      + nm.slice(0,3)+'<span class="dot">'+GYM_WEEK[i].icon+(i===todayIdx?' •':'')+'</span></button>';
-  }).join('');
-  Array.prototype.forEach.call($('gymDays').querySelectorAll('[data-gymday]'),function(btn){
-    btn.addEventListener('click',function(){ gymDayView=+btn.getAttribute('data-gymday'); renderGym(day(selected)); });
-  });
-
-  var html='';
-  if(isRest){
-    html='<div class="gymcard"><img src="images/breathing.webp" alt="Rest day breathing" loading="lazy">'
-      +'<div class="gyminfo"><div class="gymname">😴 Rest = growth</div>'
-      +'<div class="cue">Muscles rebuild today. Walk, eat protein, sleep. That\'s the workout.</div></div></div>';
-  } else {
-    html='<div class="warmcard"><div class="gymname">🔥 Warm-up first</div><ul>'
-      + GYM_WARMUP[gymFamily(plan.title)].map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')
-      + '</ul></div>';
-    html+=plan.list.map(function(id,i){
-      var ex=GYM_EX[id]; if(!ex) return '';
-      var ramp='';
-      if(i===0 && ex.base>0){
-        var w=gymWeight(id,ex,lvl,plan.title);
-        ramp='<div class="ramp">🔺 Warm-up sets: '+fmtKg(gymRound(w*0.5))+' '+esc(ex.unit)+' × 8, then '
-          +fmtKg(gymRound(w*0.75))+' '+esc(ex.unit)+' × 4 → then your work sets</div>';
-      }
-      return '<div class="gymcard"><img src="images/gym-'+id+'.webp" alt="'+esc(ex.name)+'" loading="lazy">'
-        +'<div class="gyminfo"><div class="gymname">'+(i+1)+'. '+esc(ex.name)+'</div>'
-        +'<div class="gymmeta">'+ex.sets+' × '+esc(ex.reps)+' · '+gymWeightText(id,ex,lvl,plan.title)+'</div>'
-        +'<div class="cue">'+esc(ex.cue)+'</div>'
-        +'<div class="gymeffort">😤 Stop 2 reps before failure · ⏱️ rest '+gymRest(id)+'</div>'
-        +ramp+'</div></div>';
-    }).join('');
-  }
-  $('gymList').innerHTML=html;
-
-  var fin=$('gymFinish');
-  fin.style.display=isRest?'none':'';
-  fin.disabled=!isToday || !!todaySes;
-  fin.textContent=todaySes ? '✅ '+todaySes.workout+' done today — nice one'
-    : !isToday ? '👀 Preview — tap today to log'
-    : '✅ I did this workout (+50 XP)';
-  $('gymFeedback').hidden=!(isToday && todaySes && !todaySes.feedback);
-  $('gymNote').innerHTML=(gymNextMsg?esc(gymNextMsg)+'<br>':'')
-    + (info.note?esc(info.note)+'<br>':'')
-    + 'Same muscles rest 2 days — that\'s how daily gym works.<br>'
-    + (isRest ? '' : 'Hit top reps on all sets → weight goes up next time. Sharp pain = stop. 🛑');
-}
-$('gymFinish').addEventListener('click',function(){
-  var ses=gymSessions();
-  if(ses.some(function(x){ return x.date===todayStr(); })){
-    toast('✅ Already logged today. Rest is training too.'); return;
-  }
-  var plan=GYM_WEEK[gymTodayIdx()];
-  if(!plan.list.length){ toast('😴 Sunday is rest. Growth happens today.'); return; }
-  ses.push({date:todayStr(), workout:plan.title});
-  state.gymLast=plan.title;
-  var d=day(todayStr()); d.gymDone=plan.title;
-  var key=todayStr()+':gym';
-  if(!state.questXp[key]){ state.questXp[key]=true; awardXP(50,plan.title+' done'); }
-  confetti();
-  toast('🏋️ '+plan.title+' done! See you tomorrow.');
-  afterChange(selected);
-});
-Array.prototype.forEach.call(document.querySelectorAll('#gymFeedback [data-fb]'),function(btn){
-  btn.addEventListener('click',function(){
-    var ses=gymSessions(), todaySes=null;
-    ses.forEach(function(x){ if(x.date===todayStr()) todaySes=x; });
-    if(!todaySes || todaySes.feedback) return;
-    var fb=btn.getAttribute('data-fb');
-    todaySes.feedback=fb;
-    if(fb!=='skip'){
-      var fam=gymFamily(todaySes.workout);
-      var delta=fb==='easy'?1.05:fb==='right'?1.025:0.95;
-      if(!state.gymAdjust || typeof state.gymAdjust!=='object') state.gymAdjust={};
-      state.gymAdjust[fam]=Math.min(2,Math.max(0.4,gymAdjustFor(todaySes.workout)*delta));
-      gymNextMsg='📈 Next '+fam+' day: '+(fb==='easy'?'+5%':fb==='right'?'+2.5%':'−5%')+' weight. '
-        +(fb==='hard'?'Lighter, cleaner reps.':'You earned it.');
-      toast(gymNextMsg);
-    }
-    save(); renderGym(day(selected));
-  });
-});
-/* Rest timer (timestamp-based) */
-var restEndAt=0, restInt=null;
-function paintRest(){
-  var left=Math.max(0,restEndAt-Date.now());
-  $('restTimer').textContent=left>0?fmtSecs(Math.ceil(left/1000)):'⏱️';
-  if(left<=0 && restInt){ clearInterval(restInt); restInt=null; beep(990); toast('⏱️ Rest over — next set, hero!'); }
-}
-Array.prototype.forEach.call(document.querySelectorAll('[data-rest]'),function(btn){
-  btn.addEventListener('click',function(){
-    restEndAt=Date.now()+(+btn.getAttribute('data-rest'))*1000;
-    if(restInt) clearInterval(restInt);
-    restInt=setInterval(paintRest,200); paintRest();
-  });
-});
-$('restTimer').addEventListener('click',function(){
-  if(restInt){ clearInterval(restInt); restInt=null; restEndAt=0; $('restTimer').textContent='⏱️'; }
-});
-
 /* ================= Guided mode ================= */
 var guidedSteps=[], gIndex=0, gTimer=null, gPaused=false;
 var gPhase='work'; /* 'ready' = get-ready countdown before gIndex step */
@@ -1996,7 +1766,7 @@ function buildSteps(){
     for(var r=1;r<=rounds;r++){
       g.items.forEach(function(rawIt){
         var it=exDisplay(rawIt);
-        steps.push({id:it.id,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
+        steps.push({id:it.id,img:it.img,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
                     part:g.part+(rounds>1?' · Round '+r+' of '+rounds:'')});
       });
     }
@@ -2018,7 +1788,7 @@ function fmtSecs(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
 function paintStep(st){
   $('guidedPart').textContent=st.part;
   $('guidedName').textContent=st.name;
-  $('guidedImg').src='images/'+st.id+'.webp'; $('guidedImg').alt=st.name+' illustration';
+  $('guidedImg').src=st.img||('images/'+st.id+'.webp'); $('guidedImg').alt=st.name+' illustration';
   $('guidedMeta').textContent=st.meta;
   $('guidedCue').textContent=st.cue;
   $('guidedProgress').textContent='Scene '+(gIndex+1)+' of '+guidedSteps.length;
@@ -2192,16 +1962,11 @@ function openStats(days){
   var end=todayStr(), start=addDays(end,-(days-1));
   var routine=0, walk=0, sleepSum=0, sleepN=0, sleepGood=0, bottle=0;
   var kcalSum=0, protSum=0, foodDays=0, weights=[];
-  var gymDates={};
-  (state.gymSessions||[]).forEach(function(x){
-    if(x.date>=start && x.date<=end) gymDates[x.date]=true;
-  });
   var buckets=[]; /* routine days per 7-day chunk, for the mini bars */
   for(var i=0;i<days;i++){
     var date=addDays(start,i), d=peekDay(date);
     var done=isDone(d);
     if(done) routine++;
-    if(d.gymDone) gymDates[date]=true;
     walk += (d.walk||0);
     if(d.sleep!==null && d.sleep!==undefined){
       sleepSum+=d.sleep; sleepN++; if(d.sleep>=7) sleepGood++;
@@ -2213,7 +1978,6 @@ function openStats(days){
     if(!buckets[b]) buckets[b]=0;
     if(done) buckets[b]++;
   }
-  var gym=Object.keys(gymDates).length;
   var avgSleep = sleepN ? (Math.round(sleepSum/sleepN*10)/10) : null;
   var avgKcal = foodDays ? Math.round(kcalSum/foodDays) : null;
   var avgProt = foodDays ? Math.round(protSum/foodDays) : null;
@@ -2230,7 +1994,6 @@ function openStats(days){
   }
   var html='<div class="statgrid">'
     + box('🏋️ '+routine+'<span class="muted" style="font-size:1.1rem">/'+days+'</span>', 'routine days done')
-    + box('🏟️ '+gym, 'gym workouts')
     + box('🚶 '+walk+'<span class="muted" style="font-size:1.1rem"> min</span>', 'walking total')
     + box('😴 '+(avgSleep===null?'—':avgSleep+'h'), sleepN?('avg sleep · '+sleepGood+'/'+sleepN+' nights ≥7h'):'avg sleep')
     + box('💧 '+bottle, 'full 2L bottle days')
@@ -2263,19 +2026,149 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape' && !$('statsOverlay').hidden) closeStats();
 });
 
+
+/* ================= Sync via private GitHub repo =================
+   Repo mubikishore/fitness-data, file data.json. Token lives only in
+   localStorage (mubi_fitness_token) — never in state or backups.
+   Last-write-wins by state.updatedAt. */
+var SYNC_REPO='mubikishore/fitness-data', SYNC_FILE='data.json';
+var SYNC_TOKEN_KEY='mubi_fitness_token';
+var syncSha=null, syncTimer=null, syncBusy=false, syncPending=false;
+function syncToken(){ try{ return localStorage.getItem(SYNC_TOKEN_KEY)||''; }catch(e){ return ''; } }
+function syncHeaders(){
+  return {'Authorization':'Bearer '+syncToken(),
+          'Accept':'application/vnd.github+json',
+          'X-GitHub-Api-Version':'2022-11-28'};
+}
+function syncUrl(){ return 'https://api.github.com/repos/'+SYNC_REPO+'/contents/'+SYNC_FILE; }
+function setSyncStatus(txt){ var el=$('syncStatus'); if(el) el.textContent=txt; }
+function paintSyncUI(){
+  var on=!!syncToken();
+  $('syncSetup').hidden=on;
+  $('syncActions').hidden=!on;
+  if(!on) setSyncStatus('☁️ Sync not connected');
+}
+function syncTime(){ var d=new Date();
+  return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function b64encode(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64decode(str){ return decodeURIComponent(escape(atob(str.replace(/\s/g,'')))); }
+
+function scheduleSync(){
+  if(!syncToken()) return;
+  if(syncTimer) clearTimeout(syncTimer);
+  syncTimer=setTimeout(pushSync,3000); /* debounce 3s */
+}
+function fetchRemote(){
+  return fetch(syncUrl(),{headers:syncHeaders()}).then(function(r){
+    if(r.status===404) return null; /* first connect: no file yet */
+    if(!r.ok) throw new Error('http '+r.status);
+    return r.json();
+  });
+}
+function applyRemote(remoteState){
+  var d=defaultState();
+  for(var k in d){ if(remoteState[k]===undefined) remoteState[k]=d[k]; }
+  state=remoteState;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  selected=todayStr(); render();
+}
+function pullSync(){
+  if(!syncToken()){ paintSyncUI(); return Promise.resolve(); }
+  setSyncStatus('☁️ Syncing…');
+  return fetchRemote().then(function(file){
+    if(!file){ /* empty repo: create data.json from local */
+      syncSha=null; return pushSync(true);
+    }
+    syncSha=file.sha;
+    var remote=JSON.parse(b64decode(file.content));
+    if((remote.updatedAt||0) > (state.updatedAt||0)){
+      applyRemote(remote);
+      setSyncStatus('☁️ Synced '+syncTime());
+    } else if((state.updatedAt||0) > (remote.updatedAt||0)){
+      return pushSync(true);
+    } else {
+      setSyncStatus('☁️ Synced '+syncTime());
+    }
+  }).catch(function(){ setSyncStatus('⚠️ Sync offline — will retry'); });
+}
+function pushSync(immediate){
+  if(!syncToken()) return Promise.resolve();
+  if(syncBusy){ syncPending=true; return Promise.resolve(); }
+  syncBusy=true;
+  setSyncStatus('☁️ Syncing…');
+  var body={message:'Fitness Quest sync',
+            content:b64encode(JSON.stringify(state))};
+  if(syncSha) body.sha=syncSha;
+  return fetch(syncUrl(),{method:'PUT',headers:syncHeaders(),
+      body:JSON.stringify(body)})
+    .then(function(r){
+      if(r.status===409 || r.status===422){
+        /* sha stale (another device wrote): re-GET, last-write-wins, retry once */
+        return fetchRemote().then(function(file){
+          if(!file){ syncSha=null; }
+          else{
+            syncSha=file.sha;
+            var remote=JSON.parse(b64decode(file.content));
+            if((remote.updatedAt||0) > (state.updatedAt||0)){
+              applyRemote(remote);
+              setSyncStatus('☁️ Synced '+syncTime());
+              return null;
+            }
+          }
+          var retry={message:'Fitness Quest sync',
+                     content:b64encode(JSON.stringify(state))};
+          if(syncSha) retry.sha=syncSha;
+          return fetch(syncUrl(),{method:'PUT',headers:syncHeaders(),
+            body:JSON.stringify(retry)});
+        });
+      }
+      return r;
+    })
+    .then(function(r){
+      if(r===null) return; /* remote was newer, already applied */
+      if(!r.ok) throw new Error('http '+r.status);
+      return r.json().then(function(j){
+        if(j && j.content && j.content.sha) syncSha=j.content.sha;
+        setSyncStatus('☁️ Synced '+syncTime());
+      });
+    })
+    .catch(function(){ setSyncStatus('⚠️ Sync offline — will retry'); })
+    .then(function(){
+      syncBusy=false;
+      if(syncPending){ syncPending=false; scheduleSync(); }
+    });
+}
+$('syncConnect').addEventListener('click',function(){
+  var t=$('syncToken').value.trim();
+  if(!t){ toast('Paste your GitHub token first 🔑'); return; }
+  try{ localStorage.setItem(SYNC_TOKEN_KEY,t); }catch(e){}
+  $('syncToken').value='';
+  paintSyncUI();
+  pullSync().then(function(){ toast('☁️ Sync connected'); });
+});
+$('syncNow').addEventListener('click',function(){ pullSync(); });
+$('syncDisconnect').addEventListener('click',function(){
+  try{ localStorage.removeItem(SYNC_TOKEN_KEY); }catch(e){}
+  syncSha=null; paintSyncUI();
+  toast('Sync disconnected. Your data stays on this device.');
+});
+paintSyncUI();
+
 /* ================= Start fresh ================= */
 function confirmReset(){
-  if(!confirm('🔄 Start fresh?\n\nThis deletes EVERYTHING — XP, streaks, food, weight, trophies, gym progress. Like a brand-new hero.')) return;
+  if(!confirm('🔄 Start fresh?\n\nThis deletes EVERYTHING — XP, streaks, food, weight, trophies, everything. Like a brand-new hero.')) return;
   if(!confirm('Really sure? There is no undo.\n\n(Tip: download a save file first if you might want this data back.)')) return;
   try{
     localStorage.removeItem(STORE_KEY);
     localStorage.removeItem(STORE_KEY+'-drink-notified');
+    localStorage.removeItem(SYNC_TOKEN_KEY);
   }catch(e){}
   location.href=location.pathname;
 }
 $('resetBtn').addEventListener('click',confirmReset);
 
 render();
+if(syncToken()) pullSync();
 if(/[?&]reset=1(&|$)/.test(location.search)) setTimeout(confirmReset,350);
 </script>
 </body>
