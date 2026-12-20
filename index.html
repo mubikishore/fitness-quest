@@ -104,7 +104,10 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .howbtn{margin:6px 0 0 52px;background:#fff8ec;border:1px solid var(--line);border-radius:999px;
   padding:6px 14px;font-size:.85rem;color:var(--accent);font-weight:bold;min-height:36px}
 .howto{margin:8px 0 4px 52px;background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:12px}
-.howto img{width:100%;max-width:340px;border-radius:12px;display:block;margin:0 auto 10px;border:1px solid #e7dbc8}
+.howto img{width:100%;border-radius:12px;display:block;margin:0 auto 10px;border:1px solid #e7dbc8}
+.howlabels{display:flex;margin:0 0 4px;font-weight:700;font-size:.85rem;letter-spacing:.04em}
+.howlabels span{flex:1;text-align:center}
+.supthumb{object-position:left center}
 .howto ol{margin:0 0 8px;padding-left:22px}
 .howto li{margin:0 0 6px}
 .howto .mistake{background:#fdeeda;border-radius:10px;padding:8px 10px;font-size:.9rem}
@@ -940,81 +943,81 @@ var BOSSES = [
    Mon/Wed/Fri. No gym, one 3kg dumbbell / water bottles, no wall. */
 var SUPERMAN = {
   A:{name:'Day A · Shoulders + upper chest', items:[
-    {id:'pike',   name:'Pike push-ups', meta:'3 × 6–12', img:'images/sup-pike.webp',
+    {id:'pike',   name:'Pike push-ups', meta:'3 × 6–12', img:'images/sup2-pike.webp',
      cue:'Hips high, head toward floor between hands. Your overhead press — no dumbbell.',
-     steps:['Hands on floor, shoulder-width. Walk feet in, push hips up high — body like an upside-down V.','Bend elbows, lower the top of your head toward the floor between your hands.','Push the floor away until arms are straight. That is 1 rep.','Too hard? Put hands on a chair or bed edge.'],
+     steps:['Hips high, body like upside-down V.','Bend elbows, head down between hands. Push up.','Too hard? Hands on chair/bed.'],
      mistake:'Letting hips drop flat like a normal push-up — hips stay high the whole set.'},
-    {id:'feetup', name:'Feet-elevated push-ups', meta:'2 × 8–15', img:'images/sup-feetup.webp',
+    {id:'feetup', name:'Feet-elevated push-ups', meta:'2 × 8–15', img:'images/sup2-feetup.webp',
      cue:'Feet on chair or bed, body straight. Upper chest does the work.',
-     steps:['Feet up on a chair or bed, hands on floor under shoulders.','Body in one straight line, squeeze stomach and glutes.','Lower chest to just above the floor, elbows ~45° from body.','Push up fully. Too hard? Do normal push-ups instead.'],
+     steps:['Feet on chair/bed, body one straight line.','Lower chest to floor, push up.','Too hard? Normal push-ups.'],
      mistake:'Hips sagging or butt sticking up — one straight line head to heels.'},
-    {id:'latraise',name:'One-arm lateral raise (your one 3kg)', meta:'3 × 15–25 / side, slow', img:'images/gym-lateralraise.webp',
+    {id:'latraise',name:'One-arm lateral raise (your one 3kg)', meta:'3 × 15–25 / side, slow', img:'images/sup2-latraise.webp',
      cue:'One arm at a time — other hand on hip. Finish one side, then switch.',
-     steps:['Hold the 3kg in one hand, other hand on your hip. Stand tall.','Slight bend in elbow. Lift arm out to the side up to shoulder height — like pouring water from a jug.','Lower slowly, 3 seconds down. Do all reps, then switch sides.','Too heavy to control? Use a 1L water bottle instead.'],
+     steps:['3kg in one hand, other hand on hip.','Lift arm out to shoulder height, like pouring a jug.','Slow down. All reps, switch side. Bottle if too heavy.'],
      mistake:'Swinging or shrugging up to your ear — slow, only to shoulder height.'},
-    {id:'rearfly',name:'Bent-over rear-delt fly (one arm)', meta:'2 × 15–25 / side', img:'images/sup-rearfly.webp',
+    {id:'rearfly',name:'Bent-over rear-delt fly (one arm)', meta:'2 × 15–25 / side', img:'images/sup2-rearfly.webp',
      cue:'One arm with the 3kg, other hand on thigh. Or two water bottles, both arms.',
-     steps:['Hinge at hips, back flat, chest facing floor. Free hand rests on thigh.','Holding the 3kg, lift that arm out to the side like a wing opening.','Squeeze the back of the shoulder at the top, lower slow. All reps, then switch.','Bottle option: one bottle in each hand, both wings together.'],
+     steps:['Bend over, back flat, chest to floor. Free hand on thigh.','Lift dumbbell arm out to side like a wing.','Slow down. All reps, switch side.'],
      mistake:'Standing up or twisting to heave it — stay hinged, small clean lift.'},
-    {id:'srow',   name:'One-arm row (3kg)', meta:'2 × 12 / side', img:'images/gym-onearmrow.webp',
+    {id:'srow',   name:'One-arm row (3kg)', meta:'2 × 12 / side', img:'images/sup2-srow.webp',
      cue:'Elbow to hip, pause, lower slow. Then switch sides.',
-     steps:['Hinge over, flat back. Free hand on thigh or chair for support.','Pull the 3kg up, elbow travelling back toward your hip.','Pause 1 second squeezing the back, lower slowly. All reps, then switch.'],
+     steps:['Bend over, flat back, free hand on thigh.','Pull elbow back to hip, squeeze.','Slow down. All reps, switch side.'],
      mistake:'Twisting your torso to lift — chest keeps facing the floor.'},
-    {id:'scurl',  name:'Bicep curl (3kg)', meta:'2 × 12 / side', img:'images/gym-bicepcurl.webp',
+    {id:'scurl',  name:'Bicep curl (3kg)', meta:'2 × 12 / side', img:'images/sup2-scurl.webp',
      cue:'One arm at a time. Elbow still, no swinging. Then switch sides.',
-     steps:['Stand tall, 3kg in one hand, elbow pinned to your side.','Curl up toward shoulder, squeeze.','Lower slowly all the way down. All reps, then switch sides.'],
+     steps:['Elbow pinned to side.','Curl dumbbell to shoulder, squeeze.','Slow down fully. All reps, switch side.'],
      mistake:'Swinging the body or elbow drifting forward — only forearm moves.'}
   ]},
   B:{name:'Day B · Back + V-taper', items:[
-    {id:'brow',   name:'One-arm row (3kg), slow', meta:'3 × 12 / side', img:'images/gym-onearmrow.webp',
+    {id:'brow',   name:'One-arm row (3kg), slow', meta:'3 × 12 / side', img:'images/sup2-brow.webp',
      cue:'3 seconds down. Back thickness makes shoulders look wider.',
-     steps:['Hinge over, flat back, free hand on thigh or chair.','Pull elbow back to hip, pause and squeeze.','Lower for a slow count of 3. All reps, then switch sides.'],
+     steps:['Bend over, flat back, free hand on thigh.','Pull elbow back to hip, squeeze.','Lower slow — count 3. Switch side after reps.'],
      mistake:'Rushing the down part — the slow lower is where growth hides.'},
-    {id:'suphold',name:'Superman hold', meta:'3 × 30s', img:'images/sup-suphold.webp',
+    {id:'suphold',name:'Superman hold', meta:'3 × 30s', img:'images/sup2-suphold.webp',
      cue:'Face down, lift arms, chest and legs. Fly, hero, fly.',
-     steps:['Lie face down, arms stretched overhead, legs straight.','Lift arms, chest and thighs off the floor together.','Hold, breathing, looking at the floor. Rest, repeat.','Too hard? Lift only arms+chest, or only legs.'],
+     steps:['Face down, arms overhead.','Lift arms, chest and legs. Hold, breathe.','Too hard? Lift only top half or only legs.'],
      mistake:'Cranking neck up to look forward — eyes stay on the floor.'},
-    {id:'sytw',   name:'Prone Y-T-W', meta:'2 × 8 each', img:'images/proneytw.webp',
+    {id:'sytw',   name:'Prone Y-T-W', meta:'2 × 8 each', img:'images/sup2-sytw.webp',
      cue:'Thumbs up, lift into Y, then T, then W. Squeeze shoulder blades.',
-     steps:['Lie face down, forehead resting or hovering, thumbs up.','Lift arms into a Y shape, squeeze shoulder blades. Lower.','Same into a T (arms straight out), then W (elbows bent, squeeze).','That Y+T+W = 1 round. Small lifts, no dumbbell needed.'],
+     steps:['Face down, thumbs up.','Lift arms into Y. Lower. Then T. Then W.','Small lifts, squeeze shoulder blades.'],
      mistake:'Using neck and shrugging — think shoulder blades into back pockets.'},
-    {id:'blatraise',name:'One-arm lateral raise (your one 3kg)', meta:'2 × 15–25 / side', img:'images/gym-lateralraise.webp',
+    {id:'blatraise',name:'One-arm lateral raise (your one 3kg)', meta:'2 × 15–25 / side', img:'images/sup2-blatraise.webp',
      cue:'Second delt hit of the week. One arm, other hand on hip, then switch.',
-     steps:['3kg in one hand, other hand on hip, stand tall.','Lift out to shoulder height, slight elbow bend, like pouring a jug.','3 seconds down. All reps, then switch sides. Bottle if too heavy.'],
+     steps:['3kg in one hand, other hand on hip.','Lift out to shoulder height.','Slow down. All reps, switch side.'],
      mistake:'Going above shoulder height or swinging — stop at shoulder level.'},
-    {id:'diamond',name:'Diamond push-ups', meta:'3 × 6–15', img:'images/sup-diamond.webp',
+    {id:'diamond',name:'Diamond push-ups', meta:'3 × 6–15', img:'images/sup2-diamond.webp',
      cue:'Hands together under chest. Triceps + front delts.',
-     steps:['Hands under chest, thumbs and index fingers touching — diamond shape.','Body straight, lower chest toward your hands.','Push up fully. Too hard? Knees down, same hand position.'],
+     steps:['Hands together under chest — diamond shape.','Lower chest to hands, elbows near ribs.','Push up. Too hard? Knees down.'],
      mistake:'Elbows flaring wide — they skim close to your ribs.'},
-    {id:'snow',   name:'Reverse snow angels (prone)', meta:'2 × 12', img:'images/sup-snowangels.webp',
+    {id:'snow',   name:'Reverse snow angels (prone)', meta:'2 × 12', img:'images/sup2-snow.webp',
      cue:'Face down, arms sweep from hips to overhead, thumbs up. No wall needed.',
-     steps:['Lie face down, arms by your sides, thumbs up, arms hovering off floor.','Sweep arms in a wide arc overhead, like making a snow angel.','Sweep back down to hips, still hovering. That is 1 rep.'],
+     steps:['Face down, arms by hips, hovering, thumbs up.','Sweep arms overhead like snow angel.','Sweep back down, still hovering.'],
      mistake:'Arms resting on floor or shrugging — hover, shoulder blades down.'}
   ]},
   C:{name:'Day C · Legs base', items:[
-    {id:'split',  name:'Split squats', meta:'3 × 8–12 / leg', img:'images/sup-splitsquat.webp',
+    {id:'split',  name:'Split squats', meta:'3 × 8–12 / leg', img:'images/sup2-split.webp',
      cue:'One foot forward, drop straight down, torso tall. Hold chair for balance.',
-     steps:['One foot forward, one back, like standing on train tracks. Hold a chair if wobbly.','Drop straight down until front thigh is near parallel.','Push through front heel to stand. All reps, then switch legs.','Want more? Hold your 3kg at your chest with both hands.'],
+     steps:['One foot front, one back. Hold chair if wobbly.','Drop straight down, torso tall.','Push front heel, stand. Switch leg after reps.'],
      mistake:'Front knee caving inward or torso folding — knee tracks over toes, chest tall.'},
-    {id:'srdl',   name:'Romanian deadlift (3kg, both hands)', meta:'2 × 12', img:'images/gym-rdl.webp',
+    {id:'srdl',   name:'Romanian deadlift (3kg, both hands)', meta:'2 × 12', img:'images/sup2-srdl.webp',
      cue:'Hold the one dumbbell with both hands. Hinge hips back, flat back.',
-     steps:['Hold 3kg with both hands in front of thighs, feet hip-width, soft knees.','Push hips back like closing a door with your butt, dumbbell slides down thighs.','Feel hamstrings stretch, back stays flat. Squeeze glutes to stand tall.'],
+     steps:['Hold 3kg with both hands, soft knees.','Push hips back, dumbbell slides down legs, back flat.','Squeeze glutes, stand tall.'],
      mistake:'Rounding the back or squatting down — it is a hip hinge, not a squat.'},
-    {id:'sbridge',name:'Glute bridge', meta:'2 × 15', img:'images/bridge.webp',
+    {id:'sbridge',name:'Glute bridge', meta:'2 × 15', img:'images/sup2-sbridge.webp',
      cue:'Squeeze glutes hard at the top for a second.',
-     steps:['Lie on back, knees bent, feet flat near your butt.','Push through heels, lift hips until knees-hips-shoulders form a line.','Squeeze glutes 1 second at top, lower slow.','Want more? Rest the 3kg on your hips, hold with both hands.'],
+     steps:['On back, knees bent, feet flat.','Lift hips, squeeze glutes 1 second.','Lower slow.'],
      mistake:'Arching lower back at top — ribs down, glutes do the squeeze.'},
-    {id:'scalf',  name:'Calf raises', meta:'2 × 15–25', img:'images/gym-calfraise.webp',
+    {id:'scalf',  name:'Calf raises', meta:'2 × 15–25', img:'images/sup2-scalf.webp',
      cue:'Full stretch at bottom, pause at top. Hold chair for balance.',
-     steps:['Stand tall, fingertips on chair or table for balance.','Rise onto toes as high as possible.','Pause 1 second, lower slowly until heels nearly touch floor.','Want more? Hold 3kg in one hand, other hand on chair.'],
+     steps:['Stand tall, fingertips on chair.','Rise onto toes as high as possible, pause.','Lower slow.'],
      mistake:'Bouncing fast — slow up, pause, slow down.'},
-    {id:'tib',    name:'Tibialis raises', meta:'2 × 20–30', img:'images/sup-tibialis.webp',
+    {id:'tib',    name:'Tibialis raises', meta:'2 × 20–30', img:'images/sup2-tib.webp',
      cue:'Lean back against a chair for balance, lift toes up toward shins.',
-     steps:['Stand with back lightly against a chair or table edge, heels on floor.','Lift toes and front of feet up toward shins as high as possible.','Lower slow. You will feel the front of the shin burn — that is the point.'],
+     steps:['Lean back on chair edge, heels on floor.','Lift toes up toward shins.','Lower slow. Front of shin burns — good.'],
      mistake:'Rocking whole body — only ankles move, heels stay planted.'},
-    {id:'squathold',name:'Squat hold', meta:'2 × 40s', img:'images/squats.webp',
+    {id:'squathold',name:'Squat hold', meta:'2 × 40s', img:'images/sup2-squathold.webp',
      cue:'Sit into a deep squat and hold. No wall needed.',
-     steps:['Feet shoulder-width, toes slightly out.','Sit hips down between heels, chest up, elbows inside knees.','Hold and breathe. Heels lifting? Put a book under heels.'],
+     steps:['Feet shoulder-width, toes slightly out.','Sit hips down between heels, chest up.','Hold, breathe. Book under heels if needed.'],
      mistake:'Rounding into a ball — chest tall, push knees out gently.'}
   ]}
 };
@@ -1532,20 +1535,20 @@ function renderSuperman(){
     var plan=SUPERMAN[dayId], rec2=state.superman[selected]||{checks:{}};
     var done=plan.items.filter(function(it){return rec2.checks[it.id];}).length;
     $('superProgress').textContent=(streak?'🔥 '+streak+' · ':'')+done+'/'+plan.items.length+' done';
-    var html='<h3>'+esc(plan.name)+'</h3><p class="muted" style="margin:2px 0 10px">👀 Tap “How to do it” on any exercise — picture + steps. One 3kg dumbbell is enough for everything here.</p>';
+    var html='<h3>'+esc(plan.name)+'</h3><p class="muted" style="margin:2px 0 10px">👀 Tap “How to do it” — left picture is START, right is FINISH. Copy the pictures. One 3kg dumbbell is enough.</p>';
     plan.items.forEach(function(it){
       var on=!!rec2.checks[it.id];
       var open=!!superHow[dayId+':'+it.id];
       html+='<div class="superwrap"><button class="ex'+(on?' checked':'')+'" data-super="'+it.id+'" aria-pressed="'+on+
         '" aria-label="Mark done: '+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
         '<span class="box">'+(on?'✓':'')+'</span>'+
-        (it.img?'<img class="eximg" src="'+it.img+'" alt="" loading="lazy">'
+        (it.img?'<img class="eximg supthumb" src="'+it.img+'" alt="" loading="lazy">'
                :'<span class="eximg supertile" aria-hidden="true">'+it.icon+'</span>')+
         '<span><span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
         '<span class="cue">'+esc(it.cue)+'</span></span></button>'+
         '<button class="howbtn" data-how="'+it.id+'" aria-expanded="'+open+'">👀 How to do it '+(open?'▴':'▾')+'</button>';
       if(open){
-        html+='<div class="howto">'+(it.img?'<img src="'+it.img+'" alt="'+esc(it.name)+'">':'')+
+        html+='<div class="howto">'+(it.img?'<div class="howlabels"><span>▶ START</span><span>FINISH 🏁</span></div><img src="'+it.img+'" alt="'+esc(it.name)+' start and finish positions">':'')+
           '<ol>'+it.steps.map(function(st){return '<li>'+esc(st)+'</li>';}).join('')+'</ol>'+
           '<div class="mistake">⚠️ Common mistake: '+esc(it.mistake)+'</div></div>';
       }
