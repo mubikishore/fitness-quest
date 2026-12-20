@@ -109,6 +109,10 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .proteinfill{height:100%;background:linear-gradient(90deg,#ff6b4a,#ffb340);transition:width .5s}
 .bossfill{height:100%;background:linear-gradient(90deg,#b06bff,#ff6b4a);transition:width .5s}
 .diffbox{border:1px solid #6b5426;background:#211809;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.portionguide{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;background:#171310}
+.portionguide summary{cursor:pointer;font-weight:bold;min-height:44px;display:flex;align-items:center}
+.portionguide ul{margin:6px 0 8px;padding-left:20px}
+.portionguide li{margin:6px 0}
 .sidegrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:520px){.sidegrid{grid-template-columns:1fr}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -250,6 +254,20 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
     <p><span class="big" id="proteinTotal">0</span> <span class="muted">/ <span id="proteinGoalText">90</span> g protein</span>
        <span class="muted" id="proteinLeft"></span></p>
     <div class="kcalbar"><div class="proteinfill" id="proteinFill"></div></div>
+
+    <details class="portionguide">
+      <summary>🤲 Portion guide — no weighing scale, just your hand</summary>
+      <p class="small muted">All rough estimates, hero. Close enough beats perfect-but-never-logged.</p>
+      <ul class="small">
+        <li>🍚 <b>Rice:</b> 1 cup cooked ≈ 200 kcal. A typical plate is 1.5–2 cups ≈ 300–400 kcal —
+          and that's <i>before</i> sambar, curry and oil join the scene.</li>
+        <li>✊ <b>Your fist</b> ≈ 1 cup of cooked rice. Two fists on the plate? Log quantity 2.</li>
+        <li>🖐️ <b>Your palm</b> (no fingers) ≈ one protein portion — chicken, fish, paneer, eggs.</li>
+        <li>👍 <b>Your thumb</b> ≈ 1 tbsp oil or ghee ≈ 120 kcal. Sneaky little villain, that one.</li>
+        <li>🤏 <b>A handful of snacks</b> (murukku, chivda, chips, nuts) ≈ 30 g. Going back for a
+          second handful? That's quantity 2 — no judgement, just log it. 🎬</li>
+      </ul>
+    </details>
 
     <label for="foodSelect">Add a food</label>
     <select id="foodSelect"></select>
@@ -418,7 +436,14 @@ var FOODS = [ /* name, kcal, protein g (rough estimates) */
   ['Poori (2 pc) + aloo',420,8],['Parotta (1 pc)',300,5],['White rice (1 cup cooked)',200,4],
   ['Brown rice (1 cup cooked)',215,5],['Sambar (1 bowl)',120,6],['Rasam (1 bowl)',60,2],
   ['Mixed veg poriyal (1 bowl)',140,3],['Groundnuts (small handful)',170,7],
-  ['Protein shake / whey (1 scoop)',120,24],['Biscuits (4 pc)',180,2],['Chocolate (small bar)',230,3]
+  ['Protein shake / whey (1 scoop)',120,24],['Biscuits (4 pc)',180,2],['Chocolate (small bar)',230,3],
+  /* Snacks — the usual suspects */
+  ['Murukku (small handful, ~30g)',150,2],['Chivda / mixture (small handful, ~30g)',160,3],
+  ['Potato chips (small pack, ~30g)',160,2],['Potato chips (large pack, ~60g)',320,4],
+  ['Cashews (small handful, ~30g)',170,5],['Almonds (small handful, ~30g)',175,6],
+  ['Dark chocolate (2 squares, ~20g)',110,1],['Peanuts, roasted (small handful, ~30g)',170,7],
+  ['Mixture / namkeen sev (small handful)',155,3],['Banana chips (small handful, ~30g)',155,1],
+  ['Dates (4 pc)',110,1],['Popcorn (medium bowl, lightly salted)',120,3]
 ];
 
 var LEVELS = [
