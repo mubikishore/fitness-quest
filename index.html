@@ -5,34 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mubi's Fitness Quest</title>
 <meta name="description" content="A daily fitness quest: home routine, gym guide, food log, XP, levels and streaks.">
+<meta name="theme-color" content="#faf6ef">
 <style>
 @font-face{font-family:'Poppins';src:url('fonts/poppins-regular.woff2') format('woff2');font-weight:400;font-display:swap}
 @font-face{font-family:'Poppins';src:url('fonts/poppins-semibold.woff2') format('woff2');font-weight:600 700;font-display:swap}
 
 :root{
-  --bg:#0a0908; --panel:#161311; --panel2:#1e1915; --line:#322922;
-  --text:#f2e9dc; --muted:#b8a894; --accent:#ffb340; --accent2:#ff6b4a;
-  --green:#7fc97f; --red:#ff7a6b; --radius:16px;
+  --bg:#faf6ef; --panel:#fffdf8; --panel2:#f6efe3; --line:#e7dbc8;
+  --text:#33291d; --muted:#7d6f5c; --accent:#b45309; --accent2:#e0522d;
+  --green:#4e9a51; --red:#c93b2e; --radius:16px;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:'Poppins',system-ui,sans-serif;line-height:1.5;
-  background-image:radial-gradient(ellipse at 50% -10%,#2a1d10 0%,transparent 60%);}
+  background-image:radial-gradient(ellipse at 50% -10%,#f3e3c8 0%,transparent 60%),repeating-linear-gradient(transparent 0 31px,rgba(180,140,90,.08) 31px 32px);}
 .wrap{max-width:640px;margin:0 auto;padding:28px 18px 130px}
 h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.01em}
 h2{font-size:1.35rem;margin:0 0 .8em}
 h3{font-size:1rem;margin:1.2em 0 .4em;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-family:'Poppins',system-ui,sans-serif;font-size:.75rem}
 .sub{color:var(--muted);margin:0 0 18px;font-style:italic}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  padding:24px 22px;margin:0 0 22px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+  padding:24px 22px;margin:0 0 22px;box-shadow:0 6px 24px rgba(120,85,40,.14)}
 button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
   background:var(--panel2);color:var(--text);padding:12px 18px;min-height:48px}
 button:active{transform:scale(.98)}
 button.primary{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none;font-weight:bold}
 button.ghost{background:transparent}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-input,select{font:inherit;background:#0f0d0b;color:var(--text);border:1px solid var(--line);
+input,select{font:inherit;background:#fffdf8;color:var(--text);border:1px solid var(--line);
   border-radius:10px;padding:12px;min-height:48px;width:100%}
 label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -44,7 +45,7 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .hero{text-align:center;padding:32px 22px}
 .avatar{font-size:4.2rem;line-height:1.1;display:block;filter:drop-shadow(0 6px 14px rgba(255,160,60,.35))}
 .leveltitle{font-size:1.3rem;margin:.2em 0 0}
-.xpbar{height:18px;background:#0f0d0b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.xpbar{height:18px;background:#efe5d2;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
 .xpfill{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));
   border-radius:999px;transition:width .6s ease}
 .stats{display:flex;justify-content:space-around;margin-top:14px;text-align:center}
@@ -56,36 +57,36 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .datenav button{padding:10px 14px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .daycell{padding:8px 2px;text-align:center;border-radius:10px;border:1px solid var(--line);
-  background:#100e0c;color:var(--muted);min-height:56px;font-size:.8rem}
+  background:#fdfaf3;color:var(--muted);min-height:56px;font-size:.8rem}
 .daycell b{display:block;font-size:1rem;color:var(--text)}
-.daycell.done{background:#23331c;border-color:#44663a;color:#cfe8c4}
-.daycell.part{background:#33291a;border-color:#6b5426}
+.daycell.done{background:#e3f0da;border-color:#9cc493;color:#3f6b35}
+.daycell.part{background:#fdeeda;border-color:#dcbd85}
 .daycell.selected{outline:2px solid var(--accent)}
 .history{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.history div{aspect-ratio:1;border-radius:6px;background:#171310;border:1px solid #241d17;
+.history div{aspect-ratio:1;border-radius:6px;background:#f6efe3;border:1px solid #e9ddc9;
   display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--muted);cursor:pointer}
-.history div.done{background:#2c4423;color:#dff2d2}
-.history div.part{background:#3d2f16;color:#ffe2ae}
+.history div.done{background:#cfe6c2;color:#2f5a28}
+.history div.part{background:#f7e3bd;color:#8a5a12}
 
 /* Quests + badges */
 .quest{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);
-  border-radius:12px;margin:0 0 10px;background:#100e0c}
+  border-radius:12px;margin:0 0 10px;background:#fdfaf3}
 .quest .icon{font-size:1.6rem}
-.quest.done{border-color:#44663a;background:#16200f}
+.quest.done{border-color:#9cc493;background:#eef6e9}
 .quest.done .qname{text-decoration:line-through;color:var(--muted)}
-.xpchip{margin-left:auto;background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;
+.xpchip{margin-left:auto;background:#fdeeda;color:var(--accent);border:1px solid #dcbd85;
   padding:2px 10px;border-radius:999px;font-size:.8rem;white-space:nowrap;font-family:'Poppins',system-ui,sans-serif}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
-.badge{text-align:center;padding:14px 6px;border:1px solid var(--line);border-radius:12px;background:#100e0c;opacity:.45;filter:grayscale(1)}
-.badge.unlocked{opacity:1;filter:none;border-color:#6b5426;background:#211809}
+.badge{text-align:center;padding:14px 6px;border:1px solid var(--line);border-radius:12px;background:#fdfaf3;opacity:.45;filter:grayscale(1)}
+.badge.unlocked{opacity:1;filter:none;border-color:#dcbd85;background:#fdf3e0}
 .badge .icon{font-size:2rem;display:block}
 .badge span{font-size:.75rem;color:var(--muted);display:block;margin-top:4px}
 
 /* Exercises */
 .ex{display:flex;gap:12px;align-items:flex-start;padding:13px 12px;border:1px solid var(--line);
-  border-radius:12px;margin:0 0 9px;background:#100e0c;width:100%;text-align:left}
+  border-radius:12px;margin:0 0 9px;background:#fdfaf3;width:100%;text-align:left}
 .ex .box{width:28px;height:28px;flex:none;border:2px solid var(--muted);border-radius:8px;
-  display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#241505;margin-top:2px}
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#fff;margin-top:2px}
 .ex.checked .box{background:var(--green);border-color:var(--green)}
 .ex.checked .exname{color:var(--muted);text-decoration:line-through}
 .exname{font-weight:bold}
@@ -93,16 +94,16 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .cue{color:var(--muted);font-size:.9rem}
 
 /* Guided mode */
-.overlay{position:fixed;inset:0;background:rgba(5,4,3,.97);z-index:50;display:none;
+.overlay{position:fixed;inset:0;background:rgba(250,246,239,.98);z-index:50;display:none;
   flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
 .overlay.open{display:flex}
 .timer{font-size:5rem;font-weight:bold;font-variant-numeric:tabular-nums;margin:.1em 0}
 .guidedname{font-size:2rem;margin:0}
-.guidedimg{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #4a3423;box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #4a3423}
+.guidedimg{width:min(78vw,340px);aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #e7dbc8;box-shadow:0 10px 30px rgba(120,85,40,.25)}
+.eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #e7dbc8}
 .progressdots{color:var(--muted);letter-spacing:.3em}
 .overlay.ready .timer{color:var(--accent)}
-.gbar{width:min(78vw,340px);height:8px;background:#241d17;border-radius:999px;overflow:hidden;margin:2px 0 14px}
+.gbar{width:min(78vw,340px);height:8px;background:#e9ddc9;border-radius:999px;overflow:hidden;margin:2px 0 14px}
 .gfill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .2s linear}
 /* Gym pictorial guide */
 .gymtoday{font-size:1.7rem;font-weight:700;margin:0;line-height:1.2}
@@ -110,7 +111,7 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .gymdays button{flex:1;padding:10px 0;font-weight:600;border-radius:12px}
 .gymdays button.active{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none}
 .gymdays button .dot{display:block;font-size:.65rem;line-height:1}
-.gymcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#100e0c;overflow:hidden}
+.gymcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#fdfaf3;overflow:hidden}
 .gymcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3ede2}
 .gymcard .gyminfo{padding:14px 16px}
 .gymcard .gymname{font-size:1.25rem;font-weight:700}
@@ -127,16 +128,16 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .readylabel{color:var(--accent);font-weight:bold;letter-spacing:.15em;text-transform:uppercase;margin:0}
 
 /* Food */
-.foodrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #241d17}
+.foodrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e9ddc9}
 .foodrow:last-child{border-bottom:none}
 .del{background:transparent;border:none;color:var(--red);font-size:1.2rem;padding:6px 10px;min-height:44px}
-.kcalbar{height:16px;background:#0f0d0b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
+.kcalbar{height:16px;background:#efe5d2;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
 .kcalfill{height:100%;background:linear-gradient(90deg,#7fc97f,#ffb340);transition:width .5s}
 .kcalfill.over{background:linear-gradient(90deg,#ffb340,#ff6b4a)}
 .proteinfill{height:100%;background:linear-gradient(90deg,#ff6b4a,#ffb340);transition:width .5s}
 .bossfill{height:100%;background:linear-gradient(90deg,#b06bff,#ff6b4a);transition:width .5s}
-.diffbox{border:1px solid #6b5426;background:#211809;border-radius:12px;padding:12px 14px;margin:0 0 12px}
-.portionguide{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;background:#171310}
+.diffbox{border:1px solid #dcbd85;background:#fdf3e0;border-radius:12px;padding:12px 14px;margin:0 0 12px}
+.portionguide{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:12px 0;background:#f6efe3}
 .portionguide summary{cursor:pointer;font-weight:bold;min-height:44px;display:flex;align-items:center}
 .portionguide ul{margin:6px 0 8px;padding-left:20px}
 .portionguide li{margin:6px 0}
@@ -145,12 +146,12 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(80px);
-  background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;padding:12px 22px;
+  background:#33291d;color:#fdf6e9;border:1px solid #33291d;padding:12px 22px;
   border-radius:999px;z-index:60;transition:transform .35s,opacity .35s,visibility .35s;
   font-weight:bold;max-width:92vw;text-align:center;pointer-events:none;opacity:0;visibility:hidden}
 .toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
 /* Wake-up front page */
-.wakecard{text-align:center;border-color:#6b5426;background:linear-gradient(180deg,#241a0d,var(--panel))}
+.wakecard{text-align:center;border-color:#dcbd85;background:linear-gradient(180deg,#fdeeda,var(--panel))}
 .wakecard h2{font-size:1.6rem;margin:.2em 0 .6em}
 #wakeNowBtn{width:100%;padding:20px;font-size:1.25rem;border-radius:16px}
 .wakequiet{width:100%;background:none;border:none;color:var(--muted);font-size:1rem;padding:6px;min-height:44px}
@@ -164,11 +165,11 @@ details.more>summary{cursor:pointer;color:var(--muted);min-height:44px;display:f
 .confetti{position:fixed;top:-10px;z-index:70;pointer-events:none;font-size:1.4rem;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 .levelup{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;
-  background:rgba(5,4,3,.9);text-align:center;padding:24px}
+  background:rgba(250,246,239,.94);text-align:center;padding:24px}
 .levelup.open{display:flex}
 .levelup .inner{animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
-.note{border-left:3px solid var(--accent);padding:8px 12px;color:var(--muted);background:#171208;border-radius:0 10px 10px 0}
+.note{border-left:3px solid var(--accent);padding:8px 12px;color:var(--muted);background:#fdf3e0;border-radius:0 10px 10px 0}
 footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
 button,input,select,textarea{font-family:inherit}
 
@@ -178,23 +179,23 @@ button,input,select,textarea{font-family:inherit}
 @keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #startGuided{padding:18px;font-size:1.1rem;border-radius:16px}
 #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;
-  background:rgba(18,15,12,.96);backdrop-filter:blur(8px);
+  background:rgba(255,253,248,.96);backdrop-filter:blur(8px);
   border-top:1px solid var(--line);
   padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 #bottomNav button{flex:1;background:none;border:none;border-radius:14px;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:56px;
   font-size:1.45rem;line-height:1.15}
 #bottomNav button small{font-size:.68rem;letter-spacing:.02em}
-#bottomNav button.active{color:var(--accent);background:#241a0d}
+#bottomNav button.active{color:var(--accent);background:#fdeeda}
 #missionsBtn{position:fixed;top:calc(14px + env(safe-area-inset-top));right:14px;z-index:41;
   width:58px;height:58px;min-height:58px;border-radius:50%;font-size:1.5rem;padding:0;
   background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none;
-  box-shadow:0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center}
+  box-shadow:0 8px 22px rgba(120,85,40,.35);display:flex;align-items:center;justify-content:center}
 #missionsBadge{position:absolute;top:-4px;right:-4px;background:var(--accent2);color:#fff;
   font-size:.75rem;font-weight:bold;min-width:22px;height:22px;border-radius:999px;
   display:flex;align-items:center;justify-content:center;padding:0 5px;border:2px solid var(--bg)}
 #missionsBadge[hidden]{display:none}
-#missionsOverlay{position:fixed;inset:0;z-index:45;background:rgba(5,4,3,.72);
+#missionsOverlay{position:fixed;inset:0;z-index:45;background:rgba(84,64,40,.45);
   display:flex;align-items:flex-end;justify-content:center}
 #missionsOverlay[hidden]{display:none}
 .missions-sheet{position:relative;width:100%;max-width:640px;max-height:86vh;overflow-y:auto;
@@ -212,22 +213,22 @@ button,input,select,textarea{font-family:inherit}
 .bottlewrap{display:flex;gap:18px;align-items:flex-start;margin:14px 0}
 .bottlecol{flex:none;text-align:center}
 .bottlecap{width:38px;height:16px;margin:0 auto;background:var(--accent);border-radius:6px 6px 2px 2px}
-.bottleneck{width:56px;height:22px;margin:0 auto;border:3px solid #6b5426;border-bottom:none;
-  border-radius:10px 10px 0 0;background:#0f0d0b}
-.bottle{width:108px;height:320px;border:3px solid #6b5426;border-radius:16px 16px 26px 26px;
-  position:relative;overflow:hidden;background:#0f0d0b}
+.bottleneck{width:56px;height:22px;margin:0 auto;border:3px solid #c9a86a;border-bottom:none;
+  border-radius:10px 10px 0 0;background:#fdfaf3}
+.bottle{width:108px;height:320px;border:3px solid #c9a86a;border-radius:16px 16px 26px 26px;
+  position:relative;overflow:hidden;background:#fdfaf3}
 .bottlefill{position:absolute;left:0;right:0;bottom:0;height:0;
   background:linear-gradient(180deg,#7fd4ff,#1e7fc4);opacity:.85;transition:height .7s ease}
 .bseg{position:absolute;left:0;right:0;height:12.5%;background:transparent;border:none;
-  border-top:1px dashed rgba(242,233,220,.35);border-radius:0;min-height:0;padding:0;
+  border-top:1px dashed rgba(51,41,29,.18);border-radius:0;min-height:0;padding:0;
   color:var(--muted);font-size:.72rem;display:flex;align-items:center;justify-content:center;z-index:2}
 .bseg.done{color:#06283d;font-weight:bold}
 .bseg.next{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent);font-weight:bold}
 .drinkrow{display:flex;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line);
-  border-radius:10px;margin:0 0 7px;background:#100e0c;font-size:.92rem}
+  border-radius:10px;margin:0 0 7px;background:#fdfaf3;font-size:.92rem}
 .drinkrow.done{color:var(--muted)}
 .drinkrow.done .dtime{text-decoration:line-through}
-.drinkrow.next{border-color:var(--accent);background:#241a0d}
+.drinkrow.next{border-color:var(--accent);background:#fdeeda}
 .drinkrow .dtime{font-weight:bold;min-width:86px}
 .drinkrow .dmark{margin-left:auto}
 
@@ -254,7 +255,7 @@ h1{font-size:1.45rem}
 .daycard .daycell{min-height:44px;padding:5px 2px}
 .daycard input{padding:8px 10px;min-height:44px}
 .daycard button{min-height:44px}
-.sleepcard{text-align:center;border-color:#3a4a6b;background:linear-gradient(180deg,#101827,var(--panel))}
+.sleepcard{text-align:center;border-color:#b9c6de;background:linear-gradient(180deg,#e8eef8,var(--panel))}
 .sleepcard h2{font-size:1.6rem;margin:.2em 0 .6em}
 #sleepNowBtn{width:100%;padding:20px;font-size:1.25rem;border-radius:16px}
 .sleepcard.quiet{padding:8px 18px;background:var(--panel)}
@@ -270,6 +271,35 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .sidebig .big{font-size:2.6rem}
 .sideh{font-size:1.15rem;font-weight:600;margin:26px 0 4px}
 .sideh:first-of-type{margin-top:6px}
+
+/* Stats buttons + sheet */
+.statsrow{display:flex;gap:8px;align-items:center;margin:0 2px 22px}
+.statsrow .statslabel{font-size:1.1rem}
+.statsrow button{flex:1;padding:9px 2px;min-height:44px;border-radius:999px;
+  font-size:.88rem;font-weight:600;background:var(--panel)}
+.statsrow button:active{background:#fdeeda}
+#statsOverlay{position:fixed;inset:0;z-index:46;background:rgba(84,64,40,.45);
+  display:flex;align-items:flex-end;justify-content:center}
+#statsOverlay[hidden]{display:none}
+.stats-sheet{position:relative;width:100%;max-width:640px;max-height:88vh;overflow-y:auto;
+  background:var(--bg);border:1px solid var(--line);border-bottom:none;
+  border-radius:24px 24px 0 0;padding:24px 20px calc(22px + env(safe-area-inset-bottom));
+  animation:sheetup .3s ease}
+@media(min-width:700px){.stats-sheet{border-radius:24px;margin-bottom:96px;border-bottom:1px solid var(--line)}}
+#statsClose{position:absolute;top:14px;right:14px;width:44px;height:44px;min-height:44px;
+  border-radius:50%;padding:0;font-size:1rem}
+#statsTitle{font-size:1.5rem;margin:0 48px 4px 0}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.statbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:16px 14px;text-align:center;box-shadow:0 4px 14px rgba(120,85,40,.10)}
+.statbox .snum{font-size:1.9rem;font-weight:700;line-height:1.15;display:block}
+.statbox .slab{color:var(--muted);font-size:.82rem;display:block;margin-top:2px}
+.weekbars{display:flex;align-items:flex-end;gap:4px;height:84px;margin-top:18px;
+  padding:12px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.weekbars .wbar{flex:1;background:linear-gradient(180deg,#ffc25e,#f59b23);
+  border-radius:5px 5px 0 0;min-height:4px}
+.weekbarslab{color:var(--muted);font-size:.8rem;text-align:center;margin:8px 0 0}
+#resetBtn{width:100%;color:var(--red);border-color:#eec9c2;background:var(--panel)}
 </style>
 </head>
 <body>
@@ -371,6 +401,16 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     </div>
     <div class="week" id="weekView" aria-label="This week"></div>
   </section>
+
+  <!-- Stats: week / month / 3M / 6M / year -->
+  <div class="statsrow" role="group" aria-label="Your stats">
+    <span class="statslabel" aria-hidden="true">📊</span>
+    <button data-stats="7">Week</button>
+    <button data-stats="30">Month</button>
+    <button data-stats="91">3M</button>
+    <button data-stats="182">6M</button>
+    <button data-stats="365">Year</button>
+  </div>
 
 </div>
 
@@ -577,6 +617,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <input type="file" id="importFile" accept="application/json" hidden aria-label="Choose backup file">
     </div>
     <p class="small muted" id="backupMsg" role="status"></p>
+    <p style="margin:18px 0 0"><button id="resetBtn">🔄 Start fresh (reset everything)</button></p>
   </section>
 </div>
 
@@ -595,6 +636,16 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <h2>⚔️ Today's missions (main quest: show up)</h2>
     <div id="questList"></div>
   </section>
+  </div>
+</div>
+
+<!-- Stats sheet -->
+<div id="statsOverlay" role="dialog" aria-modal="true" aria-label="Your stats" hidden>
+  <div class="stats-sheet">
+    <button id="statsClose" aria-label="Close stats">✕</button>
+    <h2 id="statsTitle">📊 Week</h2>
+    <p class="small muted" id="statsRange" style="margin:0"></p>
+    <div id="statsBody"></div>
   </div>
 </div>
 
@@ -1874,7 +1925,116 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape' && !$('missionsOverlay').hidden) closeMissions();
 });
 
+/* ================= Stats sheet ================= */
+var STAT_PERIODS = {7:'📊 This week', 30:'📊 This month', 91:'📊 Last 3 months',
+                    182:'📊 Last 6 months', 365:'📊 Last year'};
+function xpInPeriod(start, end){
+  var questXpMap = {walk30:10, water:10, sleep:10, gym:50};
+  QUESTS.forEach(function(q){ questXpMap[q.id]=q.xp; });
+  var total=0;
+  Object.keys(state.questXp).forEach(function(k){
+    var i=k.indexOf(':'); if(i!==10) return; /* skip boss:YYYY-Www (no exact date) */
+    var date=k.slice(0,10), id=k.slice(11);
+    if(date>=start && date<=end && questXpMap[id]) total+=questXpMap[id];
+  });
+  Object.keys(state.exXp).forEach(function(k){
+    var date=k.slice(0,10);
+    if(date>=start && date<=end) total+=5;
+  });
+  Object.keys(state.foodXp).forEach(function(date){
+    if(date>=start && date<=end) total+=5;
+  });
+  return total;
+}
+function openStats(days){
+  var end=todayStr(), start=addDays(end,-(days-1));
+  var routine=0, walk=0, sleepSum=0, sleepN=0, sleepGood=0, bottle=0;
+  var kcalSum=0, protSum=0, foodDays=0, weights=[];
+  var gymDates={};
+  (state.gymSessions||[]).forEach(function(x){
+    if(x.date>=start && x.date<=end) gymDates[x.date]=true;
+  });
+  var buckets=[]; /* routine days per 7-day chunk, for the mini bars */
+  for(var i=0;i<days;i++){
+    var date=addDays(start,i), d=peekDay(date);
+    var done=isDone(d);
+    if(done) routine++;
+    if(d.gymDone) gymDates[date]=true;
+    walk += (d.walk||0);
+    if(d.sleep!==null && d.sleep!==undefined){
+      sleepSum+=d.sleep; sleepN++; if(d.sleep>=7) sleepGood++;
+    }
+    if((d.water||0)>=8) bottle++;
+    if(d.foods && d.foods.length){ foodDays++; kcalSum+=dayKcal(d); protSum+=dayProtein(d); }
+    if(d.weight) weights.push({date:date, w:d.weight});
+    var b=Math.floor(i/7);
+    if(!buckets[b]) buckets[b]=0;
+    if(done) buckets[b]++;
+  }
+  var gym=Object.keys(gymDates).length;
+  var avgSleep = sleepN ? (Math.round(sleepSum/sleepN*10)/10) : null;
+  var avgKcal = foodDays ? Math.round(kcalSum/foodDays) : null;
+  var avgProt = foodDays ? Math.round(protSum/foodDays) : null;
+  var weightTxt='—';
+  if(weights.length>=2){
+    var diff=Math.round((weights[weights.length-1].w-weights[0].w)*10)/10;
+    weightTxt=weights[0].w+' → '+weights[weights.length-1].w+' kg'
+      +' ('+(diff>0?'+':'')+diff+')';
+  } else if(weights.length===1){ weightTxt=weights[0].w+' kg'; }
+
+  function box(num, lab){
+    return '<div class="statbox"><span class="snum">'+num+'</span>'
+      +'<span class="slab">'+lab+'</span></div>';
+  }
+  var html='<div class="statgrid">'
+    + box('🏋️ '+routine+'<span class="muted" style="font-size:1.1rem">/'+days+'</span>', 'routine days done')
+    + box('🏟️ '+gym, 'gym workouts')
+    + box('🚶 '+walk+'<span class="muted" style="font-size:1.1rem"> min</span>', 'walking total')
+    + box('😴 '+(avgSleep===null?'—':avgSleep+'h'), sleepN?('avg sleep · '+sleepGood+'/'+sleepN+' nights ≥7h'):'avg sleep')
+    + box('💧 '+bottle, 'full 2L bottle days')
+    + box('🔥 '+stats().streak, 'day streak now')
+    + box('🍛 '+(avgKcal===null?'—':avgKcal), foodDays?('avg kcal · '+foodDays+' days logged'):'avg kcal')
+    + box('🥚 '+(avgProt===null?'—':avgProt+'g'), 'avg protein / day')
+    + box('⚖️ <span style="font-size:1.25rem">'+weightTxt+'</span>', 'weight')
+    + box('⭐ '+xpInPeriod(start,end), 'XP earned (≈, excl. boss)')
+    + '</div>';
+  if(days>=30){
+    html+='<div class="weekbars" aria-hidden="true">'
+      + buckets.map(function(n){
+          return '<div class="wbar" style="height:'+Math.max(5,Math.round(n/7*100))+'%"></div>';
+        }).join('')
+      + '</div><p class="weekbarslab">🏋️ routine days per week</p>';
+  }
+  $('statsTitle').textContent=STAT_PERIODS[days]||'📊 Stats';
+  $('statsRange').textContent=start+' → '+end;
+  $('statsBody').innerHTML=html;
+  $('statsOverlay').hidden=false;
+  $('statsClose').focus();
+}
+function closeStats(){ $('statsOverlay').hidden=true; }
+Array.prototype.forEach.call(document.querySelectorAll('[data-stats]'),function(btn){
+  btn.addEventListener('click',function(){ openStats(parseInt(btn.getAttribute('data-stats'),10)); });
+});
+$('statsClose').addEventListener('click',closeStats);
+$('statsOverlay').addEventListener('click',function(e){ if(e.target===this) closeStats(); });
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape' && !$('statsOverlay').hidden) closeStats();
+});
+
+/* ================= Start fresh ================= */
+function confirmReset(){
+  if(!confirm('🔄 Start fresh?\n\nThis deletes EVERYTHING — XP, streaks, food, weight, trophies, gym progress. Like a brand-new hero.')) return;
+  if(!confirm('Really sure? There is no undo.\n\n(Tip: download a save file first if you might want this data back.)')) return;
+  try{
+    localStorage.removeItem(STORE_KEY);
+    localStorage.removeItem(STORE_KEY+'-drink-notified');
+  }catch(e){}
+  location.href=location.pathname;
+}
+$('resetBtn').addEventListener('click',confirmReset);
+
 render();
+if(/[?&]reset=1(&|$)/.test(location.search)) setTimeout(confirmReset,350);
 </script>
 </body>
 </html>
