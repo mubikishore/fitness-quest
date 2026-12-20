@@ -2159,11 +2159,19 @@ function confirmReset(){
   if(!confirm('🔄 Start fresh?\n\nThis deletes EVERYTHING — XP, streaks, food, weight, trophies, everything. Like a brand-new hero.')) return;
   if(!confirm('Really sure? There is no undo.\n\n(Tip: download a save file first if you might want this data back.)')) return;
   try{
-    localStorage.removeItem(STORE_KEY);
     localStorage.removeItem(STORE_KEY+'-drink-notified');
-    localStorage.removeItem(SYNC_TOKEN_KEY);
   }catch(e){}
-  location.href=location.pathname;
+  /* Keep the sync token, and stamp the fresh state as newest so sync
+     clears the cloud copy too instead of restoring the old data. */
+  state=defaultState();
+  state.updatedAt=Date.now();
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+  var done=false;
+  function go(){ if(!done){ done=true; location.href=location.pathname; } }
+  if(syncToken()){
+    setTimeout(go,4000);
+    pushSync(true).then(go,go);
+  } else go();
 }
 $('resetBtn').addEventListener('click',confirmReset);
 
