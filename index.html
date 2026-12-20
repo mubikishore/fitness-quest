@@ -134,6 +134,15 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .gymgrid .gymcard img{aspect-ratio:1}
 .gymgrid .gyminfo{padding:10px 12px}
 .gymgrid .gymname{font-size:1rem}
+.warmcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#f7efdd;padding:14px 16px}
+.warmcard .gymname{font-size:1.1rem;font-weight:700}
+.warmcard ul{margin:8px 0 0;padding-left:20px;line-height:1.7}
+.gymeffort{font-weight:600;margin-top:6px}
+.ramp{background:#fdeeda;border:1px solid #dcbd85;border-radius:12px;padding:10px 12px;margin-top:10px;font-weight:600}
+#gymFeedback{margin:14px 0 0;text-align:center}
+#gymFeedback .fbrow{display:flex;gap:8px;margin-top:10px}
+#gymFeedback .fbrow button{flex:1;padding:14px 4px;font-weight:600;border-radius:14px}
+#gymFeedback .fbskip{margin-top:8px}
 .restrow{display:flex;gap:10px;align-items:center;margin:16px 0}
 .restrow button{flex:1}
 #restTimer{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:76px;text-align:center;color:var(--accent)}
@@ -617,10 +626,24 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <button data-rest="60">60s</button>
       <button data-rest="90">90s</button>
       <button data-rest="120">120s</button>
+      <button data-rest="180">3m</button>
     </div>
     <div id="gymList"></div>
     <button class="primary" id="gymFinish" style="width:100%;padding:18px;font-size:1.1rem;border-radius:16px">✅ I did this workout</button>
+    <div id="gymFeedback" hidden>
+      <p style="margin:0;font-weight:700">How did it feel?</p>
+      <div class="fbrow">
+        <button data-fb="easy">😌 Easy</button>
+        <button data-fb="right">🙂 Just right</button>
+        <button data-fb="hard">😤 Too hard</button>
+      </div>
+      <button class="ghost fbskip" data-fb="skip">Skip</button>
+    </div>
     <p class="small muted" id="gymNote" style="margin:14px 0 0"></p>
+    <details style="margin-top:12px">
+      <summary>📈 How progression works</summary>
+      <p class="small muted">Hit the top reps on all sets → weight goes up next time. Your Easy / Just right / Too hard tap tunes it: Easy +5%, Just right +2.5%, Too hard −5% for that day type. Stop every set 2 reps before failure — hard, but form stays clean.</p>
+    </details>
   </section>
 </div>
 
@@ -934,7 +957,7 @@ var GYM_EX = {
   latpulldown:  {name:'Lat pulldown',           sets:3, reps:'8–12',  base:25,   step:2.5, unit:'kg',      cue:'Pull bar to upper chest, elbows down, no swinging.'},
   cablerow:     {name:'Seated cable row',       sets:3, reps:'10–12', base:20,   step:2.5, unit:'kg',      cue:'Chest tall, pull to belly, squeeze shoulder blades.'},
   onearmrow:    {name:'One-arm dumbbell row',   sets:3, reps:'10–12', base:8,    step:1,   unit:'kg',      cue:'Pull elbow to hip, pause, lower slow. Each side.'},
-  facepull:     {name:'Face pull',              sets:2, reps:'12–15', base:10,   step:1,   unit:'kg',      cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
+  facepull:     {name:'Face pull',              sets:3, reps:'12–15', base:10,   step:1,   unit:'kg',      cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
   bicepcurl:    {name:'Dumbbell biceps curl',   sets:3, reps:'10–15', base:5,    step:1,   unit:'kg/hand', cue:'Elbows still, curl up, lower slow. No swinging.'},
   hammercurl:   {name:'Hammer curl',            sets:3, reps:'10–15', base:5,    step:1,   unit:'kg/hand', cue:'Palms facing each other, curl, lower slow.'},
   legpress:     {name:'Leg press',              sets:3, reps:'10–12', base:40,   step:5,   unit:'kg',      cue:'Feet shoulder-width, knees track over toes, no lockout slam.'},
@@ -943,7 +966,7 @@ var GYM_EX = {
   legcurl:      {name:'Leg curl',               sets:3, reps:'10–15', base:20,   step:2.5, unit:'kg',      cue:'Curl heels to glutes, pause, lower slow.'},
   hipthrust:    {name:'Hip thrust / glute bridge',sets:3,reps:'10–15',base:20,   step:2.5, unit:'kg',      cue:'Chin tucked, squeeze glutes hard at the top for 1s.'},
   calfraise:    {name:'Calf raise',             sets:3, reps:'12–15', base:0,    step:2.5, unit:'kg',      cue:'Full stretch at bottom, pause at top. No bouncing.'},
-  plank:        {name:'Plank',                  sets:2, reps:'30–45s',base:0,    step:0,   unit:'',        cue:'Straight line head to heels, squeeze glutes, breathe.'}
+  plank:        {name:'Plank',                  sets:3, reps:'30–45s',base:0,    step:0,   unit:'',        cue:'Straight line head to heels, squeeze glutes, breathe.'}
 };
 /* 6-day split: same muscles rest 2 days between sessions */
 var GYM_WEEK = [
@@ -959,7 +982,7 @@ var GYM_WEEK = [
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false,
-  gymWeights:{}, gymLast:null, gymSessions:[]}; }
+  gymWeights:{}, gymLast:null, gymSessions:[], gymAdjust:{}}; }
 var state = load();
 function load(){
   try{
@@ -1820,15 +1843,35 @@ function gymLevel(){
   return {level:lvl, note:note, count:n};
 }
 function fmtKg(w){ return (Math.round(w*10)/10).toString().replace(/\.0$/,''); }
-function gymWeightText(id, ex, lvl){
+function gymFamily(title){ return title.indexOf('Push')===0?'Push':title.indexOf('Pull')===0?'Pull':'Legs'; }
+function gymAdjustFor(title){
+  if(!state.gymAdjust || typeof state.gymAdjust!=='object') state.gymAdjust={};
+  var v=state.gymAdjust[gymFamily(title)];
+  return (typeof v==='number' && v>0) ? v : 1;
+}
+function gymRound(w){ return w>=20 ? Math.round(w) : Math.round(w*2)/2; }
+function gymWeight(id, ex, lvl, title){
+  /* base grown by level, tuned by your Easy/Just right/Too hard feedback */
+  return gymRound((ex.base+(lvl-1)*ex.step) * gymAdjustFor(title));
+}
+function gymWeightText(id, ex, lvl, title){
   if(id==='plank') return 'Bodyweight';
   if(id==='calfraise'){
     if(lvl<=1) return 'Bodyweight';
-    return '≈ +'+fmtKg(5+(lvl-2)*2.5)+' kg dumbbell';
+    return '≈ +'+fmtKg(gymRound((5+(lvl-2)*2.5)*gymAdjustFor(title)))+' kg dumbbell';
   }
-  var w=ex.base+(lvl-1)*ex.step;
-  return '≈ '+fmtKg(w)+'–'+fmtKg(w+ex.step)+' '+ex.unit;
+  return '≈ '+fmtKg(gymWeight(id,ex,lvl,title))+' '+ex.unit;
 }
+var GYM_REST={benchpress:'2–3 min',inclinepress:'2–3 min',shoulderpress:'2–3 min',
+  latpulldown:'2–3 min',cablerow:'2–3 min',onearmrow:'2–3 min',goblet:'2–3 min',
+  legpress:'2–3 min',rdl:'2–3 min',hipthrust:'2–3 min',plank:'60s'};
+function gymRest(id){ return GYM_REST[id]||'60–90s'; }
+var GYM_WARMUP={
+  Push:['🚶 5 min incline walk / bike','🌀 Arm circles ×10 each way','🎗️ Band pull-aparts ×12','🧱 Wall push-ups ×10'],
+  Pull:['🚶 5 min incline walk / bike','🌀 Arm circles ×10 each way','🫡 Scap squeezes ×10','🚣 Light rows ×10 (easy weight)'],
+  Legs:['🚶 5 min incline walk / bike','🦵 Leg swings ×10 each leg','⭕ Hip circles ×10 each way','🏋️ Bodyweight squats ×10']
+};
+var gymNextMsg='';
 function renderGym(d){
   var ses=gymSessions(), info=gymLevel(), lvl=info.level;
   var todayIdx=gymTodayIdx();
@@ -1855,13 +1898,23 @@ function renderGym(d){
       +'<div class="gyminfo"><div class="gymname">😴 Rest = growth</div>'
       +'<div class="cue">Muscles rebuild today. Walk, eat protein, sleep. That\'s the workout.</div></div></div>';
   } else {
-    html='<p class="small muted" style="margin:0 0 14px">🔥 Warm-up: 5 min walk + 1 light set of the first exercise.</p>';
+    html='<div class="warmcard"><div class="gymname">🔥 Warm-up first</div><ul>'
+      + GYM_WARMUP[gymFamily(plan.title)].map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')
+      + '</ul></div>';
     html+=plan.list.map(function(id,i){
       var ex=GYM_EX[id]; if(!ex) return '';
+      var ramp='';
+      if(i===0 && ex.base>0){
+        var w=gymWeight(id,ex,lvl,plan.title);
+        ramp='<div class="ramp">🔺 Warm-up sets: '+fmtKg(gymRound(w*0.5))+' '+esc(ex.unit)+' × 8, then '
+          +fmtKg(gymRound(w*0.75))+' '+esc(ex.unit)+' × 4 → then your work sets</div>';
+      }
       return '<div class="gymcard"><img src="images/gym-'+id+'.webp" alt="'+esc(ex.name)+'" loading="lazy">'
         +'<div class="gyminfo"><div class="gymname">'+(i+1)+'. '+esc(ex.name)+'</div>'
-        +'<div class="gymmeta">'+ex.sets+' × '+esc(ex.reps)+' · '+gymWeightText(id,ex,lvl)+'</div>'
-        +'<div class="cue">'+esc(ex.cue)+'</div></div></div>';
+        +'<div class="gymmeta">'+ex.sets+' × '+esc(ex.reps)+' · '+gymWeightText(id,ex,lvl,plan.title)+'</div>'
+        +'<div class="cue">'+esc(ex.cue)+'</div>'
+        +'<div class="gymeffort">😤 Stop 2 reps before failure · ⏱️ rest '+gymRest(id)+'</div>'
+        +ramp+'</div></div>';
     }).join('');
   }
   $('gymList').innerHTML=html;
@@ -1872,9 +1925,11 @@ function renderGym(d){
   fin.textContent=todaySes ? '✅ '+todaySes.workout+' done today — nice one'
     : !isToday ? '👀 Preview — tap today to log'
     : '✅ I did this workout (+50 XP)';
-  $('gymNote').innerHTML=(info.note?esc(info.note)+'<br>':'')
+  $('gymFeedback').hidden=!(isToday && todaySes && !todaySes.feedback);
+  $('gymNote').innerHTML=(gymNextMsg?esc(gymNextMsg)+'<br>':'')
+    + (info.note?esc(info.note)+'<br>':'')
     + 'Same muscles rest 2 days — that\'s how daily gym works.<br>'
-    + (isRest ? '' : 'Weights are a suggestion: last 2 reps easy → go heavier. Form breaking → go lighter.<br>Sharp pain = stop. 🛑');
+    + (isRest ? '' : 'Hit top reps on all sets → weight goes up next time. Sharp pain = stop. 🛑');
 }
 $('gymFinish').addEventListener('click',function(){
   var ses=gymSessions();
@@ -1891,6 +1946,25 @@ $('gymFinish').addEventListener('click',function(){
   confetti();
   toast('🏋️ '+plan.title+' done! See you tomorrow.');
   afterChange(selected);
+});
+Array.prototype.forEach.call(document.querySelectorAll('#gymFeedback [data-fb]'),function(btn){
+  btn.addEventListener('click',function(){
+    var ses=gymSessions(), todaySes=null;
+    ses.forEach(function(x){ if(x.date===todayStr()) todaySes=x; });
+    if(!todaySes || todaySes.feedback) return;
+    var fb=btn.getAttribute('data-fb');
+    todaySes.feedback=fb;
+    if(fb!=='skip'){
+      var fam=gymFamily(todaySes.workout);
+      var delta=fb==='easy'?1.05:fb==='right'?1.025:0.95;
+      if(!state.gymAdjust || typeof state.gymAdjust!=='object') state.gymAdjust={};
+      state.gymAdjust[fam]=Math.min(2,Math.max(0.4,gymAdjustFor(todaySes.workout)*delta));
+      gymNextMsg='📈 Next '+fam+' day: '+(fb==='easy'?'+5%':fb==='right'?'+2.5%':'−5%')+' weight. '
+        +(fb==='hard'?'Lighter, cleaner reps.':'You earned it.');
+      toast(gymNextMsg);
+    }
+    save(); renderGym(day(selected));
+  });
 });
 /* Rest timer (timestamp-based) */
 var restEndAt=0, restInt=null;
