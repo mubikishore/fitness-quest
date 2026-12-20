@@ -1464,9 +1464,11 @@ function renderWakeHome(d){
     $('wakeQuiet').textContent='☀️ Woke '+fmtHM(parseHM(d.wake))+' · '+next+'  ›';
   }
 }
+$('wakeInput').addEventListener('input',function(){ if(this.value){ day(selected).wake=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); } });
 $('wakeInput').addEventListener('change',function(){
   day(selected).wake=this.value||null; save(); render();
 });
+$('sleepTargetInput').addEventListener('input',function(){ if(this.value){ day(selected).sleepTarget=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); } });
 $('sleepTargetInput').addEventListener('change',function(){
   day(selected).sleepTarget=this.value||'23:00'; save(); render();
 });
