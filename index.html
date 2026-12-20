@@ -240,6 +240,15 @@ h1{font-size:1.45rem}
 .routinecard h2{font-size:1.1rem;margin-bottom:.5em}
 details.safety{margin:0 0 12px;color:var(--muted);font-size:.82rem}
 details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+#routineToggle{width:100%;background:none;border:none;padding:6px 0;min-height:52px;
+  display:flex;align-items:center;gap:10px;text-align:left;font-size:1.15rem;font-weight:600}
+#routineToggle .rprog{color:var(--muted);font-size:.95rem;font-weight:400}
+#routineToggle .rarrow{margin-left:auto;color:var(--accent);font-size:1.2rem}
+#burnLine{margin:14px 2px 0}
+.sidebig{display:flex;align-items:baseline;gap:10px;margin:6px 0 12px}
+.sidebig .big{font-size:2.6rem}
+.sideh{font-size:1.15rem;font-weight:600;margin:26px 0 4px}
+.sideh:first-of-type{margin-top:6px}
 </style>
 </head>
 <body>
@@ -307,6 +316,28 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </div>
   <div id="difficultyBox"></div>
 
+  <!-- Routine (collapsible) -->
+  <section class="card routinecard" aria-label="Daily routine">
+    <button id="routineToggle" aria-expanded="false" aria-controls="routineBody">
+      <span>🏋️ 15 min</span>
+      <span class="rprog" id="routineProgress">0/16 done</span>
+      <span class="rarrow" id="routineArrow" aria-hidden="true">▾</span>
+    </button>
+    <div id="routineBody" hidden>
+      <details class="safety">
+        <summary>⚠️ Stop if sharp pain</summary>
+        <p>General wellness, not medical advice. Mild stretch and effort are fine —
+        stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
+      </details>
+      <div id="routineList"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="primary grow" id="markDone">✓ Wrap the whole day</button>
+        <button class="ghost" id="clearDay">Untick all (oops button)</button>
+      </div>
+      <p class="small muted" id="dayStatus"></p>
+    </div>
+  </section>
+
   <!-- Date -->
   <section class="card daycard" aria-label="Choose a day">
     <div class="datenav">
@@ -320,21 +351,6 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <div class="week" id="weekView" aria-label="This week"></div>
   </section>
 
-  <!-- Routine -->
-  <section class="card routinecard" aria-label="Daily routine">
-    <h2>🏋️ 15 min</h2>
-    <details class="safety">
-      <summary>⚠️ Stop if sharp pain</summary>
-      <p>General wellness, not medical advice. Mild stretch and effort are fine —
-      stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
-    </details>
-    <div id="routineList"></div>
-    <div class="row" style="margin-top:14px">
-      <button class="primary grow" id="markDone">✓ Wrap the whole day</button>
-      <button class="ghost" id="clearDay">Untick all (oops button)</button>
-    </div>
-    <p class="small muted" id="dayStatus"></p>
-  </section>
 </div>
 
 <div class="page" id="page-food">
@@ -358,6 +374,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <span class="muted" id="proteinLeft"></span></span>
     </div>
     <div class="kcalbar"><div class="proteinfill" id="proteinFill"></div></div>
+    <p class="small muted" id="burnLine"></p>
 
     <div id="foodList"></div>
 
@@ -387,6 +404,8 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       </div>
 
       <h3>🎯 Targets</h3>
+      <p class="small muted">Your deficit is already built into the 1,850 goal — don't eat back exercise calories.<br>
+      Losing faster than 0.5 kg/week for 2 weeks? Raise the goal a little.</p>
       <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan · 1,850 kcal · 120g protein</button></p>
       <div class="row">
         <div class="grow"><label for="goalInput">kcal goal</label>
@@ -415,67 +434,75 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 </div>
 
 <div class="page" id="page-side">
-  <!-- Walking, water, sleep -->
+  <!-- Walking, water, sleep — minimal -->
   <section class="card" aria-label="Walking, water and sleep">
-    <h2>🚶 Side quests (easy XP, zero drama)</h2>
-    <h3>Walking — location scouting 🚶</h3>
-    <p><span class="big" id="walkTotal">0</span> <span class="muted">min scouted</span>
-       <span class="muted" id="walkWeek"></span></p>
+    <h2>🚶 Side quests</h2>
+
+    <div class="sidebig"><span aria-hidden="true">🚶</span>
+      <span class="big" id="walkTotal">0</span><span class="muted">min</span>
+      <span class="muted small" id="walkWeek"></span></div>
     <div class="row">
-      <button data-walk="10">+10 min</button>
-      <button data-walk="20">+20 min</button>
-      <button data-walk="30">+30 min</button>
-      <button class="ghost" id="walkUndo">↩ Undo</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <div class="grow"><label for="walkCustom">Custom minutes (heroic detours count)</label>
-        <input type="number" id="walkCustom" min="1" max="600" inputmode="numeric" placeholder="e.g. 45"></div>
-      <button id="walkAddCustom" style="align-self:end">+ Log the scout</button>
-    </div>
-    <p class="small muted">20 min clears the quest · 30 min = bonus loot. Your legs are the location van now. 🚶</p>
-    <h3>☀️ Wake up — call time</h3>
-    <div class="row">
-      <button class="primary grow" id="wakeBtn">☀️ I woke up</button>
-    </div>
-    <p class="small muted" id="wakeText">Tap when you wake up — your bottle schedule starts from there. 🎬</p>
-    <div class="grid2">
-      <div><label for="wakeInput">Woke up at</label>
-        <input type="time" id="wakeInput"></div>
-      <div><label for="sleepTargetInput">Sleep target 🌙</label>
-        <input type="time" id="sleepTargetInput" value="23:00"></div>
+      <button data-walk="10" class="grow">+10</button>
+      <button data-walk="20" class="grow">+20</button>
+      <button data-walk="30" class="grow">+30</button>
+      <button class="ghost" id="walkUndo" aria-label="Undo last walk">↩</button>
     </div>
 
-    <h3>💧 The 2L bottle — hero hydration</h3>
-    <p><span class="big" id="waterTotal">0</span> <span class="muted">/ 8 segments · 2L bottle · each segment 250ml</span>
-       <span class="muted" id="waterMl"></span></p>
+    <p class="sideh">💧 2L bottle</p>
+    <div class="sidebig">
+      <span class="big" id="waterTotal">0</span><span class="muted">/ 8</span>
+      <span class="muted small" id="waterMl"></span></div>
     <p class="small" id="nextDrink"></p>
     <div class="bottlewrap">
       <div class="bottlecol" aria-label="2 litre bottle, tap a segment">
         <div class="bottlecap"></div><div class="bottleneck"></div>
         <div class="bottle" id="bottle"></div>
-        <p class="small muted">tap a segment ✓<br>tap again = undo</p>
       </div>
       <div class="grow">
         <div id="drinkSchedule"></div>
         <p><button id="remindBtn" style="width:100%">🔔 Remind me</button></p>
-        <p class="small muted" id="remindNote">Reminders ping while this site is open.
-          On iPhone: Share → Add to Home Screen first, then turn reminders on. 📱</p>
       </div>
     </div>
     <div class="row">
-      <button id="waterMinus" aria-label="Undo one segment">− segment</button>
+      <button id="waterMinus" aria-label="Undo one segment">−</button>
       <button class="primary grow" id="waterPlus">+ Segment done 🥤</button>
     </div>
 
-    <h3>😴 Sleep — offline rendering</h3>
-    <p class="small muted" id="sleepText">Not logged yet. Even heroes render overnight.</p>
-    <p><button class="primary" id="sleepBtn" style="width:100%">🌙 Going to sleep</button></p>
-    <p class="small muted">Tap at bedtime, then ☀️ I woke up in the morning — sleep hours log themselves.</p>
+    <p class="sideh">☀️🌙 Wake · Sleep</p>
     <div class="row">
-      <div class="grow"><label for="sleepInput">Hours slept (manual, if you forgot)</label>
-        <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
-      <button id="saveSleep" style="align-self:end">Save</button>
+      <button class="primary grow" id="wakeBtn">☀️ I woke up</button>
+      <button class="grow" id="sleepBtn">🌙 Going to sleep</button>
     </div>
+    <p class="small muted" id="wakeText"></p>
+    <p class="small muted" id="sleepText"></p>
+
+    <details class="more">
+      <summary>⚙️ More</summary>
+
+      <h3>🚶 Custom walk</h3>
+      <div class="row">
+        <div class="grow"><label for="walkCustom">Minutes</label>
+          <input type="number" id="walkCustom" min="1" max="600" inputmode="numeric" placeholder="e.g. 45"></div>
+        <button id="walkAddCustom" style="align-self:end">+ Add</button>
+      </div>
+
+      <h3>☀️🌙 Times</h3>
+      <div class="grid2">
+        <div><label for="wakeInput">Woke up at</label>
+          <input type="time" id="wakeInput"></div>
+        <div><label for="sleepTargetInput">Sleep target 🌙</label>
+          <input type="time" id="sleepTargetInput" value="23:00"></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label for="sleepInput">Hours slept (manual)</label>
+          <input type="number" id="sleepInput" min="0" max="24" step="0.5" inputmode="decimal" placeholder="e.g. 7.5"></div>
+        <button id="saveSleep" style="align-self:end">Save</button>
+      </div>
+
+      <h3>🔔 Reminders</h3>
+      <p class="small muted" id="remindNote">Reminders ping while this site is open.
+        On iPhone: Share → Add to Home Screen first, then turn reminders on. 📱</p>
+    </details>
   </section>
 </div>
 
@@ -483,6 +510,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Weekly boss -->
   <section class="card" aria-label="Weekly boss challenge">
     <h2>🐉 Weekly boss fight (he pays 100 XP)</h2>
+    <p class="small muted">Counts automatically from your daily routine — just show up. No extra logging.</p>
     <div id="bossBox"></div>
   </section>
 
@@ -984,15 +1012,14 @@ function renderSide(d){
   $('walkTotal').textContent=d.walk||0;
   var monday=weekMonday(selected), weekTotal=0;
   for(var i=0;i<7;i++) weekTotal+=(peekDay(addDays(monday,i)).walk||0);
-  $('walkWeek').textContent='· '+weekTotal+' min scouted this week';
+  $('walkWeek').textContent='· '+weekTotal+' this week';
   $('walkUndo').disabled=!(d.walkLog&&d.walkLog.length);
   renderBottle(d);
   if(document.activeElement!==$('sleepInput'))
     $('sleepInput').value=(d.sleep===null||d.sleep===undefined)?'':d.sleep;
   $('sleepText').textContent=(d.sleep===null||d.sleep===undefined)
-    ? (d.sleepStart ? '🌙 Sleep timer running since '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.'
-                    : 'Not logged yet. 7+ hrs of offline rendering earns XP. 😴')
-    : 'Rendered: '+d.sleep+' hrs'+(d.sleep>=7?' · fully charged ✓':' · director says early night, hero');
+    ? (d.sleepStart ? '🌙 Sleeping since '+fmtHM(parseHM(d.sleepStart)) : '')
+    : '😴 '+d.sleep+' hrs'+(d.sleep>=7?' ✓':'');
 }
 
 /* ================= Bottle / wake / sleep ================= */
@@ -1030,7 +1057,7 @@ function drinkSchedule(d){
 function renderBottle(d){
   var done=Math.max(0,Math.min(8,d.water||0));
   $('waterTotal').textContent=done;
-  $('waterMl').textContent='· '+(done*250)+'ml down'+(done>=8?' · bottle empty, hero! 🏆':'');
+  $('waterMl').textContent='· '+(done*250)+'ml'+(done>=8?' 🏆':'');
   /* bottle segments: 8 at top .. 1 at bottom */
   var html='<div class="bottlefill" style="height:'+(done/8*100)+'%"></div>';
   for(var seg=8;seg>=1;seg--){
@@ -1051,26 +1078,26 @@ function renderBottle(d){
   if(document.activeElement!==$('wakeInput')) $('wakeInput').value=d.wake||'';
   if(document.activeElement!==$('sleepTargetInput')) $('sleepTargetInput').value=d.sleepTarget||'23:00';
   $('wakeText').textContent=d.wake
-    ? '☀️ Up at '+fmtHM(parseHM(d.wake))+' · sleep target '+fmtHM(parseHM(d.sleepTarget))+'. Bottle schedule is rolling. 💧'
-    : 'Tap ☀️ I woke up and your bottle schedule starts from there. (Showing default 7 AM–9 PM for now.)';
+    ? '☀️ '+fmtHM(parseHM(d.wake))+' → 🌙 '+fmtHM(parseHM(d.sleepTarget))
+    : '';
   /* schedule list + next drink */
   var times=drinkSchedule(d), now=nowMins();
   if(now<times[0]-720) now+=1440; /* early hours: still on yesterday's clock */
   $('drinkSchedule').innerHTML=times.map(function(t,i){
     var isDone=i<done, isNext=i===done;
     return '<div class="drinkrow'+(isDone?' done':'')+(isNext?' next':'')+'">'+
-      '<span class="dtime">'+fmtHM(t)+'</span><span>Segment '+(i+1)+' · 250ml</span>'+
+      '<span class="dtime">'+fmtHM(t)+'</span><span class="muted">'+(i+1)+'/8</span>'+
       '<span class="dmark">'+(isDone?'✓':(isNext?'👈 next':''))+'</span></div>';
   }).join('');
   if(done>=8){
-    $('nextDrink').innerHTML='🏆 <b>Bottle finished!</b> Refill it tomorrow, hero.';
+    $('nextDrink').innerHTML='🏆 <b>Bottle done!</b>';
   }else if(selected!==todayStr()){
-    $('nextDrink').innerHTML='💧 Next segment: <b>'+fmtHM(times[done])+'</b>';
+    $('nextDrink').innerHTML='💧 Next: <b>'+fmtHM(times[done])+'</b>';
   }else{
     var diff=times[done]-now;
     $('nextDrink').innerHTML=diff<=0
-      ? '💧 <b>Drink now, hero</b> — segment '+(done+1)+' was due '+fmtHM(times[done])+'.'
-      : '💧 Next drink <b>'+fmtHM(times[done])+'</b> · in '+
+      ? '💧 <b>Drink now</b> · was due '+fmtHM(times[done])
+      : '💧 Next <b>'+fmtHM(times[done])+'</b> · in '+
         (diff>=60?Math.floor(diff/60)+'h ':'')+(diff%60)+'m';
   }
   /* reminder button state */
@@ -1112,6 +1139,7 @@ function checkDrinkReminder(){
     n.onclick=function(){ window.focus(); n.close(); };
   }catch(e){}
 }
+var routineOpen=false; /* in-memory only: exercise list starts collapsed */
 function renderRoutine(d){
   var html='';
   ROUTINE.forEach(function(g){
@@ -1131,6 +1159,10 @@ function renderRoutine(d){
     el.addEventListener('click',function(){ toggleExercise(el.getAttribute('data-ex')); });
   });
   var n=checkedCount(d);
+  $('routineProgress').textContent=n+'/'+ALL_EX.length+' done';
+  $('routineBody').hidden=!routineOpen;
+  $('routineToggle').setAttribute('aria-expanded',routineOpen?'true':'false');
+  $('routineArrow').textContent=routineOpen?'▴':'▾';
   $('dayStatus').textContent = isDone(d)
     ? '🎬 That\'s a wrap! Go eat protein, hero.'
     : n+' of '+ALL_EX.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
@@ -1152,6 +1184,9 @@ function renderFood(d){
   $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g to go' : '· done 💪';
   $('proteinFill').style.width=Math.min(100,protein/state.proteinGoal*100)+'%';
   $('proteinGoalInput').value=state.proteinGoal;
+  var activity=Math.round((d.walk||0)*3.5+(isDone(d)?100:checkedCount(d)*6));
+  $('burnLine').textContent='🔥 Burn today ≈ 2,090 + '+activity+' activity = '+
+    (2090+activity).toLocaleString('en-IN')+' kcal (estimate)';
   if(!d.foods.length){
     $('foodList').innerHTML='<p class="muted small">Nothing yet 🍛</p>';
     return;
@@ -1226,6 +1261,12 @@ function celebrateDay(){
   confetti();
   toast('🎬 That\'s a wrap! Hero status: confirmed.');
 }
+$('routineToggle').addEventListener('click',function(){
+  routineOpen=!routineOpen;
+  $('routineBody').hidden=!routineOpen;
+  $('routineToggle').setAttribute('aria-expanded',routineOpen?'true':'false');
+  $('routineArrow').textContent=routineOpen?'▴':'▾';
+});
 $('markDone').addEventListener('click',function(){
   var d=day(selected), wasDone=isDone(d);
   ALL_EX.forEach(function(id){
