@@ -125,8 +125,21 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 @media(max-width:420px){.grid2{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%) translateY(80px);
   background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;padding:12px 22px;
-  border-radius:999px;z-index:60;transition:transform .35s;font-weight:bold;max-width:92vw;text-align:center}
-.toast.show{transform:translateX(-50%) translateY(0)}
+  border-radius:999px;z-index:60;transition:transform .35s,opacity .35s,visibility .35s;
+  font-weight:bold;max-width:92vw;text-align:center;pointer-events:none;opacity:0;visibility:hidden}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1;visibility:visible}
+/* Wake-up front page */
+.wakecard{text-align:center;border-color:#6b5426;background:linear-gradient(180deg,#241a0d,var(--panel))}
+.wakecard h2{font-size:1.6rem;margin:.2em 0 .6em}
+#wakeNowBtn{width:100%;padding:20px;font-size:1.25rem;border-radius:16px}
+.wakequiet{width:100%;background:none;border:none;color:var(--muted);font-size:1rem;padding:6px;min-height:44px}
+.wakecard.quiet{padding:8px 18px;background:var(--panel)}
+/* Minimal food page */
+#foodSelect{font-size:1.1rem;padding:16px}
+.foodnums{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-top:18px}
+.foodnums .big{font-size:2.2rem}
+details.more{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}
+details.more>summary{cursor:pointer;color:var(--muted);min-height:44px;display:flex;align-items:center;font-weight:600}
 .confetti{position:fixed;top:-10px;z-index:70;pointer-events:none;font-size:1.4rem;animation:fall linear forwards}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
 .levelup{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;
@@ -204,6 +217,19 @@ button,input,select,textarea{font-family:inherit}
   <p class="sub">15 minutes. No crew, no gym, no excuses — your chair has had enough screen time.</p>
 
 <div class="page active" id="page-home">
+  <!-- Wake-up: first thing in the morning -->
+  <section class="card wakecard" id="wakeCard" aria-label="Wake-up time">
+    <div id="wakeAsk">
+      <h2>☀️ What time did you wake up?</h2>
+      <p><button class="primary" id="wakeNowBtn">☀️ I woke up now</button></p>
+      <div class="row">
+        <div class="grow"><input type="time" id="wakeHomeInput" aria-label="Wake-up time"></div>
+        <button id="wakeConfirmBtn">Set time</button>
+      </div>
+    </div>
+    <button class="wakequiet" id="wakeQuiet" hidden></button>
+  </section>
+
   <!-- Character / level -->
   <section class="card hero" aria-label="Your character and level">
     <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
@@ -232,7 +258,6 @@ button,input,select,textarea{font-family:inherit}
       <button id="todayBtn">Today!</button>
     </div>
     <div class="week" id="weekView" aria-label="This week"></div>
-    <p class="small muted">Forgot to log yesterday? Backfill it. The continuity department won't tell. 🤫</p>
   </section>
 
   <!-- Routine -->
@@ -263,71 +288,72 @@ button,input,select,textarea{font-family:inherit}
 <div class="page" id="page-food">
   <!-- Food -->
   <section class="card" aria-label="Food and calories">
-    <h2>🍛 Fuel log (snacks included, no judgement)</h2>
-    <p class="small muted">Calories are rough estimates, not lab results. Close enough beats perfect-but-never-logged.</p>
-    <p><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">1850</span> kcal</span>
-       <span class="muted" id="kcalLeft"></span></p>
-    <div class="kcalbar"><div class="kcalfill" id="kcalFill"></div></div>
-    <p><span class="big" id="proteinTotal">0</span> <span class="muted">/ <span id="proteinGoalText">120</span> g protein</span>
-       <span class="muted" id="proteinLeft"></span></p>
-    <div class="kcalbar"><div class="proteinfill" id="proteinFill"></div></div>
-
-    <details class="portionguide">
-      <summary>🤲 Portion guide — no weighing scale, just your hand</summary>
-      <p class="small muted">All rough estimates, hero. Close enough beats perfect-but-never-logged.</p>
-      <ul class="small">
-        <li>🍚 <b>Rice:</b> 1 cup cooked ≈ 200 kcal. A typical plate is 1.5–2 cups ≈ 300–400 kcal —
-          and that's <i>before</i> sambar, curry and oil join the scene.</li>
-        <li>✊ <b>Your fist</b> ≈ 1 cup of cooked rice. Two fists on the plate? Log quantity 2.</li>
-        <li>🖐️ <b>Your palm</b> (no fingers) ≈ one protein portion — chicken, fish, paneer, eggs.</li>
-        <li>👍 <b>Your thumb</b> ≈ 1 tbsp oil or ghee ≈ 120 kcal. Sneaky little villain, that one.</li>
-        <li>🤏 <b>A handful of snacks</b> (murukku, chivda, chips, nuts) ≈ 30 g. Going back for a
-          second handful? That's quantity 2 — no judgement, just log it. 🎬</li>
-      </ul>
-    </details>
-
-    <label for="foodSelect">Add a food (yes, the murukku too)</label>
-    <select id="foodSelect"></select>
+    <h2>🍛 What did you eat?</h2>
+    <select id="foodSelect" aria-label="Pick a food"></select>
     <div class="grid2" style="margin-top:10px">
-      <div><label for="foodQty">Quantity (servings — be honest, hero)</label>
+      <div><label for="foodQty">Qty</label>
         <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal"></div>
-      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add to the plot</button></div>
+      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add</button></div>
     </div>
 
-    <h3>Mystery food? Log it anyway 🕵️</h3>
-    <div class="grid2">
-      <div><label for="customName">Name</label><input type="text" id="customName" placeholder="e.g. Amma's pongal"></div>
-      <div><label for="customKcal">Calories (kcal)</label>
-        <input type="number" id="customKcal" min="0" inputmode="numeric" placeholder="e.g. 350"></div>
+    <div class="foodnums">
+      <span><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">1850</span> kcal</span>
+      <span class="muted" id="kcalLeft"></span></span>
     </div>
-    <div class="grid2" style="margin-top:10px">
-      <div><label for="customProtein">Protein (g, optional)</label>
-        <input type="number" id="customProtein" min="0" inputmode="decimal" placeholder="e.g. 12"></div>
-      <div style="align-self:end"><button id="addCustom" style="width:100%">+ Log the mystery</button></div>
+    <div class="kcalbar"><div class="kcalfill" id="kcalFill"></div></div>
+    <div class="foodnums" style="margin-top:6px">
+      <span><span class="big" id="proteinTotal">0</span> <span class="muted">/ <span id="proteinGoalText">120</span>g protein</span>
+      <span class="muted" id="proteinLeft"></span></span>
     </div>
+    <div class="kcalbar"><div class="proteinfill" id="proteinFill"></div></div>
 
     <div id="foodList"></div>
 
-    <h3>Daily targets 🎯</h3>
-    <p class="muted">🎯 Mubi's plan (75kg, 176cm, 23, mostly sitting): burn ≈2,090 kcal/day → eat <b>1,850 kcal</b> + <b>120g protein</b> to lose ~0.3–0.4 kg/week. Re-check after 2 weeks of weight logs.</p>
-    <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan (1,850 kcal · 120g protein) 🎬</button></p>
-    <div class="row">
-      <div class="grow"><label for="goalInput">Calorie goal (kcal)</label>
-        <input type="number" id="goalInput" min="800" step="50" inputmode="numeric"></div>
-      <button id="saveGoal" style="align-self:end">Lock it in</button>
-    </div>
-    <div class="row" style="margin-top:10px">
-      <div class="grow"><label for="proteinGoalInput">Protein goal (g)</label>
-        <input type="number" id="proteinGoalInput" min="20" max="300" step="5" inputmode="numeric"></div>
-      <button id="saveProteinGoal" style="align-self:end">Lock it in</button>
-    </div>
+    <details class="more">
+      <summary>⚙️ More</summary>
+
+      <details class="portionguide">
+        <summary>🤲 Portion guide</summary>
+        <ul class="small">
+          <li>🍚 Rice: 1 cup ≈ 200 kcal · plate ≈ 300–400</li>
+          <li>✊ Fist ≈ 1 cup rice · 🖐️ Palm ≈ protein portion</li>
+          <li>👍 Thumb ≈ 1 tbsp oil/ghee ≈ 120 kcal</li>
+          <li>🤏 Handful of snacks ≈ 30g</li>
+        </ul>
+      </details>
+
+      <h3>🕵️ Not in the list?</h3>
+      <div class="grid2">
+        <div><label for="customName">Name</label><input type="text" id="customName" placeholder="e.g. Amma's pongal"></div>
+        <div><label for="customKcal">kcal</label>
+          <input type="number" id="customKcal" min="0" inputmode="numeric" placeholder="350"></div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label for="customProtein">Protein g (optional)</label>
+          <input type="number" id="customProtein" min="0" inputmode="decimal" placeholder="12"></div>
+        <div style="align-self:end"><button id="addCustom" style="width:100%">+ Add</button></div>
+      </div>
+
+      <h3>🎯 Targets</h3>
+      <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan · 1,850 kcal · 120g protein</button></p>
+      <div class="row">
+        <div class="grow"><label for="goalInput">kcal goal</label>
+          <input type="number" id="goalInput" min="800" step="50" inputmode="numeric"></div>
+        <button id="saveGoal" style="align-self:end">Set</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div class="grow"><label for="proteinGoalInput">Protein goal (g)</label>
+          <input type="number" id="proteinGoalInput" min="20" max="300" step="5" inputmode="numeric"></div>
+        <button id="saveProteinGoal" style="align-self:end">Set</button>
+      </div>
+    </details>
   </section>
 
   <!-- Weight -->
   <section class="card" aria-label="Weight log">
-    <h2>⚖️ Weight (optional — the scale is not the director)</h2>
+    <h2>⚖️ Weight</h2>
     <div class="row">
-      <div class="grow"><label for="weightInput">Weight today (kg, morning = fairest)</label>
+      <div class="grow"><label for="weightInput">kg today</label>
         <input type="number" id="weightInput" min="20" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 68.5"></div>
       <button id="saveWeight" style="align-self:end">Save</button>
     </div>
@@ -845,7 +871,7 @@ function render(){
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSide(d); renderFood(d);
+  renderRoutine(d); renderSide(d); renderFood(d); renderWakeHome(d);
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1065,7 +1091,7 @@ function renderFood(d){
   $('kcalTotal').textContent=total;
   $('kcalGoalText').textContent=state.goal;
   var left=state.goal-total;
-  $('kcalLeft').textContent = left>=0 ? '· '+left+' kcal left in the budget' : '· '+(-left)+' kcal over — plot twist, not a tragedy. Tomorrow: new scene.';
+  $('kcalLeft').textContent = left>=0 ? '· '+left+' left' : '· '+(-left)+' over 😅';
   var fill=$('kcalFill');
   fill.style.width=Math.min(100,total/state.goal*100)+'%';
   fill.className='kcalfill'+(total>state.goal?' over':'');
@@ -1074,18 +1100,18 @@ function renderFood(d){
   $('proteinTotal').textContent=protein;
   $('proteinGoalText').textContent=state.proteinGoal;
   var pLeft=state.proteinGoal-protein;
-  $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g protein still at large' : '· protein heist complete 💪';
+  $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g to go' : '· done 💪';
   $('proteinFill').style.width=Math.min(100,protein/state.proteinGoal*100)+'%';
   $('proteinGoalInput').value=state.proteinGoal;
   if(!d.foods.length){
-    $('foodList').innerHTML='<p class="muted small">Nothing logged. Either you\'re fasting, or the murukku is hiding. 🍛</p>';
+    $('foodList').innerHTML='<p class="muted small">Nothing yet 🍛</p>';
     return;
   }
   $('foodList').innerHTML=d.foods.map(function(f,i){
     return '<div class="foodrow"><div class="grow"><b>'+esc(f.name)+'</b>'+
       (f.qty!==1?' <span class="muted">× '+f.qty+'</span>':'')+'</div>'+
       '<span>'+Math.round(f.kcal*f.qty)+' kcal'+
-      (proteinOf(f)>0?' · '+Math.round(proteinOf(f)*f.qty)+'g protein':'')+'</span>'+
+      (proteinOf(f)>0?' · '+Math.round(proteinOf(f)*f.qty)+'g':'')+'</span>'+
       '<button class="del" data-del="'+i+'" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
   }).join('');
   Array.prototype.forEach.call($('foodList').querySelectorAll('[data-del]'),function(el){
@@ -1198,8 +1224,8 @@ $('addCustom').addEventListener('click',function(){
   $('customName').value=''; $('customKcal').value=''; $('customProtein').value='';
   addFoodEntry(name,kcal,1,protein>=0?protein:0);
 });
+$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan locked: 1,850 kcal · 120g protein'); });
 $('saveGoal').addEventListener('click',function(){
-$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan locked: 1,850 kcal · 120g protein. Action!'); });
   var g=parseInt($('goalInput').value,10);
   if(g>=800){ state.goal=g; save(); render(); toast('🎯 Budget set to '+g+' kcal. Spend wisely.'); }
 });
@@ -1238,8 +1264,8 @@ $('waterPlus').addEventListener('click',function(){
 $('waterMinus').addEventListener('click',function(){
   var d=day(selected); d.water=Math.max(0,(d.water||0)-1); save(); render();
 });
-$('wakeBtn').addEventListener('click',function(){
-  var d=day(selected); d.wake=nowHM();
+function logWake(hm){
+  var d=day(selected); d.wake=hm||nowHM();
   /* if a bedtime was logged (today after midnight, or yesterday), log sleep hours */
   var bed=parseHM(d.sleepStart), bedDay=selected;
   if(bed===null){ bed=parseHM(peekDay(addDays(selected,-1)).sleepStart); bedDay=addDays(selected,-1); }
@@ -1251,13 +1277,35 @@ $('wakeBtn').addEventListener('click',function(){
       if(bedDay===selected) d.sleepStart=null;
       else day(bedDay).sleepStart=null;
       afterChange(selected);
-      toast('☀️ Up! Slept '+d.sleep+' hrs. Bottle schedule rolling 💧');
+      toast('☀️ Up! Slept '+d.sleep+' hrs 💧');
       return;
     }
   }
   save(); render();
-  toast('☀️ Up at '+fmtHM(parseHM(d.wake))+'! First segment in 30 min 💧');
+  toast('☀️ Up at '+fmtHM(parseHM(d.wake))+' 💧');
+}
+$('wakeBtn').addEventListener('click',function(){ logWake(nowHM()); });
+$('wakeNowBtn').addEventListener('click',function(){ logWake(nowHM()); });
+$('wakeConfirmBtn').addEventListener('click',function(){
+  logWake($('wakeHomeInput').value||nowHM());
 });
+$('wakeQuiet').addEventListener('click',function(){ showPage('page-side'); });
+function renderWakeHome(d){
+  var card=$('wakeCard'); if(!card) return;
+  if(selected!==todayStr()){ card.style.display='none'; return; }
+  card.style.display='';
+  if(!d.wake){
+    card.classList.remove('quiet');
+    $('wakeAsk').hidden=false; $('wakeQuiet').hidden=true;
+    if(document.activeElement!==$('wakeHomeInput')) $('wakeHomeInput').value=nowHM();
+  }else{
+    card.classList.add('quiet');
+    $('wakeAsk').hidden=true; $('wakeQuiet').hidden=false;
+    var done=Math.max(0,Math.min(8,d.water||0));
+    var next=done>=8 ? '🏆 Bottle done' : '💧 Next drink '+fmtHM(drinkSchedule(d)[done]);
+    $('wakeQuiet').textContent='☀️ Woke '+fmtHM(parseHM(d.wake))+' · '+next+'  ›';
+  }
+}
 $('wakeInput').addEventListener('change',function(){
   day(selected).wake=this.value||null; save(); render();
 });
@@ -1289,7 +1337,7 @@ $('remindBtn').addEventListener('click',function(){
 });
 setInterval(function(){
   checkDrinkReminder();
-  renderSide(day(selected)); /* keep next-drink countdown fresh */
+  renderSide(day(selected)); renderWakeHome(day(selected)); /* keep next-drink fresh */
 },60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
@@ -1461,7 +1509,7 @@ var toastTimer=null;
 function toast(msg){
   var t=$('toast'); t.textContent=msg; t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(function(){ t.classList.remove('show'); },2600);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); },2500);
 }
 function confetti(){
   var pieces=['🎉','⭐','🎬','🔥','✨','🍛','💪'];
