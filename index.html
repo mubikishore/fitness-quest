@@ -248,10 +248,10 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
     <h2>🍛 Food log</h2>
     <p class="small muted">Calorie values are rough estimates for a typical serving — good enough
     for awareness, not exact science.</p>
-    <p><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">2000</span> kcal</span>
+    <p><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">1850</span> kcal</span>
        <span class="muted" id="kcalLeft"></span></p>
     <div class="kcalbar"><div class="kcalfill" id="kcalFill"></div></div>
-    <p><span class="big" id="proteinTotal">0</span> <span class="muted">/ <span id="proteinGoalText">90</span> g protein</span>
+    <p><span class="big" id="proteinTotal">0</span> <span class="muted">/ <span id="proteinGoalText">120</span> g protein</span>
        <span class="muted" id="proteinLeft"></span></p>
     <div class="kcalbar"><div class="proteinfill" id="proteinFill"></div></div>
 
@@ -292,6 +292,8 @@ footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
     <div id="foodList"></div>
 
     <h3>Daily goals</h3>
+    <p class="muted">🎯 Mubi's plan (75kg, 176cm, 23, mostly sitting): burn ≈2,090 kcal/day → eat <b>1,850 kcal</b> + <b>120g protein</b> to lose ~0.3–0.4 kg/week. Re-check after 2 weeks of weight logs.</p>
+    <p><button class="primary" id="applyPlan" style="width:100%">Apply my plan (1,850 kcal · 120g protein)</button></p>
     <div class="row">
       <div class="grow"><label for="goalInput">Calorie goal (kcal)</label>
         <input type="number" id="goalInput" min="800" step="50" inputmode="numeric"></div>
@@ -500,7 +502,7 @@ var BOSSES = [
 ];
 
 /* ================= State ================= */
-function defaultState(){ return {days:{}, goal:2000, proteinGoal:90, difficulty:'auto',
+function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}}; }
 var state = load();
 function load(){
@@ -954,6 +956,7 @@ $('addCustom').addEventListener('click',function(){
   addFoodEntry(name,kcal,1,protein>=0?protein:0);
 });
 $('saveGoal').addEventListener('click',function(){
+$('applyPlan').addEventListener('click',function(){ state.goal=1850; state.proteinGoal=120; save(); render(); toast('🎯 Plan applied: 1,850 kcal · 120g protein'); });
   var g=parseInt($('goalInput').value,10);
   if(g>=800){ state.goal=g; save(); render(); toast('🎯 Goal set to '+g+' kcal'); }
 });
