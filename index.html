@@ -104,17 +104,22 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .overlay.ready .timer{color:var(--accent)}
 .gbar{width:min(78vw,340px);height:8px;background:#241d17;border-radius:999px;overflow:hidden;margin:2px 0 14px}
 .gfill{height:100%;width:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:999px;transition:width .2s linear}
-/* Gym */
-.gymtoggle{display:flex;gap:10px;margin:14px 0}
-.gymtoggle button{flex:1;font-size:1.1rem;font-weight:600}
-.gymtoggle button.active{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none}
-.gymrow{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 10px;background:#100e0c}
-.gymrow .grow{min-width:0}
-.gymsets{display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap}
-.setbtn{width:48px;height:48px;min-height:48px;padding:0;border-radius:12px;font-weight:600}
-.setbtn.done{background:var(--green);border-color:var(--green);color:#10240c}
-.gymweight{width:92px;flex:none;text-align:center}
-.gymweight input{text-align:center;padding:10px 6px}
+/* Gym pictorial guide */
+.gymtoday{font-size:1.7rem;font-weight:700;margin:0;line-height:1.2}
+.gymdays{display:flex;gap:6px;margin:14px 0}
+.gymdays button{flex:1;padding:10px 0;font-weight:600;border-radius:12px}
+.gymdays button.active{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none}
+.gymdays button .dot{display:block;font-size:.65rem;line-height:1}
+.gymcard{border:1px solid var(--line);border-radius:18px;margin:0 0 16px;background:#100e0c;overflow:hidden}
+.gymcard img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f3ede2}
+.gymcard .gyminfo{padding:14px 16px}
+.gymcard .gymname{font-size:1.25rem;font-weight:700}
+.gymcard .gymmeta{color:var(--accent);font-weight:600;margin:2px 0}
+.gymgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gymgrid .gymcard{margin:0}
+.gymgrid .gymcard img{aspect-ratio:1}
+.gymgrid .gyminfo{padding:10px 12px}
+.gymgrid .gymname{font-size:1rem}
 .restrow{display:flex;gap:10px;align-items:center;margin:16px 0}
 .restrow button{flex:1}
 #restTimer{font-size:1.6rem;font-weight:700;font-variant-numeric:tabular-nums;min-width:76px;text-align:center;color:var(--accent)}
@@ -524,24 +529,18 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 
 <div class="page" id="page-gym">
   <section class="card" aria-label="Gym guide">
-    <h2>🏋️ Gym</h2>
-    <p class="muted" id="gymNext" style="margin:0"></p>
-    <p class="small muted" style="margin:6px 0 0">3 days/week, never back-to-back · A → B → A…</p>
-    <div class="gymtoggle" role="group" aria-label="Choose workout">
-      <button id="gymBtnA" data-gym="A">Workout A</button>
-      <button id="gymBtnB" data-gym="B">Workout B</button>
-    </div>
-    <p class="small muted">🔥 Warm-up: 5 min walk + 1 light set of the first exercise.</p>
-    <div id="gymList"></div>
-    <div class="restrow" aria-label="Rest timer">
+    <p class="gymtoday" id="gymToday"></p>
+    <p class="muted" id="gymMeta" style="margin:4px 0 0"></p>
+    <div class="gymdays" id="gymDays" role="group" aria-label="Preview a day"></div>
+    <div class="restrow" aria-label="Rest timer" style="margin:0 0 16px">
       <span id="restTimer">⏱️</span>
       <button data-rest="60">60s</button>
       <button data-rest="90">90s</button>
       <button data-rest="120">120s</button>
     </div>
-    <button class="primary" id="gymFinish" style="width:100%;padding:18px;font-size:1.1rem;border-radius:16px">✅ Finish workout (+50 XP)</button>
-    <p class="small muted" style="margin:14px 0 0">📈 Hit top reps on every set → add the smallest weight next time.<br>
-    Start light, keep 2–3 reps in the tank. Sharp pain = stop. 🛑</p>
+    <div id="gymList"></div>
+    <button class="primary" id="gymFinish" style="width:100%;padding:18px;font-size:1.1rem;border-radius:16px">✅ I did this workout</button>
+    <p class="small muted" id="gymNote" style="margin:14px 0 0"></p>
   </section>
 </div>
 
@@ -769,27 +768,27 @@ var BOSSES = [
 
 var GYM = {
   A:[
-    {id:'goblet',    name:'Goblet squat',        sets:3, reps:'8–12',  cue:'Hold dumbbell at chest, sit down between heels, chest tall.'},
-    {id:'dbbench',   name:'Dumbbell bench press',sets:3, reps:'8–12',  cue:'Elbows ~45° from body, press up, lower slow.'},
-    {id:'cablerow',  name:'Seated cable row',    sets:3, reps:'10–12', cue:'Chest tall, pull to belly, squeeze shoulder blades.'},
-    {id:'rdl',       name:'Romanian deadlift',   sets:2, reps:'10–12', cue:'Hips back, soft knees, dumbbells slide down thighs, flat back.'},
-    {id:'facepull',  name:'Face pull',           sets:2, reps:'12–15', cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
-    {id:'plank',     name:'Plank',               sets:2, reps:'30–45s',cue:'Straight line head to heels, squeeze glutes, breathe.'}
+    {id:'goblet',    name:'Goblet squat',        sets:3, reps:'8–12',  base:8,  step:2,   unit:'kg',      cue:'Hold dumbbell at chest, sit down between heels, chest tall.'},
+    {id:'benchpress',name:'Dumbbell bench press',sets:3, reps:'8–12',  base:6,  step:1,   unit:'kg/hand', cue:'Elbows ~45° from body, press up, lower slow.'},
+    {id:'cablerow',  name:'Seated cable row',    sets:3, reps:'10–12', base:20, step:2.5, unit:'kg',      cue:'Chest tall, pull to belly, squeeze shoulder blades.'},
+    {id:'rdl',       name:'Romanian deadlift',   sets:2, reps:'10–12', base:8,  step:1,   unit:'kg/hand', cue:'Hips back, soft knees, dumbbells slide down thighs, flat back.'},
+    {id:'facepull',  name:'Face pull',           sets:2, reps:'12–15', base:10, step:1,   unit:'kg',      cue:'Rope to forehead, elbows high. Posture hero. 🦸'},
+    {id:'plank',     name:'Plank',               sets:2, reps:'30–45s',base:0,  step:0,   unit:'',        cue:'Straight line head to heels, squeeze glutes, breathe.'}
   ],
   B:[
-    {id:'legpress',  name:'Leg press',           sets:3, reps:'10–12', cue:'Feet shoulder-width, knees track over toes, no lockout slam.'},
-    {id:'latpull',   name:'Lat pulldown',        sets:3, reps:'8–12',  cue:'Pull bar to upper chest, elbows down, no swinging.'},
-    {id:'dbshoulder',name:'Dumbbell shoulder press',sets:3,reps:'8–12',cue:'Press overhead, ribs down, don\'t arch your back.'},
-    {id:'csrow',     name:'Chest-supported / one-arm row',sets:3,reps:'10–12',cue:'Pull elbow to hip, pause, lower slow. Each side if one-arm.'},
-    {id:'hipthrust', name:'Hip thrust / glute bridge',sets:3,reps:'10–15',cue:'Chin tucked, squeeze glutes hard at the top for 1s.'},
-    {id:'calfraise', name:'Calf raise',          sets:2, reps:'12–15', cue:'Full stretch at bottom, pause at top. No bouncing.'}
+    {id:'legpress',     name:'Leg press',              sets:3, reps:'10–12', base:40, step:5,   unit:'kg',      cue:'Feet shoulder-width, knees track over toes, no lockout slam.'},
+    {id:'latpulldown',  name:'Lat pulldown',           sets:3, reps:'8–12',  base:25, step:2.5, unit:'kg',      cue:'Pull bar to upper chest, elbows down, no swinging.'},
+    {id:'shoulderpress',name:'Dumbbell shoulder press',sets:3, reps:'8–12',  base:5,  step:1,   unit:'kg/hand', cue:'Press overhead, ribs down, don\'t arch your back.'},
+    {id:'onearmrow',    name:'One-arm dumbbell row',   sets:3, reps:'10–12', base:8,  step:1,   unit:'kg',      cue:'Pull elbow to hip, pause, lower slow. Each side.'},
+    {id:'hipthrust',    name:'Hip thrust / glute bridge',sets:3,reps:'10–15',base:20, step:2.5, unit:'kg',      cue:'Chin tucked, squeeze glutes hard at the top for 1s.'},
+    {id:'calfraise',    name:'Calf raise',             sets:2, reps:'12–15', base:0,  step:2.5, unit:'kg',      cue:'Full stretch at bottom, pause at top. No bouncing.'}
   ]
 };
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, remindWater:false,
-  gymWeights:{}, gymLast:null}; }
+  gymWeights:{}, gymLast:null, gymSessions:[]}; }
 var state = load();
 function load(){
   try{
@@ -1569,64 +1568,109 @@ $('importFile').addEventListener('change',function(){
   this.value='';
 });
 
-/* ================= Gym guide ================= */
-var gymView=null; /* 'A' | 'B' | null = auto-suggest */
-function gymNextWorkout(){ return state.gymLast==='A' ? 'B' : 'A'; }
-function renderGym(d){
-  if(!state.gymWeights) state.gymWeights={};
-  var next=gymNextWorkout();
-  if(!gymView) gymView=next;
-  $('gymNext').innerHTML = d.gymDone
-    ? '✅ Workout '+esc(d.gymDone)+' done'+(selected===todayStr()?' today':'')+'. Next up: <b>'+next+'</b>'
-    : '👉 Next workout: <b>'+next+'</b>'+(gymView!==next?' (viewing '+gymView+')':'');
-  $('gymBtnA').classList.toggle('active',gymView==='A');
-  $('gymBtnB').classList.toggle('active',gymView==='B');
-  $('gymFinish').textContent = d.gymDone
-    ? '✅ Workout '+d.gymDone+' done — nice one'
-    : '✅ Finish workout '+gymView+' (+50 XP)';
-  $('gymList').innerHTML=GYM[gymView].map(function(ex){
-    var done=(d.gymSets&&d.gymSets[ex.id])||[];
-    var sets='';
-    for(var i=0;i<ex.sets;i++){
-      sets+='<button class="setbtn'+(done[i]?' done':'')+'" data-gymset="'+ex.id+':'+i+'" '+
-        'aria-pressed="'+!!done[i]+'" aria-label="'+esc(ex.name)+' set '+(i+1)+'">'+(done[i]?'✓':(i+1))+'</button>';
-    }
-    var w=state.gymWeights[ex.id];
-    return '<div class="gymrow"><div class="row"><div class="grow">'+
-      '<b>'+esc(ex.name)+'</b> <span class="exmeta">'+ex.sets+' × '+esc(ex.reps)+'</span><br>'+
-      '<span class="cue">'+esc(ex.cue)+'</span></div>'+
-      '<div class="gymweight"><input type="number" min="0" step="0.5" inputmode="decimal" '+
-      'data-gymweight="'+ex.id+'" value="'+(w===undefined||w===null?'':w)+'" placeholder="kg" '+
-      'aria-label="'+esc(ex.name)+' weight in kg"></div></div>'+
-      '<div class="gymsets">'+sets+'</div></div>';
-  }).join('');
-  Array.prototype.forEach.call($('gymList').querySelectorAll('[data-gymset]'),function(btn){
-    btn.addEventListener('click',function(){
-      var parts=btn.getAttribute('data-gymset').split(':'), id=parts[0], idx=+parts[1];
-      var dd=day(selected);
-      if(!dd.gymSets[id]) dd.gymSets[id]=[];
-      dd.gymSets[id][idx]=!dd.gymSets[id][idx];
-      save(); renderGym(dd);
-    });
-  });
-  Array.prototype.forEach.call($('gymList').querySelectorAll('[data-gymweight]'),function(inp){
-    inp.addEventListener('change',function(){
-      var v=parseFloat(inp.value);
-      if(isNaN(v)||v<0) delete state.gymWeights[inp.getAttribute('data-gymweight')];
-      else state.gymWeights[inp.getAttribute('data-gymweight')]=v;
-      save(); toast('🏋️ Weight saved. Future you says thanks.');
-    });
-  });
+/* ================= Gym pictorial guide ================= */
+var gymDayView=null; /* 0=Mon..6=Sun, null = today */
+var GYM_DAY_NAMES=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+var GYM_HOME=['neck','chest','thoracic','hipflexor','chintuck','wallangels','proneytw','doorway'];
+function gymSessions(){ if(!Array.isArray(state.gymSessions)) state.gymSessions=[]; return state.gymSessions; }
+function gymTodayIdx(){ return (new Date().getDay()+6)%7; }
+function gymNextWorkout(){ return gymSessions().length%2 ? 'B' : 'A'; }
+function gymLevel(){
+  var ses=gymSessions(), n=ses.length;
+  var lvl=Math.min(12, Math.floor(n/3)+1), note='';
+  if(n){
+    var last=ses[ses.length-1].date;
+    var gap=Math.floor((parseDate(todayStr())-parseDate(last))/86400000);
+    if(gap>30 && lvl>1){ lvl=1; note='🌱 Welcome back — starting fresh at Level 1. No shame, just reps.'; }
+    else if(gap>14 && lvl>1){ lvl=Math.max(1,lvl-2); note='👋 Welcome back — easing in at Level '+lvl+'.'; }
+  }
+  return {level:lvl, note:note, count:n};
 }
-$('gymBtnA').addEventListener('click',function(){ gymView='A'; renderGym(day(selected)); });
-$('gymBtnB').addEventListener('click',function(){ gymView='B'; renderGym(day(selected)); });
+function fmtKg(w){ return (Math.round(w*10)/10).toString().replace(/\.0$/,''); }
+function gymWeightText(ex, lvl){
+  if(ex.id==='plank') return 'Bodyweight';
+  if(ex.id==='calfraise'){
+    if(lvl<=1) return 'Bodyweight';
+    return '≈ +'+fmtKg(5+(lvl-2)*2.5)+' kg dumbbell';
+  }
+  var w=ex.base+(lvl-1)*ex.step;
+  return '≈ '+fmtKg(w)+'–'+fmtKg(w+ex.step)+' '+ex.unit;
+}
+function renderGym(d){
+  var ses=gymSessions(), info=gymLevel(), lvl=info.level;
+  var todayIdx=gymTodayIdx();
+  if(gymDayView===null) gymDayView=todayIdx;
+  var view=gymDayView, isToday=(view===todayIdx);
+  var isGymDay=(view===0||view===2||view===4);
+  var isRest=(view===6);
+  var todaySes=null;
+  ses.forEach(function(x){ if(x.date===todayStr()) todaySes=x; });
+  var workout=(isToday && todaySes) ? todaySes.workout : gymNextWorkout();
+
+  $('gymToday').textContent = GYM_DAY_NAMES[view] + (isRest ? ' · 😴 Rest'
+    : isGymDay ? ' · 🏋️ Gym '+workout : ' · 🏠 Home day');
+  $('gymMeta').innerHTML = 'Level '+lvl+' · '+info.count+' workout'+(info.count===1?'':'s')+' done'
+    + (isGymDay ? ' · suggested weights below' : '');
+
+  $('gymDays').innerHTML=GYM_DAY_NAMES.map(function(nm,i){
+    var icon=(i===6)?'😴':((i===0||i===2||i===4)?'🏋️':'🏠');
+    return '<button data-gymday="'+i+'" class="'+(i===view?'active':'')+'" aria-pressed="'+(i===view)+'">'
+      + nm.slice(0,3)+'<span class="dot">'+icon+(i===todayIdx?' •':'')+'</span></button>';
+  }).join('');
+  Array.prototype.forEach.call($('gymDays').querySelectorAll('[data-gymday]'),function(btn){
+    btn.addEventListener('click',function(){ gymDayView=+btn.getAttribute('data-gymday'); renderGym(day(selected)); });
+  });
+
+  var html='';
+  if(isRest){
+    html='<div class="gymcard"><img src="images/breathing.webp" alt="Rest day breathing" loading="lazy">'
+      +'<div class="gyminfo"><div class="gymname">😴 Rest = growth</div>'
+      +'<div class="cue">Muscles rebuild today. Walk, eat protein, sleep. That\'s the workout.</div></div></div>';
+  } else if(isGymDay){
+    html='<p class="small muted" style="margin:0 0 14px">🔥 Warm-up: 5 min walk + 1 light set of the first exercise.</p>';
+    html+=GYM[workout].map(function(ex,i){
+      return '<div class="gymcard"><img src="images/gym-'+ex.id+'.webp" alt="'+esc(ex.name)+'" loading="lazy">'
+        +'<div class="gyminfo"><div class="gymname">'+(i+1)+'. '+esc(ex.name)+'</div>'
+        +'<div class="gymmeta">'+ex.sets+' × '+esc(ex.reps)+' · '+gymWeightText(ex,lvl)+'</div>'
+        +'<div class="cue">'+esc(ex.cue)+'</div></div></div>';
+    }).join('');
+  } else {
+    var byId={};
+    ROUTINE.forEach(function(g){ g.items.forEach(function(it){ byId[it.id]=it; }); });
+    html='<p class="small muted" style="margin:0 0 14px">🌿 Mobility + posture, then a 20–30 min walk 🚶</p><div class="gymgrid">'
+      + GYM_HOME.map(function(id){ var it=byId[id]; if(!it) return '';
+        return '<div class="gymcard"><img src="images/'+id+'.webp" alt="'+esc(it.name)+'" loading="lazy">'
+          +'<div class="gyminfo"><div class="gymname">'+esc(it.name)+'</div>'
+          +'<div class="gymmeta">'+esc(it.meta)+'</div></div></div>';
+      }).join('')
+      + '</div><p style="margin:16px 0 0"><button id="gymGoHome" style="width:100%">▶ Open home routine</button></p>';
+  }
+  $('gymList').innerHTML=html;
+  var goHome=$('gymGoHome');
+  if(goHome) goHome.addEventListener('click',function(){ showPage('page-home'); });
+
+  var fin=$('gymFinish');
+  fin.style.display=isGymDay?'':'none';
+  fin.disabled=!isToday && !todaySes;
+  fin.textContent=todaySes ? '✅ Workout '+todaySes.workout+' done today — nice one'
+    : !isToday ? '👀 Preview — tap today to log'
+    : '✅ I did this workout (+50 XP)';
+  $('gymNote').innerHTML=(info.note?esc(info.note)+'<br>':'')
+    + (isGymDay ? 'Weights are a suggestion: last 2 reps easy → go heavier. Form breaking → go lighter.<br>Sharp pain = stop. 🛑' : '');
+}
 $('gymFinish').addEventListener('click',function(){
-  var d=day(selected);
-  if(d.gymDone){ toast('✅ Already logged. Rest is training too.'); return; }
-  d.gymDone=gymView; state.gymLast=gymView;
-  var key=selected+':gym';
-  if(!state.questXp[key]){ state.questXp[key]=true; awardXP(50,'Gym workout '+gymView+' done'); }
-  confetti(); gymView=gymNextWorkout();
+  var ses=gymSessions();
+  if(ses.some(function(x){ return x.date===todayStr(); })){
+    toast('✅ Already logged today. Rest is training too.'); return;
+  }
+  var w=gymNextWorkout();
+  ses.push({date:todayStr(), workout:w});
+  state.gymLast=w;
+  var d=day(todayStr()); d.gymDone=w;
+  var key=todayStr()+':gym';
+  if(!state.questXp[key]){ state.questXp[key]=true; awardXP(50,'Gym workout '+w+' done'); }
+  confetti();
+  toast('🏋️ Workout '+w+' done! Next: '+(w==='A'?'B':'A'));
   afterChange(selected);
 });
 /* Rest timer (timestamp-based) */
