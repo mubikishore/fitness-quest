@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mubi's Fitness Quest</title>
+<meta name="description" content="A daily fitness quest: 15-minute routine, food log, XP, levels and streaks.">
+<style>
+:root{
+  --bg:#0a0908; --panel:#161311; --panel2:#1e1915; --line:#322922;
+  --text:#f2e9dc; --muted:#b8a894; --accent:#ffb340; --accent2:#ff6b4a;
+  --green:#7fc97f; --red:#ff7a6b; --radius:16px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:Georgia,'Times New Roman',serif;line-height:1.5;
+  background-image:radial-gradient(ellipse at 50% -10%,#2a1d10 0%,transparent 60%);}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.01em}
+h2{font-size:1.25rem;margin:0 0 .6em}
+h3{font-size:1rem;margin:1.2em 0 .4em;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-family:Verdana,sans-serif;font-size:.75rem}
+.sub{color:var(--muted);margin:0 0 18px;font-style:italic}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px;margin:0 0 16px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--text);padding:12px 18px;min-height:48px}
+button:active{transform:scale(.98)}
+button.primary{background:linear-gradient(180deg,#ffc25e,#f59b23);color:#241505;border:none;font-weight:bold}
+button.ghost{background:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input,select{font:inherit;background:#0f0d0b;color:var(--text);border:1px solid var(--line);
+  border-radius:10px;padding:12px;min-height:48px;width:100%}
+label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.muted{color:var(--muted)} .small{font-size:.85rem}
+.big{font-size:1.8rem;font-weight:bold}
+
+/* Hero / character */
+.hero{text-align:center;padding:24px 18px}
+.avatar{font-size:4.2rem;line-height:1.1;display:block;filter:drop-shadow(0 6px 14px rgba(255,160,60,.35))}
+.leveltitle{font-size:1.3rem;margin:.2em 0 0}
+.xpbar{height:18px;background:#0f0d0b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:12px 0 6px}
+.xpfill{height:100%;width:0;background:linear-gradient(90deg,var(--accent2),var(--accent));
+  border-radius:999px;transition:width .6s ease}
+.stats{display:flex;justify-content:space-around;margin-top:14px;text-align:center}
+.stats b{display:block;font-size:1.4rem}
+.flame{font-size:1.4rem}
+
+/* Date nav + week */
+.datenav{display:flex;align-items:center;gap:8px}
+.datenav button{padding:10px 14px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.daycell{padding:8px 2px;text-align:center;border-radius:10px;border:1px solid var(--line);
+  background:#100e0c;color:var(--muted);min-height:56px;font-size:.8rem}
+.daycell b{display:block;font-size:1rem;color:var(--text)}
+.daycell.done{background:#23331c;border-color:#44663a;color:#cfe8c4}
+.daycell.part{background:#33291a;border-color:#6b5426}
+.daycell.selected{outline:2px solid var(--accent)}
+.history{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.history div{aspect-ratio:1;border-radius:6px;background:#171310;border:1px solid #241d17;
+  display:flex;align-items:center;justify-content:center;font-size:.65rem;color:var(--muted);cursor:pointer}
+.history div.done{background:#2c4423;color:#dff2d2}
+.history div.part{background:#3d2f16;color:#ffe2ae}
+
+/* Quests + badges */
+.quest{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);
+  border-radius:12px;margin:0 0 10px;background:#100e0c}
+.quest .icon{font-size:1.6rem}
+.quest.done{border-color:#44663a;background:#16200f}
+.quest.done .qname{text-decoration:line-through;color:var(--muted)}
+.xpchip{margin-left:auto;background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;
+  padding:2px 10px;border-radius:999px;font-size:.8rem;white-space:nowrap;font-family:Verdana,sans-serif}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.badge{text-align:center;padding:14px 6px;border:1px solid var(--line);border-radius:12px;background:#100e0c;opacity:.45;filter:grayscale(1)}
+.badge.unlocked{opacity:1;filter:none;border-color:#6b5426;background:#211809}
+.badge .icon{font-size:2rem;display:block}
+.badge span{font-size:.75rem;color:var(--muted);display:block;margin-top:4px}
+
+/* Exercises */
+.ex{display:flex;gap:12px;align-items:flex-start;padding:13px 12px;border:1px solid var(--line);
+  border-radius:12px;margin:0 0 9px;background:#100e0c;width:100%;text-align:left}
+.ex .box{width:28px;height:28px;flex:none;border:2px solid var(--muted);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;color:#241505;margin-top:2px}
+.ex.checked .box{background:var(--green);border-color:var(--green)}
+.ex.checked .exname{color:var(--muted);text-decoration:line-through}
+.exname{font-weight:bold}
+.exmeta{color:var(--accent);font-family:Verdana,sans-serif;font-size:.8rem}
+.cue{color:var(--muted);font-size:.9rem}
+
+/* Guided mode */
+.overlay{position:fixed;inset:0;background:rgba(5,4,3,.97);z-index:50;display:none;
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.overlay.open{display:flex}
+.timer{font-size:5rem;font-weight:bold;font-variant-numeric:tabular-nums;margin:.1em 0}
+.guidedname{font-size:2rem;margin:0}
+.progressdots{color:var(--muted);letter-spacing:.3em}
+
+/* Food */
+.foodrow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #241d17}
+.foodrow:last-child{border-bottom:none}
+.del{background:transparent;border:none;color:var(--red);font-size:1.2rem;padding:6px 10px;min-height:44px}
+.kcalbar{height:16px;background:#0f0d0b;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:10px 0}
+.kcalfill{height:100%;background:linear-gradient(90deg,#7fc97f,#ffb340);transition:width .5s}
+.kcalfill.over{background:linear-gradient(90deg,#ffb340,#ff6b4a)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:420px){.grid2{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(80px);
+  background:#2b1f0e;color:var(--accent);border:1px solid #6b5426;padding:12px 22px;
+  border-radius:999px;z-index:60;transition:transform .35s;font-weight:bold;max-width:92vw;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.confetti{position:fixed;top:-10px;z-index:70;pointer-events:none;font-size:1.4rem;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.2}}
+.levelup{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;
+  background:rgba(5,4,3,.9);text-align:center;padding:24px}
+.levelup.open{display:flex}
+.levelup .inner{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+.note{border-left:3px solid var(--accent);padding:8px 12px;color:var(--muted);background:#171208;border-radius:0 10px 10px 0}
+footer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🎬 Mubi's Fitness Quest</h1>
+  <p class="sub">Fifteen minutes a day. No crew, no equipment — just you, like your films.</p>
+
+  <!-- Character / level -->
+  <section class="card hero" aria-label="Your character and level">
+    <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
+    <p class="leveltitle"><span id="levelTitle">Level 1 · Extra</span></p>
+    <div class="xpbar" role="progressbar" aria-label="Experience progress" id="xpBarWrap"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <div class="xpfill" id="xpFill"></div>
+    </div>
+    <p class="small muted" id="xpText">0 XP</p>
+    <div class="stats">
+      <div><b><span class="flame" id="flame">🔥</span> <span id="streak">0</span></b><span class="small muted">day streak</span></div>
+      <div><b id="totalDays">0</b><span class="small muted">workouts done</span></div>
+      <div><b id="badgeCount">0</b><span class="small muted">badges</span></div>
+    </div>
+  </section>
+
+  <!-- Date -->
+  <section class="card" aria-label="Choose a day">
+    <div class="datenav">
+      <button id="prevDay" aria-label="Previous day">←</button>
+      <div class="grow">
+        <label for="dateInput">Day</label>
+        <input type="date" id="dateInput">
+      </div>
+      <button id="nextDay" aria-label="Next day">→</button>
+      <button id="todayBtn">Today</button>
+    </div>
+    <div class="week" id="weekView" aria-label="This week"></div>
+    <p class="small muted">Tap any day to view or backfill it. Life happens; the quest forgives.</p>
+  </section>
+
+  <!-- Quests -->
+  <section class="card" aria-label="Daily quests">
+    <h2>⚔️ Today's quests</h2>
+    <div id="questList"></div>
+  </section>
+
+  <!-- Routine -->
+  <section class="card" aria-label="Daily routine">
+    <h2>🏋️ The 15-minute routine</h2>
+    <p class="note small">General wellness, not medical advice. Mild stretch and effort are fine —
+    stop if you feel sharp pain, dizziness, or anything that feels wrong.</p>
+    <p><button class="primary" id="startGuided" style="width:100%">▶ Start guided mode</button></p>
+    <div id="routineList"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary grow" id="markDone">✓ Mark whole day done</button>
+      <button class="ghost" id="clearDay">Clear checks</button>
+    </div>
+    <p class="small muted" id="dayStatus"></p>
+  </section>
+
+  <!-- Food -->
+  <section class="card" aria-label="Food and calories">
+    <h2>🍛 Food log</h2>
+    <p class="small muted">Calorie values are rough estimates for a typical serving — good enough
+    for awareness, not exact science.</p>
+    <p><span class="big" id="kcalTotal">0</span> <span class="muted">/ <span id="kcalGoalText">2000</span> kcal</span>
+       <span class="muted" id="kcalLeft"></span></p>
+    <div class="kcalbar"><div class="kcalfill" id="kcalFill"></div></div>
+
+    <label for="foodSelect">Add a food</label>
+    <select id="foodSelect"></select>
+    <div class="grid2" style="margin-top:10px">
+      <div><label for="foodQty">Quantity (servings)</label>
+        <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal"></div>
+      <div style="align-self:end"><button class="primary" id="addFood" style="width:100%">+ Add food</button></div>
+    </div>
+
+    <h3>Custom food</h3>
+    <div class="grid2">
+      <div><label for="customName">Name</label><input type="text" id="customName" placeholder="e.g. Amma's pongal"></div>
+      <div><label for="customKcal">Calories (kcal)</label>
+        <input type="number" id="customKcal" min="0" inputmode="numeric" placeholder="e.g. 350"></div>
+    </div>
+    <p><button id="addCustom">+ Add custom food</button></p>
+
+    <div id="foodList"></div>
+
+    <h3>Daily calorie goal</h3>
+    <div class="row">
+      <div class="grow"><label for="goalInput">Goal (kcal)</label>
+        <input type="number" id="goalInput" min="800" step="50" inputmode="numeric"></div>
+      <button id="saveGoal" style="align-self:end">Save goal</button>
+    </div>
+  </section>
+
+  <!-- Weight -->
+  <section class="card" aria-label="Weight log">
+    <h2>⚖️ Weight (optional)</h2>
+    <div class="row">
+      <div class="grow"><label for="weightInput">Weight today (kg)</label>
+        <input type="number" id="weightInput" min="20" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 68.5"></div>
+      <button id="saveWeight" style="align-self:end">Save</button>
+    </div>
+    <p class="small muted" id="weightTrend"></p>
+    <div id="weightList"></div>
+  </section>
+
+  <!-- Badges -->
+  <section class="card" aria-label="Badges">
+    <h2>🏆 Badges</h2>
+    <div class="badges" id="badgeGrid"></div>
+  </section>
+
+  <!-- History -->
+  <section class="card" aria-label="History">
+    <h2>📅 Last 5 weeks</h2>
+    <div class="history" id="historyGrid"></div>
+    <p class="small muted">Green = workout done · amber = partly done · tap a square to open that day.</p>
+  </section>
+
+  <!-- Backup -->
+  <section class="card" aria-label="Backup">
+    <h2>💾 Your data</h2>
+    <p class="small muted">Everything — workouts, food, weight, XP, levels, badges — is stored only
+    in this browser on this device. No account, no tracking, nothing leaves your phone.
+    Export a backup now and then, especially before clearing browser data or switching phones.</p>
+    <div class="row">
+      <button id="exportBtn">⬇ Export backup</button>
+      <button id="importBtn">⬆ Import backup</button>
+      <input type="file" id="importFile" accept="application/json" hidden aria-label="Choose backup file">
+    </div>
+    <p class="small muted" id="backupMsg" role="status"></p>
+  </section>
+
+  <footer>Shot solo. Trained solo. 🎥</footer>
+</div>
+
+<!-- Guided overlay -->
+<div class="overlay" id="guided" role="dialog" aria-modal="true" aria-label="Guided workout">
+  <p class="progressdots" id="guidedProgress"></p>
+  <p class="muted" id="guidedPart"></p>
+  <p class="guidedname" id="guidedName"></p>
+  <p class="exmeta" id="guidedMeta"></p>
+  <p class="cue" id="guidedCue" style="max-width:420px"></p>
+  <p class="timer" id="guidedTimer" aria-live="off">0:30</p>
+  <div class="row" style="justify-content:center">
+    <button id="gBack">← Back</button>
+    <button class="primary" id="gPause">⏸ Pause</button>
+    <button id="gSkip">Skip →</button>
+  </div>
+  <p><button class="ghost" id="gExit">✕ Exit guided mode</button></p>
+</div>
+
+<!-- Level up -->
+<div class="levelup" id="levelUp" role="dialog" aria-modal="true" aria-label="Level up">
+  <div class="inner">
+    <span class="avatar" id="levelUpAvatar">⭐</span>
+    <h2 style="font-size:2.2rem;margin:.2em 0">LEVEL UP!</h2>
+    <p id="levelUpText" style="font-size:1.2rem"></p>
+    <button class="primary" id="levelUpClose">Let's go 🎬</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+/* ================= Data ================= */
+var STORE_KEY = 'mubi-fitness-quest-v1';
+
+var ROUTINE = [
+  { part:'🌿 Mobility', items:[
+    {id:'neck',      name:'Neck stretch',        meta:'30s each side', secs:60, cue:'Ear toward shoulder, gentle. Switch sides halfway.'},
+    {id:'shoulder',  name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.'},
+    {id:'chest',     name:'Chest opener',        meta:'30s',           secs:30, cue:'Hands behind back or on a door frame, open the chest. Editing posture, undone.'},
+    {id:'thoracic',  name:'Thoracic rotation',   meta:'8 each side',   secs:45, cue:'On all fours, one hand behind head, rotate elbow to the sky.'},
+    {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.'},
+    {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.'},
+    {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
+    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Wall push, back heel down. Rider legs, thank you.'}
+  ]},
+  { part:'💪 Strength — 2 rounds', rounds:2, items:[
+    {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
+    {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: wall or knees down. Body in one straight line.'},
+    {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.'},
+    {id:'lunges',  name:'Reverse lunges',meta:'8 each side',  secs:60, cue:'Step back, torso tall, front knee steady.'},
+    {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.'}
+  ]},
+  { part:'🌙 Cool-down', items:[
+    {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
+    {id:'fold',       name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
+    {id:'breathing',  name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
+  ]}
+];
+var ALL_EX = [];
+ROUTINE.forEach(function(g){ g.items.forEach(function(it){ ALL_EX.push(it.id); }); });
+
+var FOODS = [
+  ['Idli (2 pc)',120],['Dosa (plain)',170],['Masala dosa',250],['Sambar rice (1 plate)',420],
+  ['Curd rice (1 plate)',350],['Lemon rice (1 plate)',400],['Chicken biryani (1 plate)',600],
+  ['Veg biryani (1 plate)',500],['Chapati (1 pc)',100],['Dal (1 bowl)',180],
+  ['Paneer curry (1 bowl)',320],['Egg, boiled (1)',75],['Egg omelette (2 eggs)',180],
+  ['Chicken curry (1 bowl)',300],['Fish curry (1 bowl)',260],['Banana (1)',105],
+  ['Apple (1)',95],['Milk (1 glass, 250ml)',150],['Curd (1 bowl)',100],
+  ['Filter coffee with sugar',80],['Tea with milk & sugar',90],['Oats with milk (1 bowl)',300],
+  ['Peanut butter toast (1 slice)',220],['Upma (1 plate)',280],['Pongal (1 plate)',380],
+  ['Poori (2 pc) + aloo',420],['Parotta (1 pc)',300],['White rice (1 cup cooked)',200],
+  ['Brown rice (1 cup cooked)',215],['Sambar (1 bowl)',120],['Rasam (1 bowl)',60],
+  ['Mixed veg poriyal (1 bowl)',140],['Groundnuts (small handful)',170],
+  ['Protein shake / whey (1 scoop)',120],['Biscuits (4 pc)',180],['Chocolate (small bar)',230]
+];
+
+var LEVELS = [
+  [0,'🌱','Extra'],[100,'🎒','Runner'],[250,'🎧','Boom Operator'],[450,'💡','Gaffer'],
+  [700,'📷','Camera Assistant'],[1000,'🎥','Cinematographer'],[1400,'✂️','Editor'],
+  [1900,'🎬','Director'],[2500,'🏍️','Action Hero'],[3300,'⭐','Star'],
+  [4300,'👑','Legend'],[5600,'🐉','Final Boss of Fitness']
+];
+
+var BADGES = [
+  {id:'first',    icon:'🎬', name:'First Take',      desc:'Finish your first workout', test:function(s){return s.totalDone>=1;}},
+  {id:'streak3',  icon:'🔥', name:'On a Roll',       desc:'3-day streak',              test:function(s){return s.bestStreak>=3;}},
+  {id:'streak7',  icon:'🌋', name:'Week of Fire',    desc:'7-day streak',              test:function(s){return s.bestStreak>=7;}},
+  {id:'streak30', icon:'☀️', name:'Unstoppable',     desc:'30-day streak',             test:function(s){return s.bestStreak>=30;}},
+  {id:'push100',  icon:'💪', name:'100 Push-ups',    desc:'100 push-ups total',        test:function(s){return s.pushups>=100;}},
+  {id:'push500',  icon:'🦍', name:'500 Push-ups',    desc:'500 push-ups total',        test:function(s){return s.pushups>=500;}},
+  {id:'squat500', icon:'🦵', name:'500 Squats',      desc:'500 squats total',          test:function(s){return s.squats>=500;}},
+  {id:'food7',    icon:'🍛', name:'Food Logger',     desc:'Log food on 7 days',        test:function(s){return s.foodDays>=7;}},
+  {id:'days10',   icon:'🎞️', name:'10 Workouts',     desc:'10 workouts done',          test:function(s){return s.totalDone>=10;}},
+  {id:'days50',   icon:'🏆', name:'50 Workouts',     desc:'50 workouts done',          test:function(s){return s.totalDone>=50;}},
+  {id:'level5',   icon:'📷', name:'Crew Member',     desc:'Reach level 5',             test:function(s){return s.level>=5;}},
+  {id:'level8',   icon:'🎬', name:'Director',        desc:'Reach level 8',             test:function(s){return s.level>=8;}}
+];
+
+var QUESTS = [
+  {id:'mobility', icon:'🌿', name:'Warm-up act',      desc:'Finish all mobility exercises', xp:20,
+   test:function(d){ return ROUTINE[0].items.every(function(it){return d.checks[it.id];}); }},
+  {id:'strength', icon:'💪', name:'Main scene',       desc:'Finish all strength exercises', xp:30,
+   test:function(d){ return ROUTINE[1].items.every(function(it){return d.checks[it.id];}); }},
+  {id:'fullday',  icon:'🎬', name:"That's a wrap",    desc:'Complete the full routine',     xp:50,
+   test:function(d){ return isDone(d); }},
+  {id:'logfood',  icon:'🍛', name:'Fuel check',       desc:'Log at least 3 foods today',    xp:15,
+   test:function(d){ return d.foods.length>=3; }},
+  {id:'protein',  icon:'🥚', name:'Protein cameo',    desc:'Eat something with protein (egg, paneer, chicken, dal, milk, curd, whey…)', xp:10,
+   test:function(d){ return d.foods.some(function(f){
+     return /egg|paneer|chicken|dal|milk|curd|whey|protein|fish|peanut/i.test(f.name); }); }},
+  {id:'undergoal',icon:'🎯', name:'On budget',        desc:'Finish the day at or under your calorie goal (with food logged)', xp:20,
+   test:function(d,goal){ var t=dayKcal(d); return t>0 && t<=goal; }}
+];
+
+/* ================= State ================= */
+function defaultState(){ return {days:{}, goal:2000, xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}}; }
+var state = load();
+function load(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(raw){ var s = JSON.parse(raw); var d = defaultState();
+      for(var k in d){ if(s[k]===undefined) s[k]=d[k]; } return s; }
+  }catch(e){}
+  return defaultState();
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+
+function todayStr(){ return fmtDate(new Date()); }
+function fmtDate(dt){
+  var m=('0'+(dt.getMonth()+1)).slice(-2), d=('0'+dt.getDate()).slice(-2);
+  return dt.getFullYear()+'-'+m+'-'+d;
+}
+function parseDate(s){ var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); }
+function addDays(s,n){ var dt=parseDate(s); dt.setDate(dt.getDate()+n); return fmtDate(dt); }
+
+var selected = todayStr();
+function day(date){
+  if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false};
+  var d = state.days[date];
+  if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
+  return d;
+}
+function peekDay(date){ return state.days[date] || {checks:{},foods:[],weight:null,doneFlag:false}; }
+function checkedCount(d){ return ALL_EX.filter(function(id){return d.checks[id];}).length; }
+function isDone(d){ return !!d.doneFlag || checkedCount(d)===ALL_EX.length; }
+function dayKcal(d){ return Math.round(d.foods.reduce(function(a,f){return a+f.kcal*f.qty;},0)); }
+
+/* ================= XP / levels / badges ================= */
+function levelInfo(xp){
+  var lvl=1, cur=LEVELS[0], next=null;
+  for(var i=0;i<LEVELS.length;i++){
+    if(xp>=LEVELS[i][0]){ lvl=i+1; cur=LEVELS[i]; next=LEVELS[i+1]||null; }
+  }
+  return {level:lvl, icon:cur[1], title:cur[2], floor:cur[0],
+          nextAt: next?next[0]:null, nextTitle: next?next[2]:null};
+}
+function stats(){
+  var totalDone=0, foodDays=0, pushups=0, squats=0;
+  Object.keys(state.days).forEach(function(date){
+    var d=peekDay(date);
+    if(isDone(d)) totalDone++;
+    if(d.foods.length) foodDays++;
+    if(d.checks.pushups) pushups += 16;   /* 8 reps x 2 rounds */
+    if(d.checks.squats)  squats  += 24;   /* 12 reps x 2 rounds */
+  });
+  /* streaks */
+  var streak=0, cursor=todayStr();
+  if(!isDone(peekDay(cursor))) cursor=addDays(cursor,-1);
+  while(isDone(peekDay(cursor))){ streak++; cursor=addDays(cursor,-1); }
+  var best=0, run=0, dates=Object.keys(state.days).sort();
+  var prev=null;
+  dates.forEach(function(date){
+    if(isDone(peekDay(date))){
+      run = (prev && addDays(prev,1)===date) ? run+1 : 1;
+      if(run>best) best=run; prev=date;
+    } else { run=0; prev=null; }
+  });
+  if(streak>best) best=streak;
+  return {totalDone:totalDone, foodDays:foodDays, pushups:pushups, squats:squats,
+          streak:streak, bestStreak:best, level:levelInfo(state.xp).level};
+}
+function awardXP(amount, reason){
+  var before = levelInfo(state.xp).level;
+  state.xp += amount;
+  var after = levelInfo(state.xp);
+  toast('+'+amount+' XP · '+reason);
+  if(after.level>before){
+    document.getElementById('levelUpAvatar').textContent = after.icon;
+    document.getElementById('levelUpText').textContent =
+      'Level '+after.level+' · '+after.title+' — the production is levelling up!';
+    document.getElementById('levelUp').classList.add('open');
+    confetti();
+  }
+  save();
+}
+function checkBadges(){
+  var s=stats(), fresh=[];
+  BADGES.forEach(function(b){
+    if(!state.badges[b.id] && b.test(s)){ state.badges[b.id]=todayStr(); fresh.push(b); }
+  });
+  if(fresh.length){
+    save();
+    fresh.forEach(function(b,i){
+      setTimeout(function(){ toast('🏆 Badge unlocked: '+b.name+'!'); confetti(); }, i*900);
+    });
+  }
+}
+function checkQuests(date){
+  var d=day(date);
+  QUESTS.forEach(function(q){
+    var key=date+':'+q.id;
+    if(!state.questXp[key] && q.test(d, state.goal)){
+      state.questXp[key]=true;
+      awardXP(q.xp, 'Quest: '+q.name);
+    }
+  });
+}
+function afterChange(date){
+  checkQuests(date); checkBadges(); save(); render();
+}
+
+/* ================= Rendering ================= */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+function render(){
+  var d=day(selected), s=stats(), li=levelInfo(state.xp);
+  $('avatar').textContent=li.icon;
+  $('levelTitle').textContent='Level '+li.level+' · '+li.title;
+  var pct = li.nextAt ? Math.min(100, Math.round((state.xp-li.floor)/(li.nextAt-li.floor)*100)) : 100;
+  $('xpFill').style.width=pct+'%';
+  $('xpBarWrap').setAttribute('aria-valuenow',pct);
+  $('xpText').textContent = li.nextAt
+    ? state.xp+' XP · '+(li.nextAt-state.xp)+' XP to Level '+(li.level+1)+' ('+li.nextTitle+')'
+    : state.xp+' XP · Max level. Final boss defeated.';
+  $('streak').textContent=s.streak;
+  $('flame').textContent = s.streak>=7 ? '🌋' : (s.streak>0 ? '🔥' : '🕯️');
+  $('totalDays').textContent=s.totalDone;
+  $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
+  $('dateInput').value=selected;
+  renderWeek(); renderQuests(d); renderRoutine(d); renderFood(d);
+  renderWeight(); renderBadges(); renderHistory();
+}
+function renderWeek(){
+  var dt=parseDate(selected), dow=(dt.getDay()+6)%7; /* Monday=0 */
+  var monday=addDays(selected,-dow), names=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  var html='';
+  for(var i=0;i<7;i++){
+    var date=addDays(monday,i), d=peekDay(date);
+    var cls='daycell'+(isDone(d)?' done':(checkedCount(d)>0?' part':''))+(date===selected?' selected':'');
+    html+='<button class="'+cls+'" data-date="'+date+'" aria-label="'+date+'">'+
+          names[i]+'<b>'+parseDate(date).getDate()+'</b>'+(isDone(d)?'✓':'')+'</button>';
+  }
+  $('weekView').innerHTML=html;
+  Array.prototype.forEach.call($('weekView').children,function(el){
+    el.addEventListener('click',function(){ selected=el.getAttribute('data-date'); render(); });
+  });
+}
+function renderQuests(d){
+  $('questList').innerHTML=QUESTS.map(function(q){
+    var done=q.test(d,state.goal);
+    return '<div class="quest'+(done?' done':'')+'"><span class="icon">'+q.icon+'</span>'+
+      '<div><div class="qname"><b>'+esc(q.name)+'</b>'+(done?' ✓':'')+'</div>'+
+      '<div class="small muted">'+esc(q.desc)+'</div></div>'+
+      '<span class="xpchip">+'+q.xp+' XP</span></div>';
+  }).join('');
+}
+function renderRoutine(d){
+  var html='';
+  ROUTINE.forEach(function(g){
+    html+='<h3>'+esc(g.part)+'</h3>';
+    g.items.forEach(function(it){
+      var on=!!d.checks[it.id];
+      html+='<button class="ex'+(on?' checked':'')+'" data-ex="'+it.id+'" aria-pressed="'+on+
+        '" aria-label="'+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
+        '<span class="box">'+(on?'✓':'')+'</span><span>'+
+        '<span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
+        '<span class="cue">'+esc(it.cue)+'</span></span></button>';
+    });
+  });
+  $('routineList').innerHTML=html;
+  Array.prototype.forEach.call($('routineList').querySelectorAll('.ex'),function(el){
+    el.addEventListener('click',function(){ toggleExercise(el.getAttribute('data-ex')); });
+  });
+  var n=checkedCount(d);
+  $('dayStatus').textContent = isDone(d)
+    ? '🎬 Day complete. That\'s a wrap!'
+    : n+' of '+ALL_EX.length+' exercises done'+(selected===todayStr()?' today.':' on this day.');
+}
+function renderFood(d){
+  var total=dayKcal(d);
+  $('kcalTotal').textContent=total;
+  $('kcalGoalText').textContent=state.goal;
+  var left=state.goal-total;
+  $('kcalLeft').textContent = left>=0 ? '· '+left+' kcal left' : '· '+(-left)+' kcal over (no drama, tomorrow is a new scene)';
+  var fill=$('kcalFill');
+  fill.style.width=Math.min(100,total/state.goal*100)+'%';
+  fill.className='kcalfill'+(total>state.goal?' over':'');
+  $('goalInput').value=state.goal;
+  if(!d.foods.length){
+    $('foodList').innerHTML='<p class="muted small">Nothing logged yet. Every hero needs fuel. 🍛</p>';
+    return;
+  }
+  $('foodList').innerHTML=d.foods.map(function(f,i){
+    return '<div class="foodrow"><div class="grow"><b>'+esc(f.name)+'</b>'+
+      (f.qty!==1?' <span class="muted">× '+f.qty+'</span>':'')+'</div>'+
+      '<span>'+Math.round(f.kcal*f.qty)+' kcal</span>'+
+      '<button class="del" data-del="'+i+'" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
+  }).join('');
+  Array.prototype.forEach.call($('foodList').querySelectorAll('[data-del]'),function(el){
+    el.addEventListener('click',function(){
+      day(selected).foods.splice(+el.getAttribute('data-del'),1);
+      save(); render();
+    });
+  });
+}
+function renderWeight(){
+  var entries=Object.keys(state.days).sort().filter(function(date){
+    return peekDay(date).weight; }).map(function(date){
+      return {date:date, kg:peekDay(date).weight}; });
+  var cur=peekDay(selected).weight;
+  $('weightInput').value=cur||'';
+  if(entries.length>=2){
+    var diff=(entries[entries.length-1].kg-entries[0].kg).toFixed(1);
+    $('weightTrend').textContent='From '+entries[0].kg+' kg ('+entries[0].date+') to '+
+      entries[entries.length-1].kg+' kg — '+(diff>0?'+':'')+diff+' kg overall. Trend matters, single days don\'t.';
+  } else if(entries.length===1){
+    $('weightTrend').textContent='One entry logged. Add another in a week or so to see a trend.';
+  } else $('weightTrend').textContent='No entries yet — totally optional.';
+  $('weightList').innerHTML=entries.slice(-7).reverse().map(function(e){
+    return '<div class="foodrow"><span class="grow">'+e.date+'</span><b>'+e.kg+' kg</b></div>';
+  }).join('');
+}
+function renderBadges(){
+  $('badgeGrid').innerHTML=BADGES.map(function(b){
+    var un=!!state.badges[b.id];
+    return '<div class="badge'+(un?' unlocked':'')+'" title="'+esc(b.desc)+'">'+
+      '<span class="icon">'+b.icon+'</span><b class="small">'+esc(b.name)+'</b>'+
+      '<span>'+esc(b.desc)+(un?' · '+state.badges[b.id]:'')+'</span></div>';
+  }).join('');
+}
+function renderHistory(){
+  var html='', start=addDays(todayStr(),-34);
+  for(var i=0;i<35;i++){
+    var date=addDays(start,i), d=peekDay(date);
+    var cls=isDone(d)?'done':(checkedCount(d)>0?'part':'');
+    html+='<div class="'+cls+'" data-date="'+date+'" title="'+date+'" role="button" tabindex="0" aria-label="'+date+'">'+
+          parseDate(date).getDate()+'</div>';
+  }
+  $('historyGrid').innerHTML=html;
+  Array.prototype.forEach.call($('historyGrid').children,function(el){
+    function go(){ selected=el.getAttribute('data-date'); render(); window.scrollTo({top:0,behavior:'smooth'}); }
+    el.addEventListener('click',go);
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); }});
+  });
+}
+
+/* ================= Actions ================= */
+function toggleExercise(id){
+  var d=day(selected), wasDone=isDone(d);
+  d.checks[id]=!d.checks[id];
+  if(d.checks[id]){
+    var key=selected+':'+id;
+    if(!state.exXp[key]){ state.exXp[key]=true; awardXP(5,'Exercise done'); }
+  }
+  if(!wasDone && isDone(d)) celebrateDay();
+  afterChange(selected);
+}
+function celebrateDay(){
+  confetti();
+  toast('🎬 Day complete! That\'s a wrap, hero.');
+}
+$('markDone').addEventListener('click',function(){
+  var d=day(selected), wasDone=isDone(d);
+  ALL_EX.forEach(function(id){
+    if(!d.checks[id]){
+      d.checks[id]=true;
+      var key=selected+':'+id;
+      if(!state.exXp[key]){ state.exXp[key]=true; state.xp+=5; }
+    }
+  });
+  d.doneFlag=true;
+  if(!wasDone) celebrateDay();
+  afterChange(selected);
+});
+$('clearDay').addEventListener('click',function(){
+  var d=day(selected); d.checks={}; d.doneFlag=false; save(); render();
+});
+$('prevDay').addEventListener('click',function(){ selected=addDays(selected,-1); render(); });
+$('nextDay').addEventListener('click',function(){ selected=addDays(selected,1); render(); });
+$('todayBtn').addEventListener('click',function(){ selected=todayStr(); render(); });
+$('dateInput').addEventListener('change',function(){
+  if(this.value){ selected=this.value; render(); }
+});
+
+/* Food */
+(function initFoods(){
+  $('foodSelect').innerHTML=FOODS.map(function(f,i){
+    return '<option value="'+i+'">'+esc(f[0])+' — ~'+f[1]+' kcal</option>';
+  }).join('');
+})();
+function addFoodEntry(name,kcal,qty){
+  day(selected).foods.push({name:name,kcal:kcal,qty:qty});
+  var key=selected+':food'+day(selected).foods.length;
+  if(!state.foodXp[selected]){ state.foodXp[selected]=true; awardXP(5,'First food logged'); }
+  afterChange(selected);
+}
+$('addFood').addEventListener('click',function(){
+  var f=FOODS[+$('foodSelect').value];
+  var qty=parseFloat($('foodQty').value)||1;
+  addFoodEntry(f[0],f[1],qty);
+});
+$('addCustom').addEventListener('click',function(){
+  var name=$('customName').value.trim(), kcal=parseFloat($('customKcal').value);
+  if(!name||!(kcal>=0)){ toast('Give the food a name and calories first'); return; }
+  $('customName').value=''; $('customKcal').value='';
+  addFoodEntry(name,kcal,1);
+});
+$('saveGoal').addEventListener('click',function(){
+  var g=parseInt($('goalInput').value,10);
+  if(g>=800){ state.goal=g; save(); render(); toast('🎯 Goal set to '+g+' kcal'); }
+});
+$('saveWeight').addEventListener('click',function(){
+  var w=parseFloat($('weightInput').value);
+  if(w>=20&&w<=300){ day(selected).weight=w; save(); render(); toast('⚖️ Weight saved'); }
+  else toast('Enter a weight in kg, e.g. 68.5');
+});
+
+/* Backup */
+$('exportBtn').addEventListener('click',function(){
+  var blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='fitness-quest-backup-'+todayStr()+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); },2000);
+  $('backupMsg').textContent='Backup downloaded. Keep it somewhere safe. 💾';
+});
+$('importBtn').addEventListener('click',function(){ $('importFile').click(); });
+$('importFile').addEventListener('change',function(){
+  var file=this.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var s=JSON.parse(reader.result);
+      if(!s||typeof s!=='object'||!s.days) throw new Error('bad file');
+      var d=defaultState();
+      for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+      state=s; save(); selected=todayStr(); render();
+      $('backupMsg').textContent='Backup restored — XP, badges and all. Welcome back, hero. 🎬';
+    }catch(e){
+      $('backupMsg').textContent='That file doesn\'t look like a Fitness Quest backup. Nothing was changed.';
+    }
+  };
+  reader.readAsText(file);
+  this.value='';
+});
+
+/* ================= Guided mode ================= */
+var guidedSteps=[], gIndex=0, gLeft=0, gTimer=null, gPaused=false;
+function buildSteps(){
+  var steps=[];
+  ROUTINE.forEach(function(g){
+    var rounds=g.rounds||1;
+    for(var r=1;r<=rounds;r++){
+      g.items.forEach(function(it){
+        steps.push({id:it.id,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
+                    part:g.part+(rounds>1?' · Round '+r+' of '+rounds:'')});
+      });
+    }
+  });
+  return steps;
+}
+function beep(){
+  try{
+    var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.frequency.value=880; o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(.15,ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);
+    o.start(); o.stop(ctx.currentTime+.4);
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate(120);
+}
+function fmtSecs(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
+function showStep(){
+  var st=guidedSteps[gIndex];
+  if(!st){ finishGuided(); return; }
+  $('guidedPart').textContent=st.part;
+  $('guidedName').textContent=st.name;
+  $('guidedMeta').textContent=st.meta;
+  $('guidedCue').textContent=st.cue;
+  $('guidedProgress').textContent='Step '+(gIndex+1)+' of '+guidedSteps.length;
+  gLeft=st.secs; $('guidedTimer').textContent=fmtSecs(gLeft);
+}
+function tick(){
+  if(gPaused) return;
+  gLeft--;
+  if(gLeft<=0){ advance(true); return; }
+  $('guidedTimer').textContent=fmtSecs(gLeft);
+}
+function advance(auto){
+  var st=guidedSteps[gIndex];
+  if(st && auto){
+    var d=day(selected);
+    if(!d.checks[st.id]){
+      d.checks[st.id]=true;
+      var key=selected+':'+st.id;
+      if(!state.exXp[key]){ state.exXp[key]=true; state.xp+=5; }
+      save();
+    }
+    beep();
+  }
+  gIndex++;
+  if(gIndex>=guidedSteps.length){ finishGuided(); return; }
+  showStep();
+}
+function finishGuided(){
+  stopTimer();
+  $('guided').classList.remove('open');
+  var d=day(selected);
+  if(isDone(d)) celebrateDay();
+  afterChange(selected);
+}
+function stopTimer(){ if(gTimer){ clearInterval(gTimer); gTimer=null; } }
+$('startGuided').addEventListener('click',function(){
+  guidedSteps=buildSteps(); gIndex=0; gPaused=false;
+  $('gPause').textContent='⏸ Pause';
+  $('guided').classList.add('open');
+  showStep(); stopTimer(); gTimer=setInterval(tick,1000);
+});
+$('gPause').addEventListener('click',function(){
+  gPaused=!gPaused;
+  this.textContent=gPaused?'▶ Resume':'⏸ Pause';
+});
+$('gSkip').addEventListener('click',function(){ advance(false); });
+$('gBack').addEventListener('click',function(){
+  if(gIndex>0){ gIndex--; showStep(); }
+});
+$('gExit').addEventListener('click',function(){
+  stopTimer(); $('guided').classList.remove('open'); afterChange(selected);
+});
+$('levelUpClose').addEventListener('click',function(){
+  $('levelUp').classList.remove('open');
+});
+
+/* ================= Juice ================= */
+var toastTimer=null;
+function toast(msg){
+  var t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){ t.classList.remove('show'); },2600);
+}
+function confetti(){
+  var pieces=['🎉','⭐','🎬','🔥','✨','🍛','💪'];
+  for(var i=0;i<36;i++){
+    var el=document.createElement('span');
+    el.className='confetti';
+    el.textContent=pieces[Math.floor(Math.random()*pieces.length)];
+    el.style.left=(Math.random()*100)+'vw';
+    el.style.animationDuration=(1.6+Math.random()*1.8)+'s';
+    el.style.animationDelay=(Math.random()*.5)+'s';
+    document.body.appendChild(el);
+    (function(node){ setTimeout(function(){ node.remove(); },4200); })(el);
+  }
+}
+
+render();
+</script>
+</body>
+</html>
