@@ -1134,7 +1134,7 @@ function advance(auto){
   }
   gIndex++;
   if(gIndex>=guidedSteps.length){ finishGuided(); return; }
-  showReady(5);
+  showReady(10);
 }
 function finishGuided(){
   stopTimer();
@@ -1148,7 +1148,7 @@ $('startGuided').addEventListener('click',function(){
   guidedSteps=buildSteps(); gIndex=0; gPaused=false;
   $('gPause').textContent='⏸ Intermission';
   $('guided').classList.add('open');
-  showReady(3); stopTimer(); gTimer=setInterval(tick,1000);
+  showReady(5); stopTimer(); gTimer=setInterval(tick,1000);
 });
 $('gPause').addEventListener('click',function(){
   gPaused=!gPaused;
