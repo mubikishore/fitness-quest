@@ -175,6 +175,14 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 /* Minimal food page */
 /* Food search */
 #foodSearch{width:100%;font-size:1.1rem;padding:16px;box-sizing:border-box}
+.mealbanner{border:1px solid #dcbd85;background:#fdf3e0;border-radius:14px;
+  padding:12px 14px;margin:0 0 12px}
+.mealbanner .mbtitle{font-weight:700;font-size:1.05rem}
+.mealbanner .mbsub{color:var(--muted);font-size:.88rem;margin:2px 0 0}
+.mealbanner .mbrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.mealbanner .mbrow button{flex:1;min-height:44px;padding:10px 8px;white-space:nowrap}
+.mealtag{color:#3f6b35;font-size:.78rem;font-weight:700;white-space:nowrap}
+.planrow .planauto{max-width:36%;overflow:hidden;text-overflow:ellipsis}
 .foodresults{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f7efdd}
 .foodresults:empty{display:none}
 .foodhit{display:flex;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);
@@ -592,6 +600,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Food -->
   <section class="card" aria-label="Food and calories">
     <h2>🍛 What did you eat?</h2>
+    <div class="mealbanner" id="mealBanner" hidden></div>
     <input type="search" id="foodSearch" placeholder="🔍 Type to search — idli, murukku, coffee…" aria-label="Search food" autocomplete="off">
     <div class="foodresults" id="foodResults"></div>
     <div id="foodPicked" hidden>
@@ -1348,6 +1357,31 @@ function activityReminderDue(o){
                         : (mins>=start || mins<end);
   return !quiet;
 }
+/* Meal slots (pure): breakfast/lunch/dinner planner slots prompt for food.
+   Recognised by slot id, or by label for renamed/custom food slots.
+   Food entries may carry meal:'breakfast'|'lunch'|'dinner' (optional,
+   older entries have none and simply don't match). */
+function planMealId(slot){
+  if(!slot) return null;
+  var id=String(slot.id||'').toLowerCase();
+  if(id==='breakfast'||id==='lunch'||id==='dinner') return id;
+  if(slot.kind==='food'){
+    var label=String(slot.label||'').toLowerCase();
+    if(label.indexOf('breakfast')>=0) return 'breakfast';
+    if(label.indexOf('lunch')>=0) return 'lunch';
+    if(label.indexOf('dinner')>=0) return 'dinner';
+  }
+  return null;
+}
+function mealFoods(foods, meal){
+  if(!meal) return [];
+  return (foods||[]).filter(function(f){ return f && f.meal===meal; });
+}
+function mealName(meal){
+  return meal==='breakfast'?'🍳 Breakfast'
+       : meal==='lunch'?'🍛 Lunch'
+       : meal==='dinner'?'🍽️ Dinner' : '🍛 Meal';
+}
 /* PLAN-LOGIC-END */
 
 /* ================= State ================= */
@@ -1643,6 +1677,7 @@ function render(){
   renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderPlan();
   renderWaterHome();
   renderWeight(); renderBadges(); renderHistory();
+  renderMealBanner();
 }
 function renderWeek(){
   var dt=parseDate(selected), dow=(dt.getDay()+6)%7; /* Monday=0 */
@@ -2061,6 +2096,8 @@ function planAutoDone(slot,date){
     return !!((rec&&rec.done)||isDone(d,date));
   }
   if(slot.kind==='walk') return (d.walk||0)>=10;
+  var meal=planMealId(slot);
+  if(meal) return mealFoods(d.foods,meal).length>0;
   if(slot.kind==='journal') return !!((state.journal||{})[date]||'').trim();
   return false;
 }
@@ -2117,6 +2154,75 @@ function setPlanStatus(id,status,date){ /* status done|skip|null(clear) */
   else delete state.planLog[date][id];
   checkPlan(date); save(); render();
 }
+/* Meal prompt: tapping ✓ Done on a breakfast/lunch/dinner slot opens the
+   Food page pre-tagged for that meal ("What did you eat?") instead of
+   ticking blind. Adding food tags the entries and auto-ticks the slot
+   (+XP via checkPlan). Skip still skips without food. If the meal is
+   already logged (tagged), tick directly and show what was logged. */
+var pendingMeal=null; /* {slotId, meal, date, from} transient, not saved */
+function planDoneTap(slot,date,from){
+  date=date||selected;
+  var meal=planMealId(slot);
+  if(!meal){ setPlanStatus(slot.id,'done',date); return; }
+  var logged=mealFoods(peekDay(date).foods,meal);
+  if(logged.length){
+    setPlanStatus(slot.id,'done',date);
+    toast('✓ '+mealName(meal)+' already logged: '+
+      logged.map(function(f){return f.name;}).join(', '));
+    return;
+  }
+  pendingMeal={slotId:slot.id,meal:meal,date:date,from:from||'page-plan'};
+  selected=date;
+  showPage('page-food');
+  render();
+  renderMealBanner();
+  var search=$('foodSearch'); if(search) search.focus();
+}
+function clearPendingMeal(){ pendingMeal=null; renderMealBanner(); }
+function renderMealBanner(){
+  var box=$('mealBanner'); if(!box) return;
+  if(!pendingMeal || pendingMeal.date!==selected){ box.hidden=true; return; }
+  var d=peekDay(selected);
+  var logged=mealFoods(d.foods,pendingMeal.meal);
+  var other=(d.foods||[]).filter(function(f){ return f.meal!==pendingMeal.meal; });
+  var html='<div class="mbtitle">'+mealName(pendingMeal.meal)+
+    (logged.length?' ✓ logged':' — what did you eat?')+'</div>';
+  if(logged.length)
+    html+='<p class="mbsub">'+esc(logged.map(function(f){
+      return f.name+(f.qty!==1?' × '+f.qty:''); }).join(', '))+
+      ' · slot ticked ✓ Add more below if needed.</p>';
+  else
+    html+='<p class="mbsub">Search and add it below — the planner slot '+
+      'ticks itself. No food, no tick.</p>'+
+      (other.length?'<p class="mbsub">Already in today\'s log: '+
+        esc(other.map(function(f){return f.name;}).join(', '))+'</p>':'');
+  html+='<div class="mbrow">';
+  if(logged.length)
+    html+='<button class="primary" id="mealBannerDone">✓ Done</button>';
+  else{
+    if(other.length)
+      html+='<button class="primary" id="mealBannerAlready">✓ Already logged</button>';
+    html+='<button id="mealBannerSkip">⏭ Skip meal</button>';
+  }
+  html+='<button id="mealBannerClose" aria-label="Close meal prompt">✕</button></div>';
+  box.innerHTML=html; box.hidden=false;
+  function back(){ var from=pendingMeal.from; clearPendingMeal(); showPage(from); }
+  var doneBtn=$('mealBannerDone'), alreadyBtn=$('mealBannerAlready'),
+      skipBtn=$('mealBannerSkip'), closeBtn=$('mealBannerClose');
+  if(doneBtn) doneBtn.addEventListener('click',back);
+  if(alreadyBtn) alreadyBtn.addEventListener('click',function(){
+    var pm=pendingMeal;
+    setPlanStatus(pm.slotId,'done',pm.date);
+    toast('✓ '+mealName(pm.meal)+' ticked from today\'s log');
+    back();
+  });
+  if(skipBtn) skipBtn.addEventListener('click',function(){
+    var pm=pendingMeal;
+    setPlanStatus(pm.slotId,'skip',pm.date);
+    back();
+  });
+  if(closeBtn) closeBtn.addEventListener('click',clearPendingMeal);
+}
 function planDateLabel(date){
   var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   var dt=parseDate(date);
@@ -2168,7 +2274,10 @@ function renderPlan(){
   box.innerHTML=html;
   Array.prototype.forEach.call(box.querySelectorAll('[data-plan-now]'),function(el){
     el.addEventListener('click',function(){
-      if(pick.current) setPlanStatus(pick.current.id,el.getAttribute('data-plan-now'));
+      if(!pick.current) return;
+      if(el.getAttribute('data-plan-now')==='done')
+        planDoneTap(pick.current,selected,'page-plan');
+      else setPlanStatus(pick.current.id,'skip');
     });
   });
   /* journal list */
@@ -2181,8 +2290,14 @@ function renderPlan(){
     return '<div class="planrow '+slot.status+(isNow?' now':'')+'">'+
       '<span class="ptime">'+fmtHM(slot.mins)+'</span>'+
       '<span class="plabel">'+mark+' '+esc(slot.label)+'</span>'+
-      (slot.auto?'<span class="planauto">✓ auto</span>'
-        :planAutoSkipped(selected,slot.id)?'<span class="planauto">⏭ auto</span>':'')+
+      (function(){
+        var meal=planMealId(slot);
+        var logged=meal?mealFoods(peekDay(selected).foods,meal):[];
+        if(logged.length) return '<span class="planauto">🍛 '+
+          esc(logged.map(function(f){return f.name;}).join(', '))+'</span>';
+        return slot.auto?'<span class="planauto">✓ auto</span>'
+          :planAutoSkipped(selected,slot.id)?'<span class="planauto">⏭ auto</span>':'';
+      })()+
       '<button class="planmark'+(slot.manual==='done'?' on-done':'')+'" data-plan-done="'+esc(slot.id)+'" '+
         'aria-label="Mark done: '+esc(slot.label)+'" aria-pressed="'+(slot.manual==='done')+'"'+
         (slot.auto?' disabled':'')+'>✓</button>'+
@@ -2193,7 +2308,9 @@ function renderPlan(){
   Array.prototype.forEach.call($('planJournalList').querySelectorAll('[data-plan-done]'),function(el){
     el.addEventListener('click',function(){
       var id=el.getAttribute('data-plan-done');
-      setPlanStatus(id,planManual(selected,id)==='done'?null:'done');
+      if(planManual(selected,id)==='done'){ setPlanStatus(id,null); return; }
+      var slot=planSlots(selected).filter(function(x){return x.id===id;})[0];
+      if(slot) planDoneTap(slot,selected,'page-plan');
     });
   });
   Array.prototype.forEach.call($('planJournalList').querySelectorAll('[data-plan-skip]'),function(el){
@@ -2283,7 +2400,7 @@ function renderPlanCompact(){
     : '⏰ Now: '+cur.label;
   $('planCompactDone').hidden=$('planCompactSkip').hidden=!cur;
   $('planCompactDone').onclick=function(e){
-    e.stopPropagation(); if(cur) setPlanStatus(cur.id,'done',today); };
+    e.stopPropagation(); if(cur) planDoneTap(cur,today,'page-home'); };
   $('planCompactSkip').onclick=function(e){
     e.stopPropagation(); if(cur) setPlanStatus(cur.id,'skip',today); };
 }
@@ -2514,7 +2631,8 @@ function renderFood(d){
   }
   $('foodList').innerHTML=d.foods.map(function(f,i){
     return '<div class="foodrow"><div class="grow"><b>'+esc(f.name)+'</b>'+
-      ((f.qty!==1||f.unit)?' <span class="muted">× '+f.qty+(f.unit?' '+esc(f.unit):'')+'</span>':'')+'</div>'+
+      ((f.qty!==1||f.unit)?' <span class="muted">× '+f.qty+(f.unit?' '+esc(f.unit):'')+'</span>':'')+
+      (f.meal?' <span class="mealtag">'+mealName(f.meal)+'</span>':'')+'</div>'+
       '<span>'+Math.round(f.kcal*f.qty)+' kcal'+
       (proteinOf(f)>0?' · '+Math.round(proteinOf(f)*f.qty)+'g':'')+'</span>'+
       '<button class="del" data-del="'+i+'" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
@@ -2684,8 +2802,13 @@ $('foodQty').addEventListener('input',function(){
     el.classList.toggle('on',+el.getAttribute('data-qty')===n);
   });
 });
+function pendingMealTag(){
+  return (pendingMeal && pendingMeal.date===selected) ? pendingMeal.meal : null;
+}
 function addFoodEntry(name,kcal,qty,protein,unit){
-  day(selected).foods.push({name:name,kcal:kcal,qty:qty,protein:protein||0,unit:unit||''});
+  var entry={name:name,kcal:kcal,qty:qty,protein:protein||0,unit:unit||''};
+  var meal=pendingMealTag(); if(meal) entry.meal=meal;
+  day(selected).foods.push(entry);
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
 }
@@ -2694,8 +2817,15 @@ $('addFood').addEventListener('click',function(){
   var f=FOODS[pickedFood];
   var qty=parseFloat($('foodQty').value)||1;
   var withAcc=(f[4]==='s' && $('accCheck').checked);
-  day(selected).foods.push({name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]});
-  if(withAcc) day(selected).foods.push({name:'Sambar + chutney',kcal:60,qty:1,protein:3,unit:'serving'});
+  var meal=pendingMealTag();
+  var entry={name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]};
+  if(meal) entry.meal=meal;
+  day(selected).foods.push(entry);
+  if(withAcc){
+    var acc={name:'Sambar + chutney',kcal:60,qty:1,protein:3,unit:'serving'};
+    if(meal) acc.meal=meal;
+    day(selected).foods.push(acc);
+  }
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
   toast('🍛 '+f[0]+' × '+qty+(withAcc?' + sambar & chutney':'')+' logged');
@@ -3146,6 +3276,9 @@ function confetti(){
 
 /* ================= Pages / navigation ================= */
 function showPage(id){
+  /* Leaving the Food page ends a meal prompt, so a later snack doesn't
+     get tagged as that meal. Opening the Food page keeps the prompt. */
+  if(id!=='page-food' && pendingMeal){ pendingMeal=null; renderMealBanner(); }
   Array.prototype.forEach.call(document.querySelectorAll('.page'),function(pg){
     pg.classList.toggle('active', pg.id===id);
   });
