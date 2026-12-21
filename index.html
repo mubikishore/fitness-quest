@@ -381,10 +381,23 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .plancompact .pclabel{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plancompact button{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;flex:none;background:var(--panel)}
 .plancompact .pcgo{color:var(--accent);font-weight:700;font-size:1.2rem}
-.plantypes{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
-.plantypes .ptlabel{font-weight:600}
-.plantypes button{flex:1;min-width:96px;padding:12px 6px;border-radius:999px;background:var(--panel);font-weight:600}
-.plantypes button.on{background:#fdeeda;border-color:var(--accent);color:var(--accent)}
+/* Activity log + month stats */
+.actcard{padding:14px 16px;margin-bottom:14px}
+.actcard h2{font-size:1.05rem;margin:0 0 10px}
+.actchips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
+.actchips button{padding:8px 11px;min-height:40px;border-radius:999px;background:#f7efdd;font-size:.9rem}
+.actlast{color:var(--muted);margin:10px 0 0}
+.actlast.again{color:var(--accent);font-weight:600}
+.actrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.actrow .actwhen{min-width:104px;color:var(--muted);font-size:.82rem}
+.actrow input{flex:1;min-width:0;padding:10px}
+.monthtoggle{display:flex;gap:8px;margin:0 0 12px}
+.monthtoggle button{flex:1;border-radius:999px;background:var(--panel);font-weight:600}
+.monthtoggle button.on{background:#fdeeda;border-color:var(--accent);color:var(--accent)}
+.actbar{margin:0 0 10px}
+.actbar .actlab{display:flex;justify-content:space-between;gap:10px;margin-bottom:4px}
+.acttrack{height:12px;background:#e9ddc9;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.actfill{height:100%;background:#f59b23;border-radius:999px}
 /* XP breakdown sheet */
 .hero{cursor:pointer}
 #xpOverlay{position:fixed;inset:0;z-index:47;background:rgba(84,64,40,.45);
@@ -428,6 +441,17 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <button id="planCompactDone" aria-label="Mark current plan slot done">✓</button>
     <button id="planCompactSkip" aria-label="Skip current plan slot">⏭</button>
     <span class="pcgo" aria-hidden="true">›</span>
+  </section>
+
+  <!-- Hourly activity log -->
+  <section class="card actcard" aria-label="What are you doing right now">
+    <h2>✍️ What are you doing right now?</h2>
+    <div class="row">
+      <div class="grow"><input type="text" id="activityInput" maxlength="60" placeholder="e.g. Editing the morning scene" autocomplete="off" aria-label="What are you doing right now"></div>
+      <button class="primary" id="activityLogBtn">Log</button>
+    </div>
+    <div class="actchips" id="activityChips"></div>
+    <p class="small actlast" id="activityLast"></p>
   </section>
 
   <!-- Sleep prompt: appears after 10 PM -->
@@ -631,12 +655,6 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 </div>
 
 <div class="page" id="page-plan">
-  <div class="plantypes" role="group" aria-label="Day type">
-    <span class="ptlabel" id="planTypeLabel">Today is:</span>
-    <button data-plantype="shoot">🎬 Shoot</button>
-    <button data-plantype="edit">💻 Edit</button>
-    <button data-plantype="rest">🌴 Rest</button>
-  </div>
   <!-- Day planner: what should I be doing now? -->
   <section class="card plancard" aria-label="Day planner">
     <div class="planhead">
@@ -656,6 +674,20 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <div class="planweek" id="planWeek" aria-label="Last 7 days plan completion"></div>
     </div>
     <div class="planeditor" id="planEditor" hidden></div>
+  </section>
+
+  <section class="card" aria-label="Activity log entries">
+    <h2>✍️ Activity log</h2>
+    <div id="activityEntries"></div>
+  </section>
+
+  <section class="card" aria-label="Activity this month">
+    <h2>📊 This month</h2>
+    <div class="monthtoggle" role="group" aria-label="Activity month">
+      <button id="actMonthThis">This month</button>
+      <button id="actMonthPrev">Last month</button>
+    </div>
+    <div id="activityMonth"></div>
   </section>
 
 </div>
@@ -1144,33 +1176,6 @@ var SUPER_DAYS = {1:'A', 3:'B', 5:'C'}; /* Mon Wed Fri (getDay) */
 
 /* ================= Day planner ================= */
 var PLAN_TRAIN_LABEL='🦸 Superman / 🧘 Routine';
-function defaultShootTemplate(){ return [
-  {id:'wake',     time:'07:30', label:'☀️ Wake + mobility', kind:'wake'},
-  {id:'breakfast',time:'08:00', label:'🍳 Breakfast',       kind:'food'},
-  {id:'pack',     time:'08:30', label:'🎒 Pack gear',       kind:'custom'},
-  {id:'shoot1',   time:'09:30', label:'🎬 Shoot',           kind:'custom'},
-  {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
-  {id:'shoot2',   time:'15:00', label:'🎬 Shoot',           kind:'custom'},
-  {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
-  {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
-  {id:'journal',  time:'22:30', label:'📓 Journal one line',kind:'journal'},
-  {id:'sleep',    time:'23:00', label:'🌙 Sleep',           kind:'sleep'}
-]; }
-function defaultRestTemplate(){ return [
-  {id:'wake',     time:'09:30', label:'☀️ Wake late',       kind:'wake'},
-  {id:'mobility', time:'10:00', label:'🧘 Mobility',        kind:'train'},
-  {id:'breakfast',time:'10:30', label:'🍳 Breakfast',       kind:'food'},
-  {id:'journal',  time:'11:30', label:'📓 Journal',         kind:'journal'},
-  {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
-  {id:'movie',    time:'15:00', label:'🎞️ Movie / Letterboxd',kind:'custom'},
-  {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
-  {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
-  {id:'sleep',    time:'22:00', label:'🌙 Sleep early',     kind:'sleep'}
-]; }
-function defaultPlanTemplates(){ return {
-  shoot:defaultShootTemplate(), edit:defaultPlanTemplate(), rest:defaultRestTemplate()
-}; }
-var PLAN_TYPES={shoot:'🎬 Shoot day',edit:'💻 Edit day',rest:'🌴 Rest day'};
 function defaultPlanTemplate(){ return [
   {id:'wake',     time:'08:30', label:'☀️ Wake + mobility', kind:'wake'},
   {id:'breakfast',time:'09:00', label:'🍳 Breakfast',       kind:'food'},
@@ -1179,7 +1184,8 @@ function defaultPlanTemplate(){ return [
   {id:'work',     time:'15:00', label:'🎬 Work / edit',     kind:'work'},
   {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
   {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
-  {id:'journal',  time:'22:30', label:'📓 Journal one line',kind:'journal'},
+  {id:'reading',  time:'21:30', label:'📖 Reading',         kind:'reading'},
+  {id:'journal',  time:'22:15', label:'📓 Journal one line',kind:'journal'},
   {id:'sleep',    time:'23:00', label:'🌙 Sleep',           kind:'sleep'}
 ]; }
 /* PLAN-LOGIC-START (pure: no DOM/state, unit-tested in Node) */
@@ -1235,8 +1241,10 @@ function planXpEligible(slots, cap){
    comes"). The last slot never auto-skips. Today only (caller checks). */
 function planAutoSkipIds(slots, now, isToday){
   if(!isToday) return [];
+  var last=slots[slots.length-1];
   return slots.filter(function(slot){
-    return slot.status==='pending' && slots.some(function(x){
+    return slot.status==='pending' && slot.kind!=='sleep' &&
+      (!last || slot.id!==last.id) && slots.some(function(x){
       return x.mins>slot.mins && x.mins<=now; });
   }).map(function(slot){ return slot.id; });
 }
@@ -1261,13 +1269,45 @@ function xpBreakdown(entries, total, today, weekStart){
           todaySum:sub(groups.today), weekSum:sub(groups.week),
           earlierSum:sub(groups.earlier), remainder:remainder, total:total};
 }
+/* Sleep auto-done: only a bedtime started that same evening (>=18:00).
+   Hours slept logged that morning describe LAST night, never tonight. */
+function planSleepAutoDone(sleepStart){
+  var mins=planMins(sleepStart);
+  return mins!==null && mins>=18*60;
+}
+/* Activity stats (pure): each log runs until the next log, capped at 3h;
+   a log with no next log counts 1h. Grouped case-insensitively. */
+function activityStats(entries, month){
+  var sorted=(entries||[]).filter(function(e){
+    return e && e.date && planMins(e.time)!==null && String(e.text||'').trim();
+  }).slice().sort(function(a,b){
+    return (a.date+' '+a.time).localeCompare(b.date+' '+b.time);
+  });
+  var groups={}, order=[], total=0;
+  sorted.forEach(function(e,i){
+    if(e.date.slice(0,7)!==month) return;
+    var start=parseDate(e.date).getTime()+planMins(e.time)*60000, hours=1;
+    if(sorted[i+1]){
+      var next=parseDate(sorted[i+1].date).getTime()+
+               planMins(sorted[i+1].time)*60000;
+      hours=Math.min(3,Math.max(0,(next-start)/3600000));
+    }
+    var text=String(e.text).trim(), key=text.toLowerCase();
+    if(!groups[key]){ groups[key]={text:text,count:0,hours:0}; order.push(key); }
+    groups[key].count++; groups[key].hours+=hours; total++;
+  });
+  var rows=order.map(function(k){
+    var g=groups[k]; g.hours=Math.round(g.hours*10)/10; return g;
+  }).sort(function(a,b){ return b.hours-a.hours || b.count-a.count; });
+  return {rows:rows,total:total,top:rows.length?rows[0]:null};
+}
 /* PLAN-LOGIC-END */
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, superman:{}, remindWater:false,
-  planTemplate:defaultPlanTemplate(), planTemplates:defaultPlanTemplates(),
-  planType:{}, planLog:{}, journal:{}, planXp:{},
+  planTemplate:defaultPlanTemplate(),
+  planLog:{}, journal:{}, planXp:{}, activityLog:[],
   updatedAt:0}; }
 var state = load();
 function load(){
@@ -1847,31 +1887,25 @@ function cleanPlanSlots(list, fallback){
     return true;
   });
 }
-function ensurePlanTemplates(){
-  if(!state.planTemplates||typeof state.planTemplates!=='object')
-    state.planTemplates=defaultPlanTemplates();
-  state.planTemplates.shoot=cleanPlanSlots(state.planTemplates.shoot,defaultShootTemplate);
-  state.planTemplates.edit =cleanPlanSlots(state.planTemplates.edit, defaultPlanTemplate);
-  state.planTemplates.rest =cleanPlanSlots(state.planTemplates.rest, defaultRestTemplate);
-  /* Migrate the old single template into the Edit day, once. */
-  if(!state.planMigratedV2){
-    if(Array.isArray(state.planTemplate) &&
-       JSON.stringify(state.planTemplate)!==JSON.stringify(defaultPlanTemplate()))
-      state.planTemplates.edit=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
-    state.planMigratedV2=true;
+function ensurePlanTemplate(){
+  if(!Array.isArray(state.activityLog)) state.activityLog=[];
+  if(!state.planMigratedV3){
+    var candidate=(state.planTemplates&&Array.isArray(state.planTemplates.edit))
+      ? state.planTemplates.edit : state.planTemplate;
+    candidate=cleanPlanSlots(candidate,defaultPlanTemplate);
+    if(!candidate.some(function(x){return x.id==='reading'||x.kind==='reading';}))
+      candidate.push({id:'reading',time:'21:30',label:'📖 Reading',kind:'reading'});
+    candidate.forEach(function(slot){
+      if(slot.id==='journal'&&slot.time==='22:30') slot.time='22:15';
+    });
+    state.planTemplate=candidate;
+    delete state.planTemplates; delete state.planType;
+    state.planMigratedV3=true;
   }
-  state.planTemplate=state.planTemplates.edit; /* keep old field in sync */
-  if(!state.planType||typeof state.planType!=='object') state.planType={};
-  return state.planTemplates;
+  state.planTemplate=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
+  return state.planTemplate;
 }
-function planTypeFor(date){
-  ensurePlanTemplates();
-  var t=state.planType[date];
-  return PLAN_TYPES[t] ? t : 'edit';
-}
-function planTemplate(date){
-  return ensurePlanTemplates()[planTypeFor(date||selected)];
-}
+function planTemplate(date){ return ensurePlanTemplate(); }
 function planLabel(slot,date){
   if(slot.kind==='train' && slot.label===PLAN_TRAIN_LABEL){
     var dayId=SUPER_DAYS[parseDate(date).getDay()];
@@ -1888,8 +1922,7 @@ function planAutoDone(slot,date){
   }
   if(slot.kind==='walk') return (d.walk||0)>=10;
   if(slot.kind==='journal') return !!((state.journal||{})[date]||'').trim();
-  if(slot.kind==='sleep')
-    return !!(d.sleepStart||(d.sleep!==null&&d.sleep!==undefined));
+  if(slot.kind==='sleep') return planSleepAutoDone(d.sleepStart);
   return false;
 }
 function planManual(date,id){
@@ -1913,8 +1946,10 @@ function checkPlan(date){
   eligible.forEach(function(id){
     grantXP(state.planXp,date+':'+id,PLAN_XP,'Plan done',true);
   });
+  var slotIds=planSlots(date).map(function(x){return x.id;});
   Object.keys(state.planXp).forEach(function(k){
-    if(k.slice(0,10)===date && eligible.indexOf(k.slice(11))<0)
+    if(k.slice(0,10)===date && slotIds.indexOf(k.slice(11))>=0 &&
+       eligible.indexOf(k.slice(11))<0)
       revokeXP(state.planXp,k,PLAN_XP,'Plan undone',true);
   });
 }
@@ -1951,7 +1986,7 @@ function planDateLabel(date){
 }
 function renderPlan(){
   autoSkipPlan();
-  renderPlanCompact(); renderPlanTypes();
+  renderPlanCompact(); renderActivity();
   var box=$('planNow'); if(!box) return;
   var slots=planSlots(selected);
   var isToday=selected===todayStr();
@@ -2053,8 +2088,7 @@ function renderPlanEditor(){
   $('planEditBtn').setAttribute('aria-expanded',planEditOpen?'true':'false');
   if(!planEditOpen) return;
   var slots=planSort(planTemplate(selected));
-  box.innerHTML='<p class="small muted" style="margin:0 0 10px">✏️ '+
-    esc(PLAN_TYPES[planTypeFor(selected)])+' template — syncs everywhere.</p>'+
+  box.innerHTML='<p class="small muted" style="margin:0 0 10px">✏️ Your regular day — syncs everywhere.</p>'+
     slots.map(function(slot){
       return '<div class="planeditrow">'+
         '<input type="time" value="'+esc(slot.time)+'" data-plan-time="'+esc(slot.id)+'" aria-label="Time for '+esc(slot.label)+'">'+
@@ -2081,9 +2115,8 @@ function renderPlanEditor(){
   Array.prototype.forEach.call(box.querySelectorAll('[data-plan-remove]'),function(el){
     el.addEventListener('click',function(){
       var id=el.getAttribute('data-plan-remove');
-      var type=planTypeFor(selected);
-      state.planTemplates[type]=planTemplate(selected).filter(function(x){return x.id!==id;});
-      /* re-check plan XP on every date (its own day type decides) */
+      state.planTemplate=planTemplate(selected).filter(function(x){return x.id!==id;});
+      /* re-check plan XP on every date; orphan XP is preserved */
       var dates={};
       Object.keys(state.planXp||{}).forEach(function(k){ dates[k.slice(0,10)]=1; });
       Object.keys(dates).forEach(function(d){ checkPlan(d); });
@@ -2115,25 +2148,6 @@ function renderPlanCompact(){
   $('planCompactSkip').onclick=function(e){
     e.stopPropagation(); if(cur) setPlanStatus(cur.id,'skip',today); };
 }
-function renderPlanTypes(){
-  var type=planTypeFor(selected);
-  $('planTypeLabel').textContent=
-    (selected===todayStr()?'Today is:':'This day is:');
-  Array.prototype.forEach.call(document.querySelectorAll('[data-plantype]'),
-    function(btn){
-      var on=btn.getAttribute('data-plantype')===type;
-      btn.classList.toggle('on',on);
-      btn.setAttribute('aria-pressed',on?'true':'false');
-    });
-}
-Array.prototype.forEach.call(document.querySelectorAll('[data-plantype]'),
-  function(btn){
-    btn.addEventListener('click',function(){
-      ensurePlanTemplates();
-      state.planType[selected]=btn.getAttribute('data-plantype');
-      checkPlan(selected); save(); render(); renderPlanEditor();
-    });
-  });
 $('planCompact').addEventListener('click',function(){ showPage('page-plan'); });
 $('planCompact').addEventListener('keydown',function(e){
   if(e.key==='Enter'||e.key===' '){ e.preventDefault(); showPage('page-plan'); }
@@ -2149,6 +2163,106 @@ $('planNote').addEventListener('input',function(){
   state.journal[selected]=this.value;
   checkPlan(selected); save(); renderPlan();
   paintXpText(); /* hero XP may have changed via journal auto-tick */
+});
+
+
+/* ================= Hourly activity log ================= */
+var ACTIVITY_CHIPS=['🎬 Editing','🎮 Playing games','📱 Scrolling reels',
+  '🎞️ Watching movie','📖 Reading','🚶 Walking','💤 Resting'];
+var activityMonthOffset=0;
+function activitySorted(){
+  ensurePlanTemplate();
+  return state.activityLog.map(function(e,i){
+    return {date:e.date,time:e.time,text:e.text,_i:i};
+  }).filter(function(e){ return e.date&&planMins(e.time)!==null&&String(e.text||'').trim(); })
+   .sort(function(a,b){ return (a.date+' '+a.time).localeCompare(b.date+' '+b.time); });
+}
+function renderActivity(){
+  var chips=$('activityChips'); if(!chips) return;
+  if(!chips.children.length){
+    chips.innerHTML=ACTIVITY_CHIPS.map(function(c){
+      return '<button data-activity-chip="'+esc(c)+'">'+esc(c)+'</button>';
+    }).join('');
+    Array.prototype.forEach.call(chips.children,function(btn){
+      btn.addEventListener('click',function(){
+        $('activityInput').value=btn.getAttribute('data-activity-chip');
+        $('activityInput').focus();
+      });
+    });
+  }
+  var sorted=activitySorted(), last=sorted[sorted.length-1], lastEl=$('activityLast');
+  if(!last){
+    lastEl.textContent='No logs yet — one tap an hour tells the story 📓';
+    lastEl.className='small actlast';
+  }else{
+    var when=parseDate(last.date).getTime()+planMins(last.time)*60000;
+    var mins=Math.max(0,Math.round((Date.now()-when)/60000));
+    var ago=mins<2?'just now':mins<60?mins+'m ago'
+      :Math.floor(mins/60)+'h '+(mins%60?mins%60+'m ':'')+'ago';
+    lastEl.textContent='Last: '+last.text+' · '+ago+(mins>=60?' · log again? ✍️':'');
+    lastEl.className='small actlast'+(mins>=60?' again':'');
+  }
+  /* editable last entries on Plan page */
+  var recent=sorted.slice(-10).reverse();
+  $('activityEntries').innerHTML=recent.length?recent.map(function(e){
+    return '<div class="actrow"><span class="actwhen">'+esc(planDateLabel(e.date))+
+      '<br>'+fmtHM(planMins(e.time))+'</span>'+
+      '<input type="text" maxlength="60" value="'+esc(e.text)+'" data-activity-edit="'+e._i+
+      '" aria-label="Edit activity entry">'+
+      '<button class="del" data-activity-del="'+e._i+'" aria-label="Delete activity entry">✕</button></div>';
+  }).join(''):'<p class="muted small">Nothing logged yet ✍️</p>';
+  Array.prototype.forEach.call($('activityEntries').querySelectorAll('[data-activity-edit]'),function(el){
+    el.addEventListener('change',function(){
+      var i=+el.getAttribute('data-activity-edit'), text=el.value.trim();
+      if(text&&state.activityLog[i]){ state.activityLog[i].text=text; save(); renderActivity(); }
+      else renderActivity();
+    });
+  });
+  Array.prototype.forEach.call($('activityEntries').querySelectorAll('[data-activity-del]'),function(el){
+    el.addEventListener('click',function(){
+      state.activityLog.splice(+el.getAttribute('data-activity-del'),1);
+      save(); renderActivity();
+    });
+  });
+  /* month stats */
+  $('actMonthThis').classList.toggle('on',activityMonthOffset===0);
+  $('actMonthPrev').classList.toggle('on',activityMonthOffset===1);
+  var now=new Date(), monthDate=new Date(now.getFullYear(),now.getMonth()-activityMonthOffset,1);
+  var month=fmtDate(monthDate).slice(0,7);
+  var stats=activityStats(state.activityLog,month);
+  var monthName=['January','February','March','April','May','June','July','August',
+    'September','October','November','December'][monthDate.getMonth()];
+  if(!stats.total){
+    $('activityMonth').innerHTML='<p class="muted small">No logs in '+monthName+' yet 🌱</p>';
+    return;
+  }
+  var max=stats.rows[0].hours||1;
+  $('activityMonth').innerHTML='<p class="small muted">'+monthName+' · '+stats.total+
+    ' logs · top: <b>'+esc(stats.top.text)+'</b></p>'+stats.rows.map(function(r){
+      return '<div class="actbar"><div class="actlab"><span>'+esc(r.text)+'</span>'+
+        '<span class="muted">≈'+r.hours+'h · '+r.count+'×</span></div>'+
+        '<div class="acttrack"><div class="actfill" style="width:'+
+        Math.max(4,Math.round(r.hours/max*100))+'%"></div></div></div>';
+    }).join('')+'<p class="small muted">Each log counts until the next one, max 3h.</p>';
+}
+function logActivity(){
+  var text=$('activityInput').value.trim();
+  if(!text){ toast('Type what you are doing first ✍️'); return; }
+  ensurePlanTemplate();
+  state.activityLog.push({date:todayStr(),time:nowHM(),text:text});
+  $('activityInput').value='';
+  save(); renderActivity();
+  toast('✍️ Logged: '+text);
+}
+$('activityLogBtn').addEventListener('click',logActivity);
+$('activityInput').addEventListener('keydown',function(e){
+  if(e.key==='Enter'){ e.preventDefault(); logActivity(); }
+});
+$('actMonthThis').addEventListener('click',function(){
+  activityMonthOffset=0; renderActivity();
+});
+$('actMonthPrev').addEventListener('click',function(){
+  activityMonthOffset=1; renderActivity();
 });
 
 function renderFood(d){
@@ -2833,11 +2947,9 @@ function xpEntries(){
   QUESTS.forEach(function(q){ questNames[q.id]=q.icon+' Quest · '+q.name; });
   var questFallback={walk30:10,water:10,sleep:10,gym:50,superman:30};
   QUESTS.forEach(function(q){ questFallback[q.id]=q.xp; });
-  var slotLabels={};
-  var templates=ensurePlanTemplates();
-  Object.keys(templates).forEach(function(t){
-    templates[t].forEach(function(slot){ slotLabels[slot.id]=slot.label; });
-  });
+  var slotLabels={pack:'🎒 Pack gear',shoot1:'🎬 Shoot',shoot2:'🎬 Shoot',
+    movie:'🎞️ Movie / Letterboxd',mobility:'🧘 Mobility'};
+  planTemplate().forEach(function(slot){ slotLabels[slot.id]=slot.label; });
   function amt(map,k,fallback){
     return (typeof map[k]==='number') ? map[k] : fallback;
   }
