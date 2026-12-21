@@ -375,6 +375,32 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .planeditrow input[type=text]{flex:1;min-width:0;padding:10px}
 .planeditrow .del{flex:none}
 @media(max-width:420px){.planrow .ptime{min-width:62px}.planbig{font-size:1.45rem}}
+/* Compact plan line on Home + day-type picker */
+.plancompact{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;
+  border-color:#dcbd85;background:#fdf3e0;cursor:pointer}
+.plancompact .pclabel{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plancompact button{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;flex:none;background:var(--panel)}
+.plancompact .pcgo{color:var(--accent);font-weight:700;font-size:1.2rem}
+.plantypes{display:flex;gap:8px;align-items:center;margin:0 0 14px;flex-wrap:wrap}
+.plantypes .ptlabel{font-weight:600}
+.plantypes button{flex:1;min-width:96px;padding:12px 6px;border-radius:999px;background:var(--panel);font-weight:600}
+.plantypes button.on{background:#fdeeda;border-color:var(--accent);color:var(--accent)}
+/* XP breakdown sheet */
+.hero{cursor:pointer}
+#xpOverlay{position:fixed;inset:0;z-index:47;background:rgba(84,64,40,.45);
+  display:flex;align-items:flex-end;justify-content:center}
+#xpOverlay[hidden]{display:none}
+#xpClose{position:absolute;top:14px;right:14px;width:44px;height:44px;min-height:44px;
+  border-radius:50%;padding:0;font-size:1rem}
+#xpTitle{font-size:1.5rem;margin:0 48px 4px 0}
+.xpgroup{font-weight:700;margin:18px 0 6px;display:flex;justify-content:space-between}
+.xprow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);
+  border-radius:12px;margin:0 0 6px;background:#f7efdd}
+.xprow .xlab{flex:1;min-width:0}
+.xprow .xdate{color:var(--muted);font-size:.78rem;white-space:nowrap}
+.xprow .xamt{font-weight:700;color:var(--accent);white-space:nowrap}
+.xptotal{display:flex;justify-content:space-between;font-size:1.15rem;font-weight:700;
+  border-top:2px solid var(--line);margin-top:16px;padding-top:12px}
 </style>
 </head>
 <body>
@@ -395,25 +421,13 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <button class="wakequiet" id="wakeQuiet" hidden></button>
   </section>
 
-  <!-- Day planner: what should I be doing now? -->
-  <section class="card plancard" aria-label="Day planner">
-    <div class="planhead">
-      <h2>⏰ You should be doing</h2>
-      <button class="planeditbtn" id="planEditBtn" aria-label="Edit day plan" aria-expanded="false">⚙️</button>
-    </div>
-    <div id="planNow"></div>
-    <button id="planJournalToggle" aria-expanded="false" aria-controls="planJournalBody">
-      <span>📓 Today so far</span>
-      <span class="rprog" id="planProgress"></span>
-      <span class="rarrow" id="planJournalArrow" aria-hidden="true">▾</span>
-    </button>
-    <div id="planJournalBody" hidden>
-      <div id="planJournalList"></div>
-      <label for="planNote">📓 One line today</label>
-      <input type="text" id="planNote" maxlength="140" placeholder="e.g. Shot the morning scene 🎬" autocomplete="off">
-      <div class="planweek" id="planWeek" aria-label="Last 7 days plan completion"></div>
-    </div>
-    <div class="planeditor" id="planEditor" hidden></div>
+  <!-- Day planner, compact: tap for the full Plan page -->
+  <section class="card plancompact" id="planCompact" role="button" tabindex="0"
+           aria-label="Open day planner">
+    <span class="pclabel" id="planCompactLabel">⏰ Plan</span>
+    <button id="planCompactDone" aria-label="Mark current plan slot done">✓</button>
+    <button id="planCompactSkip" aria-label="Skip current plan slot">⏭</button>
+    <span class="pcgo" aria-hidden="true">›</span>
   </section>
 
   <!-- Sleep prompt: appears after 10 PM -->
@@ -430,7 +444,8 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </section>
 
   <!-- Character / level -->
-  <section class="card hero" aria-label="Your character and level">
+  <section class="card hero" id="xpCard" role="button" tabindex="0" aria-haspopup="dialog"
+           aria-label="Your character and level — tap to see where your XP came from">
     <div class="herostrip">
       <span class="avatar" id="avatar" aria-hidden="true">🌱</span>
       <div class="heromain">
@@ -615,6 +630,36 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </section>
 </div>
 
+<div class="page" id="page-plan">
+  <div class="plantypes" role="group" aria-label="Day type">
+    <span class="ptlabel" id="planTypeLabel">Today is:</span>
+    <button data-plantype="shoot">🎬 Shoot</button>
+    <button data-plantype="edit">💻 Edit</button>
+    <button data-plantype="rest">🌴 Rest</button>
+  </div>
+  <!-- Day planner: what should I be doing now? -->
+  <section class="card plancard" aria-label="Day planner">
+    <div class="planhead">
+      <h2>⏰ You should be doing</h2>
+      <button class="planeditbtn" id="planEditBtn" aria-label="Edit day plan" aria-expanded="false">⚙️</button>
+    </div>
+    <div id="planNow"></div>
+    <button id="planJournalToggle" aria-expanded="false" aria-controls="planJournalBody">
+      <span>📓 Today so far</span>
+      <span class="rprog" id="planProgress"></span>
+      <span class="rarrow" id="planJournalArrow" aria-hidden="true">▾</span>
+    </button>
+    <div id="planJournalBody" hidden>
+      <div id="planJournalList"></div>
+      <label for="planNote">📓 One line today</label>
+      <input type="text" id="planNote" maxlength="140" placeholder="e.g. Shot the morning scene 🎬" autocomplete="off">
+      <div class="planweek" id="planWeek" aria-label="Last 7 days plan completion"></div>
+    </div>
+    <div class="planeditor" id="planEditor" hidden></div>
+  </section>
+
+</div>
+
 <div class="page" id="page-side">
   <!-- Walking, water, sleep — minimal -->
   <section class="card" aria-label="Walking, water and sleep">
@@ -766,10 +811,20 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   </div>
 </div>
 
+<!-- XP breakdown sheet -->
+<div id="xpOverlay" role="dialog" aria-modal="true" aria-label="Where your XP came from" hidden>
+  <div class="stats-sheet">
+    <button id="xpClose" aria-label="Close XP breakdown">✕</button>
+    <h2 id="xpTitle">⭐ Where did my XP come from?</h2>
+    <div id="xpBody"></div>
+  </div>
+</div>
+
 <!-- Bottom navigation -->
 <nav id="bottomNav" aria-label="Main">
   <button data-page="page-home" class="active"><span aria-hidden="true">🏠</span><small>Home</small></button>
   <button data-page="page-food"><span aria-hidden="true">🍛</span><small>Food</small></button>
+  <button data-page="page-plan"><span aria-hidden="true">📅</span><small>Plan</small></button>
   <button data-page="page-side"><span aria-hidden="true">🚶</span><small>Side</small></button>
   <button data-page="page-boss"><span aria-hidden="true">🐉</span><small>Boss</small></button>
 </nav>
@@ -1089,6 +1144,33 @@ var SUPER_DAYS = {1:'A', 3:'B', 5:'C'}; /* Mon Wed Fri (getDay) */
 
 /* ================= Day planner ================= */
 var PLAN_TRAIN_LABEL='🦸 Superman / 🧘 Routine';
+function defaultShootTemplate(){ return [
+  {id:'wake',     time:'07:30', label:'☀️ Wake + mobility', kind:'wake'},
+  {id:'breakfast',time:'08:00', label:'🍳 Breakfast',       kind:'food'},
+  {id:'pack',     time:'08:30', label:'🎒 Pack gear',       kind:'custom'},
+  {id:'shoot1',   time:'09:30', label:'🎬 Shoot',           kind:'custom'},
+  {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
+  {id:'shoot2',   time:'15:00', label:'🎬 Shoot',           kind:'custom'},
+  {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
+  {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
+  {id:'journal',  time:'22:30', label:'📓 Journal one line',kind:'journal'},
+  {id:'sleep',    time:'23:00', label:'🌙 Sleep',           kind:'sleep'}
+]; }
+function defaultRestTemplate(){ return [
+  {id:'wake',     time:'09:30', label:'☀️ Wake late',       kind:'wake'},
+  {id:'mobility', time:'10:00', label:'🧘 Mobility',        kind:'train'},
+  {id:'breakfast',time:'10:30', label:'🍳 Breakfast',       kind:'food'},
+  {id:'journal',  time:'11:30', label:'📓 Journal',         kind:'journal'},
+  {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
+  {id:'movie',    time:'15:00', label:'🎞️ Movie / Letterboxd',kind:'custom'},
+  {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
+  {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
+  {id:'sleep',    time:'22:00', label:'🌙 Sleep early',     kind:'sleep'}
+]; }
+function defaultPlanTemplates(){ return {
+  shoot:defaultShootTemplate(), edit:defaultPlanTemplate(), rest:defaultRestTemplate()
+}; }
+var PLAN_TYPES={shoot:'🎬 Shoot day',edit:'💻 Edit day',rest:'🌴 Rest day'};
 function defaultPlanTemplate(){ return [
   {id:'wake',     time:'08:30', label:'☀️ Wake + mobility', kind:'wake'},
   {id:'breakfast',time:'09:00', label:'🍳 Breakfast',       kind:'food'},
@@ -1148,12 +1230,44 @@ function planXpEligible(slots, cap){
   return slots.filter(function(x){return x.status==='done';})
               .slice(0,cap).map(function(x){return x.id;});
 }
+/* Auto-skip: a pending slot is auto-skipped once a LATER slot's time has
+   arrived (user: "if I don't check it, it'll just skip when the next thing
+   comes"). The last slot never auto-skips. Today only (caller checks). */
+function planAutoSkipIds(slots, now, isToday){
+  if(!isToday) return [];
+  return slots.filter(function(slot){
+    return slot.status==='pending' && slots.some(function(x){
+      return x.mins>slot.mins && x.mins<=now; });
+  }).map(function(slot){ return slot.id; });
+}
+/* XP breakdown (pure): entries [{date,label,amount,bucket}] partitioned into
+   today / week (earlier this week) / earlier, plus a remainder line so the
+   parts always add up to the stored total exactly. */
+function xpBreakdown(entries, total, today, weekStart){
+  var groups={today:[],week:[],earlier:[]}, sum=0;
+  entries.forEach(function(e){
+    sum+=e.amount;
+    if(e.bucket && groups[e.bucket]) groups[e.bucket].push(e);
+    else if(e.date===today) groups.today.push(e);
+    else if(e.date && e.date>=weekStart && e.date<today) groups.week.push(e);
+    else groups.earlier.push(e);
+  });
+  var remainder=total-sum;
+  if(remainder!==0)
+    groups.earlier.push({date:null,amount:remainder,
+      label:remainder>0?'🕰️ Earlier XP':'↩️ Earlier / returned XP'});
+  function sub(list){ return list.reduce(function(a,e){return a+e.amount;},0); }
+  return {today:groups.today, week:groups.week, earlier:groups.earlier,
+          todaySum:sub(groups.today), weekSum:sub(groups.week),
+          earlierSum:sub(groups.earlier), remainder:remainder, total:total};
+}
 /* PLAN-LOGIC-END */
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, superman:{}, remindWater:false,
-  planTemplate:defaultPlanTemplate(), planLog:{}, journal:{}, planXp:{},
+  planTemplate:defaultPlanTemplate(), planTemplates:defaultPlanTemplates(),
+  planType:{}, planLog:{}, journal:{}, planXp:{},
   updatedAt:0}; }
 var state = load();
 function load(){
@@ -1400,9 +1514,7 @@ function render(){
   var pct = li.nextAt ? Math.min(100, Math.round((state.xp-li.floor)/(li.nextAt-li.floor)*100)) : 100;
   $('xpFill').style.width=pct+'%';
   $('xpBarWrap').setAttribute('aria-valuenow',pct);
-  $('xpText').textContent = li.nextAt
-    ? state.xp+' XP · '+(li.nextAt-state.xp)+' to Lv '+(li.level+1)
-    : state.xp+' XP · Max level 👑';
+  paintXpText();
   $('streak').textContent=s.streak;
   $('flame').textContent = s.streak>=7 ? '🌋' : (s.streak>0 ? '🔥' : '🕯️');
   $('totalDays').textContent=s.totalDone;
@@ -1722,19 +1834,43 @@ function toggleSuperman(dayId,id){
    (overdue first). Done/skip is journalled per date; Superman / routine /
    walk / wake / journal / sleep slots also auto-tick from real tracker
    data. +2 XP per done slot, capped at 9 slots/day, fully reversible. */
-var planJournalOpen=false, planEditOpen=false;
+var planJournalOpen=true, planEditOpen=false;
 var PLAN_XP=2, PLAN_XP_CAP=9;
-function planTemplate(){
-  if(!Array.isArray(state.planTemplate)) state.planTemplate=defaultPlanTemplate();
+function cleanPlanSlots(list, fallback){
+  if(!Array.isArray(list)) return fallback();
   var seen={};
-  state.planTemplate=state.planTemplate.filter(function(slot){
+  return list.filter(function(slot){
     if(!slot||!slot.id||seen[slot.id]||planMins(slot.time)===null) return false;
     seen[slot.id]=1;
     if(typeof slot.label!=='string'||!slot.label) slot.label='⭐ Thing';
     if(!slot.kind) slot.kind='custom';
     return true;
   });
-  return state.planTemplate;
+}
+function ensurePlanTemplates(){
+  if(!state.planTemplates||typeof state.planTemplates!=='object')
+    state.planTemplates=defaultPlanTemplates();
+  state.planTemplates.shoot=cleanPlanSlots(state.planTemplates.shoot,defaultShootTemplate);
+  state.planTemplates.edit =cleanPlanSlots(state.planTemplates.edit, defaultPlanTemplate);
+  state.planTemplates.rest =cleanPlanSlots(state.planTemplates.rest, defaultRestTemplate);
+  /* Migrate the old single template into the Edit day, once. */
+  if(!state.planMigratedV2){
+    if(Array.isArray(state.planTemplate) &&
+       JSON.stringify(state.planTemplate)!==JSON.stringify(defaultPlanTemplate()))
+      state.planTemplates.edit=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
+    state.planMigratedV2=true;
+  }
+  state.planTemplate=state.planTemplates.edit; /* keep old field in sync */
+  if(!state.planType||typeof state.planType!=='object') state.planType={};
+  return state.planTemplates;
+}
+function planTypeFor(date){
+  ensurePlanTemplates();
+  var t=state.planType[date];
+  return PLAN_TYPES[t] ? t : 'edit';
+}
+function planTemplate(date){
+  return ensurePlanTemplates()[planTypeFor(date||selected)];
 }
 function planLabel(slot,date){
   if(slot.kind==='train' && slot.label===PLAN_TRAIN_LABEL){
@@ -1762,7 +1898,7 @@ function planManual(date,id){
   return (typeof rec==='string') ? rec : (rec.status||null);
 }
 function planSlots(date){
-  return planSort(planTemplate()).map(function(slot){
+  return planSort(planTemplate(date)).map(function(slot){
     slot.label=planLabel(slot,date);
     slot.auto=planAutoDone(slot,date);
     slot.manual=planManual(date,slot.id);
@@ -1774,20 +1910,38 @@ function planSlots(date){
 function checkPlan(date){
   if(!state.planXp) state.planXp={};
   var eligible=planXpEligible(planSlots(date),PLAN_XP_CAP);
-  planTemplate().forEach(function(slot){
-    var key=date+':'+slot.id;
-    if(eligible.indexOf(slot.id)>=0)
-      grantXP(state.planXp,key,PLAN_XP,'Plan done',true);
-    else
-      revokeXP(state.planXp,key,PLAN_XP,'Plan undone',true);
+  eligible.forEach(function(id){
+    grantXP(state.planXp,date+':'+id,PLAN_XP,'Plan done',true);
+  });
+  Object.keys(state.planXp).forEach(function(k){
+    if(k.slice(0,10)===date && eligible.indexOf(k.slice(11))<0)
+      revokeXP(state.planXp,k,PLAN_XP,'Plan undone',true);
   });
 }
-function setPlanStatus(id,status){ /* status done|skip|null(clear) */
+/* Auto-skip today's unchecked slots once the next slot's time arrives. */
+function autoSkipPlan(){
+  var today=todayStr();
+  var ids=planAutoSkipIds(planSlots(today),nowMins(),true);
+  if(!ids.length) return false;
   if(!state.planLog) state.planLog={};
-  if(!state.planLog[selected]) state.planLog[selected]={};
-  if(status) state.planLog[selected][id]={status:status,at:nowHM()};
-  else delete state.planLog[selected][id];
-  checkPlan(selected); save(); render();
+  if(!state.planLog[today]) state.planLog[today]={};
+  ids.forEach(function(id){
+    state.planLog[today][id]={status:'skip',at:nowHM(),auto:true};
+  });
+  checkPlan(today); save();
+  return true;
+}
+function planAutoSkipped(date,id){
+  var rec=((state.planLog||{})[date]||{})[id];
+  return !!(rec&&typeof rec==='object'&&rec.auto&&rec.status==='skip');
+}
+function setPlanStatus(id,status,date){ /* status done|skip|null(clear) */
+  date=date||selected;
+  if(!state.planLog) state.planLog={};
+  if(!state.planLog[date]) state.planLog[date]={};
+  if(status) state.planLog[date][id]={status:status,at:nowHM()};
+  else delete state.planLog[date][id];
+  checkPlan(date); save(); render();
 }
 function planDateLabel(date){
   var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1796,6 +1950,8 @@ function planDateLabel(date){
     ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getMonth()];
 }
 function renderPlan(){
+  autoSkipPlan();
+  renderPlanCompact(); renderPlanTypes();
   var box=$('planNow'); if(!box) return;
   var slots=planSlots(selected);
   var isToday=selected===todayStr();
@@ -1851,7 +2007,8 @@ function renderPlan(){
     return '<div class="planrow '+slot.status+(isNow?' now':'')+'">'+
       '<span class="ptime">'+fmtHM(slot.mins)+'</span>'+
       '<span class="plabel">'+mark+' '+esc(slot.label)+'</span>'+
-      (slot.auto?'<span class="planauto">✓ auto</span>':'')+
+      (slot.auto?'<span class="planauto">✓ auto</span>'
+        :planAutoSkipped(selected,slot.id)?'<span class="planauto">⏭ auto</span>':'')+
       '<button class="planmark'+(slot.manual==='done'?' on-done':'')+'" data-plan-done="'+esc(slot.id)+'" '+
         'aria-label="Mark done: '+esc(slot.label)+'" aria-pressed="'+(slot.manual==='done')+'"'+
         (slot.auto?' disabled':'')+'>✓</button>'+
@@ -1895,8 +2052,9 @@ function renderPlanEditor(){
   box.hidden=!planEditOpen;
   $('planEditBtn').setAttribute('aria-expanded',planEditOpen?'true':'false');
   if(!planEditOpen) return;
-  var slots=planSort(planTemplate());
-  box.innerHTML='<p class="small muted" style="margin:0 0 10px">✏️ Your day template — same every day, syncs everywhere.</p>'+
+  var slots=planSort(planTemplate(selected));
+  box.innerHTML='<p class="small muted" style="margin:0 0 10px">✏️ '+
+    esc(PLAN_TYPES[planTypeFor(selected)])+' template — syncs everywhere.</p>'+
     slots.map(function(slot){
       return '<div class="planeditrow">'+
         '<input type="time" value="'+esc(slot.time)+'" data-plan-time="'+esc(slot.id)+'" aria-label="Time for '+esc(slot.label)+'">'+
@@ -1906,7 +2064,7 @@ function renderPlanEditor(){
     '<div class="row"><button class="primary grow" id="planAddSlot">+ Add slot</button>'+
     '<button class="grow" id="planEditDone">✓ Done editing</button></div>';
   function find(id){
-    return planTemplate().filter(function(x){return x.id===id;})[0];
+    return planTemplate(selected).filter(function(x){return x.id===id;})[0];
   }
   Array.prototype.forEach.call(box.querySelectorAll('[data-plan-time]'),function(el){
     el.addEventListener('change',function(){
@@ -1923,17 +2081,17 @@ function renderPlanEditor(){
   Array.prototype.forEach.call(box.querySelectorAll('[data-plan-remove]'),function(el){
     el.addEventListener('click',function(){
       var id=el.getAttribute('data-plan-remove');
-      state.planTemplate=planTemplate().filter(function(x){return x.id!==id;});
-      /* return any plan XP that slot earned, on every date */
-      Object.keys(state.planXp||{}).forEach(function(k){
-        if(k.slice(11)===id)
-          revokeXP(state.planXp,k,PLAN_XP,'Plan slot removed',true);
-      });
+      var type=planTypeFor(selected);
+      state.planTemplates[type]=planTemplate(selected).filter(function(x){return x.id!==id;});
+      /* re-check plan XP on every date (its own day type decides) */
+      var dates={};
+      Object.keys(state.planXp||{}).forEach(function(k){ dates[k.slice(0,10)]=1; });
+      Object.keys(dates).forEach(function(d){ checkPlan(d); });
       save(); render(); renderPlanEditor();
     });
   });
   $('planAddSlot').addEventListener('click',function(){
-    planTemplate().push({id:'slot'+Date.now().toString(36),time:'12:00',
+    planTemplate(selected).push({id:'slot'+Date.now().toString(36),time:'12:00',
                          label:'⭐ New thing',kind:'custom'});
     save(); renderPlan(); renderPlanEditor();
   });
@@ -1941,6 +2099,45 @@ function renderPlanEditor(){
     planEditOpen=false; renderPlanEditor(); renderPlan();
   });
 }
+function renderPlanCompact(){
+  var label=$('planCompactLabel'); if(!label) return;
+  var today=todayStr(), slots=planSlots(today);
+  var pick=planPick(slots,nowMins(),true);
+  var done=slots.filter(function(x){return x.status==='done';}).length;
+  var cur=pick.current;
+  label.textContent = pick.phase==='empty' ? '⏰ No plan yet'
+    : pick.phase==='done' ? '🎬 Day wrapped · '+done+'/'+slots.length+' done'
+    : pick.phase==='upcoming' ? '⏰ Next '+fmtHM(cur.mins)+': '+cur.label
+    : '⏰ Now: '+cur.label;
+  $('planCompactDone').hidden=$('planCompactSkip').hidden=!cur;
+  $('planCompactDone').onclick=function(e){
+    e.stopPropagation(); if(cur) setPlanStatus(cur.id,'done',today); };
+  $('planCompactSkip').onclick=function(e){
+    e.stopPropagation(); if(cur) setPlanStatus(cur.id,'skip',today); };
+}
+function renderPlanTypes(){
+  var type=planTypeFor(selected);
+  $('planTypeLabel').textContent=
+    (selected===todayStr()?'Today is:':'This day is:');
+  Array.prototype.forEach.call(document.querySelectorAll('[data-plantype]'),
+    function(btn){
+      var on=btn.getAttribute('data-plantype')===type;
+      btn.classList.toggle('on',on);
+      btn.setAttribute('aria-pressed',on?'true':'false');
+    });
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-plantype]'),
+  function(btn){
+    btn.addEventListener('click',function(){
+      ensurePlanTemplates();
+      state.planType[selected]=btn.getAttribute('data-plantype');
+      checkPlan(selected); save(); render(); renderPlanEditor();
+    });
+  });
+$('planCompact').addEventListener('click',function(){ showPage('page-plan'); });
+$('planCompact').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); showPage('page-plan'); }
+});
 $('planJournalToggle').addEventListener('click',function(){
   planJournalOpen=!planJournalOpen; renderPlan();
 });
@@ -1951,11 +2148,7 @@ $('planNote').addEventListener('input',function(){
   if(!state.journal) state.journal={};
   state.journal[selected]=this.value;
   checkPlan(selected); save(); renderPlan();
-  /* hero XP may have changed via journal auto-tick */
-  var li=levelInfo(state.xp);
-  $('xpText').textContent=li.nextAt
-    ? state.xp+' XP · '+(li.nextAt-state.xp)+' to Lv '+(li.level+1)
-    : state.xp+' XP · Max level 👑';
+  paintXpText(); /* hero XP may have changed via journal auto-tick */
 });
 
 function renderFood(d){
@@ -2322,7 +2515,7 @@ $('remindBtn').addEventListener('click',function(){
 });
 setInterval(function(){
   checkDrinkReminder();
-  renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* keep next-drink + prompts fresh */
+  renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* auto-skip + keep next-drink/prompts fresh */
 },60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
@@ -2622,6 +2815,99 @@ $('missionsOverlay').addEventListener('click',function(e){
 });
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape' && !$('missionsOverlay').hidden) closeMissions();
+});
+
+/* ================= XP breakdown ================= */
+function paintXpText(){
+  var li=levelInfo(state.xp);
+  $('xpText').textContent=(li.nextAt
+    ? state.xp+' XP · '+(li.nextAt-state.xp)+' to Lv '+(li.level+1)
+    : state.xp+' XP · Max level 👑')+' · tap for breakdown ›';
+}
+function xpEntries(){
+  var entries=[];
+  var exNames={};
+  ROUTINE.forEach(function(g){ g.items.forEach(function(it){ exNames[it.id]=it.name; }); });
+  var questNames={walk30:'🚶 Walk 30 min bonus',water:'💧 Whole 2L bottle',
+    sleep:'😴 Slept 7+ hrs',gym:'🏋️ Gym session',superman:'🦸 Superman session'};
+  QUESTS.forEach(function(q){ questNames[q.id]=q.icon+' Quest · '+q.name; });
+  var questFallback={walk30:10,water:10,sleep:10,gym:50,superman:30};
+  QUESTS.forEach(function(q){ questFallback[q.id]=q.xp; });
+  var slotLabels={};
+  var templates=ensurePlanTemplates();
+  Object.keys(templates).forEach(function(t){
+    templates[t].forEach(function(slot){ slotLabels[slot.id]=slot.label; });
+  });
+  function amt(map,k,fallback){
+    return (typeof map[k]==='number') ? map[k] : fallback;
+  }
+  Object.keys(state.exXp||{}).forEach(function(k){
+    var id=k.slice(11);
+    entries.push({date:k.slice(0,10),amount:amt(state.exXp,k,5),
+      label:'🏋️ Exercise · '+(exNames[id]||id)});
+  });
+  Object.keys(state.questXp||{}).forEach(function(k){
+    if(k.indexOf('boss:')===0){
+      var wk=k.slice(5);
+      entries.push({date:null,amount:amt(state.questXp,k,100),
+        bucket:(wk===isoWeekKey(todayStr())?'week':null),
+        label:'🐉 Weekly boss · '+wk});
+      return;
+    }
+    var id=k.slice(11);
+    entries.push({date:k.slice(0,10),
+      amount:amt(state.questXp,k,questFallback[id]||0),
+      label:questNames[id]||('⭐ '+id)});
+  });
+  Object.keys(state.foodXp||{}).forEach(function(date){
+    entries.push({date:date,amount:amt(state.foodXp,date,5),
+      label:'🍛 First food log of the day'});
+  });
+  Object.keys(state.planXp||{}).forEach(function(k){
+    var id=k.slice(11);
+    entries.push({date:k.slice(0,10),amount:amt(state.planXp,k,PLAN_XP),
+      label:'📅 Plan · '+(slotLabels[id]||id)});
+  });
+  entries.sort(function(a,b){
+    return String(b.date||'').localeCompare(String(a.date||'')) ||
+           b.amount-a.amount;
+  });
+  return entries;
+}
+function openXpBreakdown(){
+  var today=todayStr();
+  var bd=xpBreakdown(xpEntries(),state.xp,today,weekMonday(today));
+  function row(e){
+    return '<div class="xprow"><span class="xlab">'+esc(e.label)+'</span>'+
+      '<span class="xdate">'+(e.date?(e.date===today?'Today':esc(planDateLabel(e.date))):'')+'</span>'+
+      '<span class="xamt">'+(e.amount>=0?'+':'')+e.amount+' XP</span></div>';
+  }
+  function group(title,list,sum){
+    if(!list.length) return '';
+    return '<p class="xpgroup"><span>'+title+'</span><span>'+
+      (sum>=0?'+':'')+sum+' XP</span></p>'+list.map(row).join('');
+  }
+  var html=group('☀️ Today',bd.today,bd.todaySum)+
+           group('📅 Earlier this week',bd.week,bd.weekSum)+
+           group('🕰️ Earlier',bd.earlier,bd.earlierSum);
+  if(!html) html='<p class="muted">No XP yet — tick one exercise and watch this fill up 🌱</p>';
+  html+='<div class="xptotal"><span>Total</span><span>'+bd.total+' XP ✓</span></div>'+
+    '<p class="small muted">Every point accounted for. Untick something and its XP comes back out.</p>';
+  $('xpBody').innerHTML=html;
+  $('xpOverlay').hidden=false;
+  $('xpClose').focus();
+}
+function closeXpBreakdown(){ $('xpOverlay').hidden=true; $('xpCard').focus(); }
+$('xpCard').addEventListener('click',openXpBreakdown);
+$('xpCard').addEventListener('keydown',function(e){
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openXpBreakdown(); }
+});
+$('xpClose').addEventListener('click',closeXpBreakdown);
+$('xpOverlay').addEventListener('click',function(e){
+  if(e.target===this) closeXpBreakdown();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape' && !$('xpOverlay').hidden) closeXpBreakdown();
 });
 
 /* ================= Stats sheet ================= */
