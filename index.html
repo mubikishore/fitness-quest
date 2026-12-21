@@ -417,8 +417,11 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actlast.again{color:var(--accent);font-weight:600}
 .actmain .actbell{padding:7px 10px}
-.actremindrow{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.actremindrow{display:flex;align-items:center;gap:10px;margin:0 0 10px;flex-wrap:wrap}
 .actremindrow button{flex:none}
+.notifdiag{margin:0 0 10px;padding:8px 10px;border:1px dashed var(--line);
+  border-radius:10px;background:#f7efdd;font-size:.78rem;line-height:1.55;
+  color:var(--muted);overflow-wrap:anywhere}
 /* Compact water row on Home: one-tap Done, small undo */
 .waterhome{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:10px}
 .waterhome .whlabel{flex:1;min-width:0;font-weight:600;white-space:nowrap;
@@ -572,12 +575,12 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 
   <!-- Superman frame (home adaptation, Mon/Wed/Fri) -->
   <section class="card" aria-label="Superman frame">
-    <button id="superToggle" aria-expanded="true" aria-controls="superBody">
+    <button id="superToggle" aria-expanded="false" aria-controls="superBody">
       <span>🦸 Superman frame</span>
       <span class="rprog" id="superProgress"></span>
-      <span class="rarrow" id="superArrow" aria-hidden="true">▴</span>
+      <span class="rarrow" id="superArrow" aria-hidden="true">▾</span>
     </button>
-    <div id="superBody">
+    <div id="superBody" hidden>
       <div class="superdots" id="superDots"></div>
       <div id="superList"></div>
       <p class="small muted">🎯 Stop each set 1–2 reps before failure. Add a rep or two every week — shoulders first, frame follows.</p>
@@ -725,7 +728,9 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <h2>✍️ Activity log</h2>
     <div class="actremindrow">
       <button id="activityRemindBtnPlan">🔕 Hourly reminder off</button>
+      <button id="notifTestBtn">🔔 Test notification</button>
     </div>
+    <p class="notifdiag" id="notifDiag" aria-live="polite">🔎 Checking notification setup…</p>
     <p class="small muted">🔔 Pings every hour — “What are you doing right now?” — while the app is
     open / in the background on your phone. No server push, so if the app is fully closed it
     pings when you reopen it. Quiet from your sleep target to wake-up (11 PM–8 AM if not logged).</p>
@@ -1890,12 +1895,11 @@ function checkDrinkReminder(){
   /* mark all overdue segments notified, ping once for the latest (no spam) */
   for(var j=done;j<=due;j++){ if(rec.segs.indexOf(j)<0) rec.segs.push(j); }
   try{ localStorage.setItem(key,JSON.stringify(rec)); }catch(e){}
-  try{
-    var n=new Notification('💧 Drink, hero!',{
-      body:'Segment '+(due+1)+' of your 2L bottle is due ('+fmtHM(times[due])+'). 250ml, then tap it done.',
-      tag:'fitness-quest-drink-'+today+'-'+due});
-    n.onclick=function(){ window.focus(); n.close(); };
-  }catch(e){}
+  showQuestNotification('💧 Drink, hero!',{
+    body:'Segment '+(due+1)+' of your 2L bottle is due ('+fmtHM(times[due])+'). 250ml, then tap it done.',
+    tag:'fitness-quest-drink-'+today+'-'+due,
+    data:{kind:'water'}
+  }).catch(function(){});
 }
 var routineOpen=false; /* in-memory only: exercise list starts collapsed */
 function renderRoutine(d){
@@ -1930,7 +1934,10 @@ function renderRoutine(d){
     ? '🎬 That\'s a wrap! Go eat protein, hero.'
     : n+' of '+ids.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
 }
-var superOpen=true;
+/* Collapsed by default (like Routine); remember the user's choice on
+   this device only — not in synced state. */
+var superOpen=false;
+try{ superOpen=localStorage.getItem(STORE_KEY+'-super-open')==='1'; }catch(e){}
 var superHow={}; /* which how-to panels are open (not saved) */
 function superStreak(){
   var n=0, date=todayStr();
@@ -1968,7 +1975,7 @@ function renderSuperman(){
   } else {
     var plan=SUPERMAN[dayId], rec2=state.superman[selected]||{checks:{}};
     var done=plan.items.filter(function(it){return rec2.checks[it.id];}).length;
-    $('superProgress').textContent=(streak?'🔥 '+streak+' · ':'')+done+'/'+plan.items.length+' done';
+    $('superProgress').textContent=(streak?'🔥 '+streak+' · ':'')+'Day '+dayId+' · '+done+'/'+plan.items.length+' done';
     var html='<h3>'+esc(plan.name)+'</h3><p class="muted" style="margin:2px 0 10px">👀 Tap “How to do it” — left picture is START, right is FINISH. Copy the pictures. One 3kg dumbbell is enough.</p>';
     plan.items.forEach(function(it){
       var on=!!rec2.checks[it.id];
@@ -2456,6 +2463,7 @@ function paintActivityRemind(){
   if(bell){ bell.textContent=(on&&perm==='granted')?'🔔':'🔕';
     bell.setAttribute('aria-label',aria); bell.title=label; }
   if(full){ full.textContent=label; full.setAttribute('aria-label',aria); }
+  renderNotifDiag();
 }
 function renderActivity(){
   paintActivityRemind();
@@ -2552,6 +2560,164 @@ function activityQuietWindow(){
   if(ss!==null && ss>=18*60 && ss<start) start=ss;
   return {start:start, end:wake};
 }
+/* Service worker (sw.js, same folder): iPhone home-screen apps cannot use
+   the `new Notification()` constructor — notifications must go through
+   registration.showNotification(). Fall back to the constructor where no
+   service worker is available. No caching in sw.js, so the page never
+   goes stale; it only handles notification taps. */
+var swRegistration=null, swStatus=('serviceWorker' in navigator)?'registering…':'unsupported';
+function registerServiceWorker(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol!=='https:' && location.hostname!=='localhost' &&
+     location.hostname!=='127.0.0.1'){
+    swStatus='needs https'; renderNotifDiag(); return;
+  }
+  navigator.serviceWorker.register('sw.js').then(function(reg){
+    swRegistration=reg;
+    swStatus=reg.active?'active':(reg.installing||reg.waiting)?'installing…':'registered';
+    renderNotifDiag();
+    if(navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(function(ready){
+        swRegistration=ready; swStatus='active'; renderNotifDiag();
+      }).catch(function(){});
+    }
+  }).catch(function(err){
+    swStatus='error: '+((err&&err.message)||err); renderNotifDiag();
+  });
+}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',function(ev){
+    var kind=ev.data&&ev.data.kind;
+    if(kind==='activity'||kind==='test'){
+      showPage('page-home');
+      setTimeout(function(){ $('activityInput').focus(); },50);
+    }else if(kind==='water'){
+      showPage('page-side');
+    }
+  });
+}
+registerServiceWorker();
+/* Show a notification the way this device supports. Resolves with the
+   route used ('service worker' / 'direct'), rejects with the error. */
+function showQuestNotification(title,options){
+  options=options||{};
+  var viaSW=function(reg){
+    if(reg&&reg.showNotification){
+      return reg.showNotification(title,options).then(function(){
+        return 'service worker';
+      });
+    }
+    return Promise.reject(new Error('service worker not ready'));
+  };
+  var direct=function(){
+    var n=new Notification(title,options);
+    n.onclick=function(){
+      try{ window.focus(); }catch(e){}
+      var kind=options.data&&options.data.kind;
+      if(kind==='activity'||kind==='test'){
+        showPage('page-home');
+        setTimeout(function(){ $('activityInput').focus(); },50);
+      }else if(kind==='water'){ showPage('page-side'); }
+      n.close();
+    };
+    return 'direct';
+  };
+  if(swRegistration&&swRegistration.showNotification){
+    return viaSW(swRegistration).catch(function(){ return direct(); });
+  }
+  if('serviceWorker' in navigator&&navigator.serviceWorker.ready){
+    /* registration may still be installing: give it a brief chance */
+    var timeout=new Promise(function(_,reject){
+      setTimeout(function(){ reject(new Error('service worker timeout')); },3000);
+    });
+    return Promise.race([navigator.serviceWorker.ready,timeout])
+      .then(viaSW)
+      .catch(function(){ return direct(); });
+  }
+  try{ return Promise.resolve(direct()); }
+  catch(e){ return Promise.reject(e); }
+}
+function isStandaloneApp(){
+  return navigator.standalone===true ||
+    (window.matchMedia&&
+     (window.matchMedia('(display-mode: standalone)').matches||
+      window.matchMedia('(display-mode: fullscreen)').matches));
+}
+function fmtStamp(ms){
+  if(!ms) return 'never';
+  var dt=new Date(ms), today=todayStr(), date=fmtDate(dt);
+  var day=date===today?'today':date===addDays(today,-1)?'yesterday':date;
+  return day+' '+fmtHM(dt.getHours()*60+dt.getMinutes());
+}
+/* When the next hourly ping is due, honouring the quiet window.
+   0 = reminder off. A time in the past = due now (next minute check). */
+function nextActivityPingMs(){
+  if(!state.remindActivity) return 0;
+  var now=Date.now();
+  var anchor=Math.max(lastActivityLogMs(),state.activityRemindSince||0);
+  var base=anchor?anchor+3600000:now;
+  if(state.activityNotifiedAt)
+    base=Math.max(base,state.activityNotifiedAt+3600000);
+  var q=activityQuietWindow(), start=q.start, end=q.end;
+  var len=((end-start)%1440+1440)%1440;
+  if(len===0||len>16*60){ start=23*60; end=8*60; }
+  for(var i=0;i<3;i++){
+    var dt=new Date(base), mins=dt.getHours()*60+dt.getMinutes();
+    var quiet=(start<end)?(mins>=start&&mins<end):(mins>=start||mins<end);
+    if(!quiet) break;
+    var until=(start<end)?(end-mins)
+      :(mins>=start?(1440-mins+end):(end-mins));
+    base=Math.floor(base/60000)*60000+until*60000; /* wake-up minute */
+  }
+  return base;
+}
+function renderNotifDiag(){
+  var el=$('notifDiag'); if(!el) return;
+  var perm=('Notification' in window)?Notification.permission:'unsupported';
+  var next=nextActivityPingMs();
+  var nextTxt=!state.remindActivity?'— (reminder off)'
+    :next<=Date.now()?'due now (next check, if not quiet hours)'
+    :fmtStamp(next);
+  el.textContent='🔎 Permission: '+perm+
+    ' · Home-screen app: '+(isStandaloneApp()?'yes':'no — Safari/browser tab')+
+    ' · Reminder: '+(state.remindActivity?'ON':'off')+
+    ' · Last log: '+fmtStamp(lastActivityLogMs())+
+    ' · Next ping: '+nextTxt+
+    ' · Last notified: '+fmtStamp(state.activityNotifiedAt||0)+
+    ' · Service worker: '+swStatus;
+}
+function testNotification(){
+  if(!('Notification' in window)){
+    toast('❌ Notifications unsupported here — Add to Home Screen on iPhone, open from there 📱');
+    renderNotifDiag(); return;
+  }
+  var fire=function(){
+    showQuestNotification('🔔 Test notification',{
+      body:'Fitness Quest notifications work. This was only a test — your hourly timer is unchanged.',
+      tag:'fitness-quest-test',
+      data:{kind:'test'}
+    }).then(function(via){
+      toast('✅ Test sent via '+via+' — check your notifications 🔔');
+      renderNotifDiag();
+    }).catch(function(err){
+      toast('❌ Test failed: '+((err&&err.message)||err));
+      renderNotifDiag();
+    });
+  };
+  if(Notification.permission==='granted'){ fire(); return; }
+  if(Notification.permission==='denied'){
+    toast('❌ Notifications blocked — allow them in phone settings, then test again 📱');
+    renderNotifDiag(); return;
+  }
+  Notification.requestPermission().then(function(perm){
+    renderNotifDiag();
+    if(perm==='granted') fire();
+    else toast('❌ No permission, no test ping 📱');
+  }).catch(function(err){
+    toast('❌ Could not ask permission: '+((err&&err.message)||err));
+    renderNotifDiag();
+  });
+}
 function checkActivityReminder(){
   if(!state.remindActivity) return;
   if(!('Notification' in window) || Notification.permission!=='granted') return;
@@ -2561,18 +2727,12 @@ function checkActivityReminder(){
       lastNotifiedAt:state.activityNotifiedAt||0,
       quietStart:q.start, quietEnd:q.end})) return;
   /* stamp first: max one ping/hour even if showing fails or checks race */
-  state.activityNotifiedAt=Date.now(); save();
-  try{
-    var n=new Notification('✍️ What are you doing right now?',{
-      body:'Log this hour in Fitness Quest — one tap.',
-      tag:'fitness-quest-activity'});
-    n.onclick=function(){
-      try{ window.focus(); }catch(e){}
-      showPage('page-home');
-      setTimeout(function(){ $('activityInput').focus(); },50);
-      n.close();
-    };
-  }catch(e){}
+  state.activityNotifiedAt=Date.now(); save(); renderNotifDiag();
+  showQuestNotification('✍️ What are you doing right now?',{
+    body:'Log this hour in Fitness Quest — one tap.',
+    tag:'fitness-quest-activity',
+    data:{kind:'activity'}
+  }).catch(function(){});
 }
 function toggleActivityRemind(){
   if(!('Notification' in window)){
@@ -2600,6 +2760,7 @@ function toggleActivityRemind(){
 }
 $('activityRemindBtn').addEventListener('click',toggleActivityRemind);
 $('activityRemindBtnPlan').addEventListener('click',toggleActivityRemind);
+$('notifTestBtn').addEventListener('click',testNotification);
 document.addEventListener('visibilitychange',function(){
   if(document.hidden) return;
   /* reopened after a while: ping if the hour is overdue, refresh labels */
@@ -2713,7 +2874,9 @@ function celebrateDay(){
   toast('🎬 That\'s a wrap! Hero status: confirmed.');
 }
 $('superToggle').addEventListener('click',function(){
-  superOpen=!superOpen; renderSuperman();
+  superOpen=!superOpen;
+  try{ localStorage.setItem(STORE_KEY+'-super-open',superOpen?'1':'0'); }catch(e){}
+  renderSuperman();
 });
 $('routineToggle').addEventListener('click',function(){
   routineOpen=!routineOpen;
@@ -3055,7 +3218,7 @@ $('remindBtn').addEventListener('click',function(){
   }).catch(function(){ toast('Could not enable reminders here 📱'); });
 });
 setInterval(function(){
-  checkDrinkReminder(); checkActivityReminder();
+  checkDrinkReminder(); checkActivityReminder(); renderNotifDiag();
   renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* auto-skip + keep next-drink/prompts fresh */
   renderWaterHome();
 },60000);
