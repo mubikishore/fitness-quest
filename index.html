@@ -381,12 +381,19 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .plancompact .pclabel{flex:1;min-width:0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plancompact button{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;flex:none;background:var(--panel)}
 .plancompact .pcgo{color:var(--accent);font-weight:700;font-size:1.2rem}
-/* Activity log + month stats */
-.actcard{padding:14px 16px;margin-bottom:14px}
-.actcard h2{font-size:1.05rem;margin:0 0 10px}
-.actchips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}
-.actchips button{padding:8px 11px;min-height:40px;border-radius:999px;background:#f7efdd;font-size:.9rem}
-.actlast{color:var(--muted);margin:10px 0 0}
+/* Activity log + month stats — Home card kept as small as possible:
+   one input row, one scrolling chip row, one tiny last-entry line. */
+.actcard{padding:8px 10px;margin-bottom:10px}
+.actmain{display:flex;align-items:center;gap:7px}
+.actmain input{flex:1;min-width:0;padding:7px 10px;min-height:38px;font-size:.92rem}
+.actmain button{padding:7px 14px;min-height:38px;flex:none}
+.actchips{display:flex;flex-wrap:nowrap;gap:5px;margin:6px 0 0;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.actchips::-webkit-scrollbar{display:none}
+.actchips button{padding:3px 9px;min-height:28px;border-radius:999px;background:#f7efdd;
+  font-size:.78rem;white-space:nowrap;flex:none}
+.actlast{color:var(--muted);margin:5px 0 0;font-size:.75rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actlast.again{color:var(--accent);font-weight:600}
 .actrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 .actrow .actwhen{min-width:104px;color:var(--muted);font-size:.82rem}
@@ -445,13 +452,13 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 
   <!-- Hourly activity log -->
   <section class="card actcard" aria-label="What are you doing right now">
-    <h2>✍️ What are you doing right now?</h2>
-    <div class="row">
-      <div class="grow"><input type="text" id="activityInput" maxlength="60" placeholder="e.g. Editing the morning scene" autocomplete="off" aria-label="What are you doing right now"></div>
+    <div class="actmain">
+      <span aria-hidden="true">✍️</span>
+      <input type="text" id="activityInput" maxlength="60" placeholder="What are you doing right now?" autocomplete="off" aria-label="What are you doing right now">
       <button class="primary" id="activityLogBtn">Log</button>
     </div>
     <div class="actchips" id="activityChips"></div>
-    <p class="small actlast" id="activityLast"></p>
+    <p class="actlast" id="activityLast"></p>
   </section>
 
   <!-- Sleep prompt: appears after 10 PM -->
@@ -1177,7 +1184,6 @@ var SUPER_DAYS = {1:'A', 3:'B', 5:'C'}; /* Mon Wed Fri (getDay) */
 /* ================= Day planner ================= */
 var PLAN_TRAIN_LABEL='🦸 Superman / 🧘 Routine';
 function defaultPlanTemplate(){ return [
-  {id:'wake',     time:'08:30', label:'☀️ Wake + mobility', kind:'wake'},
   {id:'breakfast',time:'09:00', label:'🍳 Breakfast',       kind:'food'},
   {id:'train',    time:'11:00', label:PLAN_TRAIN_LABEL,    kind:'train'},
   {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
@@ -1185,8 +1191,7 @@ function defaultPlanTemplate(){ return [
   {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
   {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
   {id:'reading',  time:'21:30', label:'📖 Reading',         kind:'reading'},
-  {id:'journal',  time:'22:15', label:'📓 Journal one line',kind:'journal'},
-  {id:'sleep',    time:'23:00', label:'🌙 Sleep',           kind:'sleep'}
+  {id:'journal',  time:'22:15', label:'📓 Journal one line',kind:'journal'}
 ]; }
 /* PLAN-LOGIC-START (pure: no DOM/state, unit-tested in Node) */
 function planMins(time){
@@ -1911,8 +1916,9 @@ function toggleSuperman(dayId,id){
 /* ================= Day planner card =================
    Notification-like: earliest unresolved slot that has started is "now"
    (overdue first). Done/skip is journalled per date; Superman / routine /
-   walk / wake / journal / sleep slots also auto-tick from real tracker
-   data. +2 XP per done slot, capped at 9 slots/day, fully reversible. */
+   walk / journal slots also auto-tick from real tracker data (wake/sleep
+   are logged on Home, not in the planner). +2 XP per done slot, capped
+   at 9 slots/day, fully reversible. */
 var planJournalOpen=true, planEditOpen=false;
 var PLAN_XP=2, PLAN_XP_CAP=9;
 function cleanPlanSlots(list, fallback){
@@ -1940,6 +1946,19 @@ function ensurePlanTemplate(){
     state.planTemplate=candidate;
     delete state.planTemplates; delete state.planType;
     state.planMigratedV3=true;
+  }
+  if(!state.planMigratedV4){
+    /* Wake/sleep are logged on Home already — planner doesn't need them.
+       planLog/planXp for those slots stay as orphans (checkPlan preserves
+       orphan XP), so nothing earned is lost. */
+    var before=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
+    var kept=before.filter(function(slot){
+      return slot.kind!=='wake' && slot.kind!=='sleep' &&
+             slot.id!=='wake' && slot.id!=='sleep';
+    });
+    state.planTemplate=(kept.length||kept.length===before.length)
+      ? kept : defaultPlanTemplate();
+    state.planMigratedV4=true;
   }
   state.planTemplate=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
   return state.planTemplate;
@@ -2232,14 +2251,14 @@ function renderActivity(){
   var sorted=activitySorted(), last=sorted[sorted.length-1], lastEl=$('activityLast');
   if(!last){
     lastEl.textContent='No logs yet — one tap an hour tells the story 📓';
-    lastEl.className='small actlast';
+    lastEl.className='actlast';
   }else{
     var when=parseDate(last.date).getTime()+planMins(last.time)*60000;
     var mins=Math.max(0,Math.round((Date.now()-when)/60000));
     var ago=mins<2?'just now':mins<60?mins+'m ago'
       :Math.floor(mins/60)+'h '+(mins%60?mins%60+'m ':'')+'ago';
     lastEl.textContent='Last: '+last.text+' · '+ago+(mins>=60?' · log again? ✍️':'');
-    lastEl.className='small actlast'+(mins>=60?' again':'');
+    lastEl.className='actlast'+(mins>=60?' again':'');
   }
   /* editable last entries on Plan page */
   var recent=sorted.slice(-10).reverse();
@@ -2989,7 +3008,8 @@ function xpEntries(){
   var questFallback={walk30:10,water:10,sleep:10,gym:50,superman:30};
   QUESTS.forEach(function(q){ questFallback[q.id]=q.xp; });
   var slotLabels={pack:'🎒 Pack gear',shoot1:'🎬 Shoot',shoot2:'🎬 Shoot',
-    movie:'🎞️ Movie / Letterboxd',mobility:'🧘 Mobility'};
+    movie:'🎞️ Movie / Letterboxd',mobility:'🧘 Mobility',
+    wake:'☀️ Wake + mobility',sleep:'🌙 Sleep'};
   planTemplate().forEach(function(slot){ slotLabels[slot.id]=slot.label; });
   function amt(map,k,fallback){
     return (typeof map[k]==='number') ? map[k] : fallback;
