@@ -332,6 +332,49 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   border-radius:5px 5px 0 0;min-height:4px}
 .weekbarslab{color:var(--muted);font-size:.8rem;text-align:center;margin:8px 0 0}
 #resetBtn{width:100%;color:var(--red);border-color:#eec9c2;background:var(--panel)}
+
+/* Day planner: notification-like "you should be doing" + journal */
+.plancard{border-color:#dcbd85;background:#fdf3e0;padding:18px 20px}
+.planhead{display:flex;align-items:center;gap:10px}
+.planhead h2{font-size:1.15rem;margin:0;flex:1}
+.planeditbtn{width:44px;height:44px;min-height:44px;border-radius:50%;padding:0;background:var(--panel)}
+.plannow{margin-top:10px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.plankicker{color:var(--accent);font-weight:700;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;margin:0}
+.planbig{font-size:1.65rem;font-weight:700;line-height:1.25;margin:6px 0 2px}
+.plannext{color:var(--muted);margin:8px 0 0}
+.planactions{display:flex;gap:10px;margin-top:14px}
+.planactions button{flex:1;padding:14px 10px;font-size:1.05rem}
+.plandots{display:flex;gap:6px;margin-top:14px}
+.plandot{flex:1;height:10px;border-radius:999px;background:#e9ddc9;border:1px solid var(--line)}
+.plandot.done{background:#7fae57;border-color:#7fae57}
+.plandot.skip{background:#cbb99b;border-color:#cbb99b}
+.plandot.now{outline:2px solid var(--accent);outline-offset:1px}
+#planJournalToggle{width:100%;background:none;border:none;padding:8px 0 2px;min-height:48px;
+  display:flex;align-items:center;gap:10px;text-align:left;font-size:1.05rem;font-weight:600}
+#planJournalToggle .rprog{color:var(--muted);font-size:.92rem;font-weight:400}
+#planJournalToggle .rarrow{margin-left:auto;color:var(--accent)}
+.planrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);
+  border-radius:12px;margin:0 0 7px;background:#f7efdd}
+.planrow .ptime{font-weight:700;min-width:74px;font-size:.88rem}
+.planrow .plabel{flex:1;min-width:0}
+.planrow.done .plabel{color:var(--muted);text-decoration:line-through}
+.planrow.skip{opacity:.65}
+.planrow.now{border-color:var(--accent);background:#fdeeda}
+.planmark{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;flex:none;background:var(--panel)}
+.planmark.on-done{background:var(--green);border-color:var(--green);color:#fff}
+.planmark.on-skip{background:#8a7a63;border-color:#8a7a63;color:#fff}
+.planmark:disabled{opacity:.55}
+.planauto{color:#3f6b35;font-size:.78rem;font-weight:700;white-space:nowrap}
+.planweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+.planweek button{padding:7px 2px;min-height:52px;border-radius:10px;background:#f7efdd;color:var(--muted);font-size:.72rem}
+.planweek button b{display:block;color:var(--text);font-size:.9rem}
+.planweek button.selected{outline:2px solid var(--accent)}
+.planeditor{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.planeditrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
+.planeditrow input[type=time]{width:118px;flex:none;padding:10px 8px}
+.planeditrow input[type=text]{flex:1;min-width:0;padding:10px}
+.planeditrow .del{flex:none}
+@media(max-width:420px){.planrow .ptime{min-width:62px}.planbig{font-size:1.45rem}}
 </style>
 </head>
 <body>
@@ -350,6 +393,27 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       </div>
     </div>
     <button class="wakequiet" id="wakeQuiet" hidden></button>
+  </section>
+
+  <!-- Day planner: what should I be doing now? -->
+  <section class="card plancard" aria-label="Day planner">
+    <div class="planhead">
+      <h2>⏰ You should be doing</h2>
+      <button class="planeditbtn" id="planEditBtn" aria-label="Edit day plan" aria-expanded="false">⚙️</button>
+    </div>
+    <div id="planNow"></div>
+    <button id="planJournalToggle" aria-expanded="false" aria-controls="planJournalBody">
+      <span>📓 Today so far</span>
+      <span class="rprog" id="planProgress"></span>
+      <span class="rarrow" id="planJournalArrow" aria-hidden="true">▾</span>
+    </button>
+    <div id="planJournalBody" hidden>
+      <div id="planJournalList"></div>
+      <label for="planNote">📓 One line today</label>
+      <input type="text" id="planNote" maxlength="140" placeholder="e.g. Shot the morning scene 🎬" autocomplete="off">
+      <div class="planweek" id="planWeek" aria-label="Last 7 days plan completion"></div>
+    </div>
+    <div class="planeditor" id="planEditor" hidden></div>
   </section>
 
   <!-- Sleep prompt: appears after 10 PM -->
@@ -1023,9 +1087,73 @@ var SUPERMAN = {
 };
 var SUPER_DAYS = {1:'A', 3:'B', 5:'C'}; /* Mon Wed Fri (getDay) */
 
+/* ================= Day planner ================= */
+var PLAN_TRAIN_LABEL='🦸 Superman / 🧘 Routine';
+function defaultPlanTemplate(){ return [
+  {id:'wake',     time:'08:30', label:'☀️ Wake + mobility', kind:'wake'},
+  {id:'breakfast',time:'09:00', label:'🍳 Breakfast',       kind:'food'},
+  {id:'train',    time:'11:00', label:PLAN_TRAIN_LABEL,    kind:'train'},
+  {id:'lunch',    time:'13:00', label:'🍛 Lunch',           kind:'food'},
+  {id:'work',     time:'15:00', label:'🎬 Work / edit',     kind:'work'},
+  {id:'walk',     time:'18:30', label:'🚶 Walk',            kind:'walk'},
+  {id:'dinner',   time:'20:30', label:'🍽️ Dinner',          kind:'food'},
+  {id:'journal',  time:'22:30', label:'📓 Journal one line',kind:'journal'},
+  {id:'sleep',    time:'23:00', label:'🌙 Sleep',           kind:'sleep'}
+]; }
+/* PLAN-LOGIC-START (pure: no DOM/state, unit-tested in Node) */
+function planMins(time){
+  var p=String(time||'').split(':'); if(p.length<2) return null;
+  var h=parseInt(p[0],10), m=parseInt(p[1],10);
+  if(isNaN(h)||isNaN(m)||h<0||h>23||m<0||m>59) return null;
+  return h*60+m;
+}
+function planSort(slots){
+  return (slots||[]).map(function(slot,i){
+    var copy={}; for(var k in slot) copy[k]=slot[k];
+    copy.mins=planMins(slot.time); copy._i=i; return copy;
+  }).filter(function(slot){ return slot.mins!==null; })
+    .sort(function(a,b){ return a.mins-b.mins || a._i-b._i; });
+}
+/* slots: sorted, each with .status done|skip|pending.
+   Current = earliest unresolved slot that has started (overdue first);
+   if none started, the next upcoming one; if all resolved, phase done. */
+function planPick(slots, now, isToday){
+  if(!slots.length) return {current:null,next:null,phase:'empty'};
+  var pending=slots.filter(function(x){return x.status==='pending';});
+  if(!pending.length) return {current:null,next:null,phase:'done'};
+  var current=null, phase;
+  if(!isToday){ current=pending[0]; phase='day'; }
+  else{
+    var started=pending.filter(function(x){return x.mins<=now;});
+    if(started.length){
+      current=started[0];
+      var laterStarted=slots.some(function(x){
+        return x.mins<=now && x.mins>current.mins; });
+      phase=laterStarted?'overdue':'now';
+    }else{ current=pending[0]; phase='upcoming'; }
+  }
+  var idx=slots.indexOf(current), next=null;
+  for(var i=idx+1;i<slots.length;i++){
+    if(slots[i].status==='pending'){ next=slots[i]; break; }
+  }
+  return {current:current,next:next,phase:phase};
+}
+function planPercent(slots){
+  if(!slots.length) return null;
+  var done=slots.filter(function(x){return x.status==='done';}).length;
+  return Math.round(done/slots.length*100);
+}
+/* XP cap: only the first `cap` done slots (in time order) earn plan XP. */
+function planXpEligible(slots, cap){
+  return slots.filter(function(x){return x.status==='done';})
+              .slice(0,cap).map(function(x){return x.id;});
+}
+/* PLAN-LOGIC-END */
+
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, superman:{}, remindWater:false,
+  planTemplate:defaultPlanTemplate(), planLog:{}, journal:{}, planXp:{},
   updatedAt:0}; }
 var state = load();
 function load(){
@@ -1256,7 +1384,7 @@ function checkBoss(date){
   }
 }
 function afterChange(date){
-  checkQuests(date); checkSideQuests(date); checkBoss(date);
+  checkQuests(date); checkSideQuests(date); checkBoss(date); checkPlan(date);
   checkBadges(); save(); render();
 }
 
@@ -1281,7 +1409,7 @@ function render(){
   $('badgeCount').textContent=Object.keys(state.badges).length+'/'+BADGES.length;
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
-  renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d);
+  renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderPlan();
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1585,8 +1713,251 @@ function toggleSuperman(dayId,id){
   } else {
     revokeXP(state.questXp, selected+':superman', 30, 'Superman session undone');
   }
+  checkPlan(selected);
   save(); render();
 }
+
+/* ================= Day planner card =================
+   Notification-like: earliest unresolved slot that has started is "now"
+   (overdue first). Done/skip is journalled per date; Superman / routine /
+   walk / wake / journal / sleep slots also auto-tick from real tracker
+   data. +2 XP per done slot, capped at 9 slots/day, fully reversible. */
+var planJournalOpen=false, planEditOpen=false;
+var PLAN_XP=2, PLAN_XP_CAP=9;
+function planTemplate(){
+  if(!Array.isArray(state.planTemplate)) state.planTemplate=defaultPlanTemplate();
+  var seen={};
+  state.planTemplate=state.planTemplate.filter(function(slot){
+    if(!slot||!slot.id||seen[slot.id]||planMins(slot.time)===null) return false;
+    seen[slot.id]=1;
+    if(typeof slot.label!=='string'||!slot.label) slot.label='⭐ Thing';
+    if(!slot.kind) slot.kind='custom';
+    return true;
+  });
+  return state.planTemplate;
+}
+function planLabel(slot,date){
+  if(slot.kind==='train' && slot.label===PLAN_TRAIN_LABEL){
+    var dayId=SUPER_DAYS[parseDate(date).getDay()];
+    return dayId ? '🦸 Superman Day '+dayId : '🧘 Routine';
+  }
+  return slot.label;
+}
+function planAutoDone(slot,date){
+  var d=peekDay(date);
+  if(slot.kind==='wake') return !!d.wake;
+  if(slot.kind==='train'){
+    var rec=(state.superman||{})[date];
+    return !!((rec&&rec.done)||isDone(d));
+  }
+  if(slot.kind==='walk') return (d.walk||0)>=10;
+  if(slot.kind==='journal') return !!((state.journal||{})[date]||'').trim();
+  if(slot.kind==='sleep')
+    return !!(d.sleepStart||(d.sleep!==null&&d.sleep!==undefined));
+  return false;
+}
+function planManual(date,id){
+  var rec=((state.planLog||{})[date]||{})[id];
+  if(!rec) return null;
+  return (typeof rec==='string') ? rec : (rec.status||null);
+}
+function planSlots(date){
+  return planSort(planTemplate()).map(function(slot){
+    slot.label=planLabel(slot,date);
+    slot.auto=planAutoDone(slot,date);
+    slot.manual=planManual(date,slot.id);
+    slot.status=slot.auto||slot.manual==='done' ? 'done'
+               : (slot.manual==='skip' ? 'skip' : 'pending');
+    return slot;
+  });
+}
+function checkPlan(date){
+  if(!state.planXp) state.planXp={};
+  var eligible=planXpEligible(planSlots(date),PLAN_XP_CAP);
+  planTemplate().forEach(function(slot){
+    var key=date+':'+slot.id;
+    if(eligible.indexOf(slot.id)>=0)
+      grantXP(state.planXp,key,PLAN_XP,'Plan done',true);
+    else
+      revokeXP(state.planXp,key,PLAN_XP,'Plan undone',true);
+  });
+}
+function setPlanStatus(id,status){ /* status done|skip|null(clear) */
+  if(!state.planLog) state.planLog={};
+  if(!state.planLog[selected]) state.planLog[selected]={};
+  if(status) state.planLog[selected][id]={status:status,at:nowHM()};
+  else delete state.planLog[selected][id];
+  checkPlan(selected); save(); render();
+}
+function planDateLabel(date){
+  var names=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  var dt=parseDate(date);
+  return names[dt.getDay()]+' '+dt.getDate()+' '+
+    ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][dt.getMonth()];
+}
+function renderPlan(){
+  var box=$('planNow'); if(!box) return;
+  var slots=planSlots(selected);
+  var isToday=selected===todayStr();
+  var pick=planPick(slots,nowMins(),isToday);
+  var done=slots.filter(function(x){return x.status==='done';}).length;
+  var pct=planPercent(slots);
+  $('planProgress').textContent=slots.length
+    ? done+'/'+slots.length+' done · '+pct+'%'
+    : 'no slots yet';
+  var dots=slots.map(function(slot){
+    var cls='plandot'+(slot.status==='done'?' done':slot.status==='skip'?' skip':'')+
+      (pick.current&&slot.id===pick.current.id?' now':'');
+    return '<span class="'+cls+'" title="'+esc(slot.label)+'"></span>';
+  }).join('');
+  var html='';
+  if(pick.phase==='empty'){
+    html='<div class="plannow"><p class="planbig">🌱 No plan yet</p>'+
+      '<p class="plannext">Tap ⚙️ to add your first slot.</p></div>';
+  }else if(pick.phase==='done'){
+    html='<div class="plannow"><p class="plankicker">'+
+      (isToday?'🎬 Day wrapped':esc(planDateLabel(selected)))+'</p>'+
+      '<p class="planbig">'+done+'/'+slots.length+' done · '+pct+'%</p>'+
+      '<p class="plannext">📓 Journal below has the story.</p>'+
+      '<div class="plandots">'+dots+'</div></div>';
+  }else{
+    var cur=pick.current;
+    var kicker = !isToday ? '📅 '+planDateLabel(selected)+' · still open'
+      : pick.phase==='upcoming' ? '⏳ Coming up · '+fmtHM(cur.mins)
+      : pick.phase==='overdue'  ? '⏰ Still to do · was '+fmtHM(cur.mins)
+      : '▶️ Now · since '+fmtHM(cur.mins);
+    html='<div class="plannow"><p class="plankicker">'+esc(kicker)+'</p>'+
+      '<p class="planbig">'+esc(cur.label)+'</p>'+
+      '<div class="planactions">'+
+      '<button class="primary" data-plan-now="done">✓ Done</button>'+
+      '<button data-plan-now="skip">⏭ Skip</button></div>'+
+      (pick.next?'<p class="plannext">Next: '+fmtHM(pick.next.mins)+' · '+
+        esc(pick.next.label)+'</p>':'<p class="plannext">Last slot of the day 🌙</p>')+
+      '<div class="plandots">'+dots+'</div></div>';
+  }
+  box.innerHTML=html;
+  Array.prototype.forEach.call(box.querySelectorAll('[data-plan-now]'),function(el){
+    el.addEventListener('click',function(){
+      if(pick.current) setPlanStatus(pick.current.id,el.getAttribute('data-plan-now'));
+    });
+  });
+  /* journal list */
+  $('planJournalBody').hidden=!planJournalOpen;
+  $('planJournalToggle').setAttribute('aria-expanded',planJournalOpen?'true':'false');
+  $('planJournalArrow').textContent=planJournalOpen?'▴':'▾';
+  $('planJournalList').innerHTML=slots.length?slots.map(function(slot){
+    var isNow=pick.current&&slot.id===pick.current.id;
+    var mark=slot.status==='done'?'✓':slot.status==='skip'?'⏭':'○';
+    return '<div class="planrow '+slot.status+(isNow?' now':'')+'">'+
+      '<span class="ptime">'+fmtHM(slot.mins)+'</span>'+
+      '<span class="plabel">'+mark+' '+esc(slot.label)+'</span>'+
+      (slot.auto?'<span class="planauto">✓ auto</span>':'')+
+      '<button class="planmark'+(slot.manual==='done'?' on-done':'')+'" data-plan-done="'+esc(slot.id)+'" '+
+        'aria-label="Mark done: '+esc(slot.label)+'" aria-pressed="'+(slot.manual==='done')+'"'+
+        (slot.auto?' disabled':'')+'>✓</button>'+
+      '<button class="planmark'+(slot.manual==='skip'?' on-skip':'')+'" data-plan-skip="'+esc(slot.id)+'" '+
+        'aria-label="Skip: '+esc(slot.label)+'" aria-pressed="'+(slot.manual==='skip')+'"'+
+        (slot.auto?' disabled':'')+'>⏭</button></div>';
+  }).join(''):'<p class="muted small">No slots — tap ⚙️ to build your day.</p>';
+  Array.prototype.forEach.call($('planJournalList').querySelectorAll('[data-plan-done]'),function(el){
+    el.addEventListener('click',function(){
+      var id=el.getAttribute('data-plan-done');
+      setPlanStatus(id,planManual(selected,id)==='done'?null:'done');
+    });
+  });
+  Array.prototype.forEach.call($('planJournalList').querySelectorAll('[data-plan-skip]'),function(el){
+    el.addEventListener('click',function(){
+      var id=el.getAttribute('data-plan-skip');
+      setPlanStatus(id,planManual(selected,id)==='skip'?null:'skip');
+    });
+  });
+  /* one-line journal (don't fight typing) */
+  var note=$('planNote');
+  if(document.activeElement!==note)
+    note.value=(state.journal||{})[selected]||'';
+  /* last 7 days completion */
+  var names=['Su','Mo','Tu','We','Th','Fr','Sa'], week='';
+  for(var i=6;i>=0;i--){
+    var date=addDays(selected,-i), p=planPercent(planSlots(date));
+    week+='<button data-plandate="'+date+'" class="'+(date===selected?'selected':'')+'" '+
+      'aria-label="'+date+' plan '+(p===null?'no slots':p+' percent done')+'">'+
+      names[parseDate(date).getDay()]+'<b>'+(p===null?'—':p+'%')+'</b></button>';
+  }
+  $('planWeek').innerHTML=week;
+  Array.prototype.forEach.call($('planWeek').children,function(el){
+    el.addEventListener('click',function(){
+      selected=el.getAttribute('data-plandate'); render();
+    });
+  });
+}
+function renderPlanEditor(){
+  var box=$('planEditor');
+  box.hidden=!planEditOpen;
+  $('planEditBtn').setAttribute('aria-expanded',planEditOpen?'true':'false');
+  if(!planEditOpen) return;
+  var slots=planSort(planTemplate());
+  box.innerHTML='<p class="small muted" style="margin:0 0 10px">✏️ Your day template — same every day, syncs everywhere.</p>'+
+    slots.map(function(slot){
+      return '<div class="planeditrow">'+
+        '<input type="time" value="'+esc(slot.time)+'" data-plan-time="'+esc(slot.id)+'" aria-label="Time for '+esc(slot.label)+'">'+
+        '<input type="text" value="'+esc(slot.label)+'" maxlength="60" data-plan-label="'+esc(slot.id)+'" aria-label="Slot name">'+
+        '<button class="del" data-plan-remove="'+esc(slot.id)+'" aria-label="Remove '+esc(slot.label)+'">✕</button></div>';
+    }).join('')+
+    '<div class="row"><button class="primary grow" id="planAddSlot">+ Add slot</button>'+
+    '<button class="grow" id="planEditDone">✓ Done editing</button></div>';
+  function find(id){
+    return planTemplate().filter(function(x){return x.id===id;})[0];
+  }
+  Array.prototype.forEach.call(box.querySelectorAll('[data-plan-time]'),function(el){
+    el.addEventListener('change',function(){
+      var slot=find(el.getAttribute('data-plan-time'));
+      if(slot&&planMins(el.value)!==null){ slot.time=el.value; save(); renderPlan(); renderPlanEditor(); }
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-plan-label]'),function(el){
+    el.addEventListener('input',function(){
+      var slot=find(el.getAttribute('data-plan-label'));
+      if(slot){ slot.label=el.value; save(); renderPlan(); }
+    });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-plan-remove]'),function(el){
+    el.addEventListener('click',function(){
+      var id=el.getAttribute('data-plan-remove');
+      state.planTemplate=planTemplate().filter(function(x){return x.id!==id;});
+      /* return any plan XP that slot earned, on every date */
+      Object.keys(state.planXp||{}).forEach(function(k){
+        if(k.slice(11)===id)
+          revokeXP(state.planXp,k,PLAN_XP,'Plan slot removed',true);
+      });
+      save(); render(); renderPlanEditor();
+    });
+  });
+  $('planAddSlot').addEventListener('click',function(){
+    planTemplate().push({id:'slot'+Date.now().toString(36),time:'12:00',
+                         label:'⭐ New thing',kind:'custom'});
+    save(); renderPlan(); renderPlanEditor();
+  });
+  $('planEditDone').addEventListener('click',function(){
+    planEditOpen=false; renderPlanEditor(); renderPlan();
+  });
+}
+$('planJournalToggle').addEventListener('click',function(){
+  planJournalOpen=!planJournalOpen; renderPlan();
+});
+$('planEditBtn').addEventListener('click',function(){
+  planEditOpen=!planEditOpen; renderPlanEditor();
+});
+$('planNote').addEventListener('input',function(){
+  if(!state.journal) state.journal={};
+  state.journal[selected]=this.value;
+  checkPlan(selected); save(); renderPlan();
+  /* hero XP may have changed via journal auto-tick */
+  var li=levelInfo(state.xp);
+  $('xpText').textContent=li.nextAt
+    ? state.xp+' XP · '+(li.nextAt-state.xp)+' to Lv '+(li.level+1)
+    : state.xp+' XP · Max level 👑';
+});
+
 function renderFood(d){
   var total=dayKcal(d);
   $('kcalTotal').textContent=total;
@@ -1863,6 +2234,7 @@ function logWake(hm){
       return;
     }
   }
+  checkPlan(selected);
   save(); render();
   toast('☀️ Up at '+fmtHM(parseHM(d.wake))+' 💧');
 }
@@ -1897,7 +2269,7 @@ $('sleepTargetInput').addEventListener('change',function(){
   day(selected).sleepTarget=this.value||'23:00'; save(); render();
 });
 function startSleep(){
-  var d=day(selected); d.sleepStart=nowHM(); save(); render();
+  var d=day(selected); d.sleepStart=nowHM(); checkPlan(selected); save(); render();
   toast('🌙 Lights out '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.');
 }
 $('sleepBtn').addEventListener('click',startSleep);
@@ -1950,7 +2322,7 @@ $('remindBtn').addEventListener('click',function(){
 });
 setInterval(function(){
   checkDrinkReminder();
-  renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); /* keep next-drink + prompts fresh */
+  renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* keep next-drink + prompts fresh */
 },60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
@@ -2274,6 +2646,11 @@ function xpInPeriod(start, end){
   Object.keys(state.foodXp).forEach(function(date){
     if(date>=start && date<=end)
       total += (typeof state.foodXp[date]==='number') ? state.foodXp[date] : 5;
+  });
+  Object.keys(state.planXp||{}).forEach(function(k){
+    var date=k.slice(0,10);
+    if(date>=start && date<=end)
+      total += (typeof state.planXp[k]==='number') ? state.planXp[k] : 2;
   });
   return total;
 }
