@@ -1948,9 +1948,7 @@ function ensurePlanTemplate(){
     state.planMigratedV3=true;
   }
   if(!state.planMigratedV4){
-    /* Wake/sleep are logged on Home already — planner doesn't need them.
-       planLog/planXp for those slots stay as orphans (checkPlan preserves
-       orphan XP), so nothing earned is lost. */
+    /* Wake/sleep are logged on Home already — planner doesn't need them. */
     var before=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
     var kept=before.filter(function(slot){
       return slot.kind!=='wake' && slot.kind!=='sleep' &&
@@ -1960,7 +1958,27 @@ function ensurePlanTemplate(){
       ? kept : defaultPlanTemplate();
     state.planMigratedV4=true;
   }
-  state.planTemplate=cleanPlanSlots(state.planTemplate,defaultPlanTemplate);
+  /* XP audit (user, 2026-12-21): wake/sleep plan slots paid +2 each on top
+     of the Home wake/sleep logging (sleep also has its own 7+hr quest), and
+     that XP survived slot removal as orphans — a double count. Revoke every
+     orphaned wake/sleep plan award (2 XP per slot per day, legacy `true`
+     counts as 2). Runs every ensure, not just once, so a stale synced copy
+     from another device can't reintroduce it; keys are gone after the first
+     pass, so it's a no-op thereafter. Template slots are stripped above /
+     never re-added (editor ids are generated), so it can't re-grant. */
+  if(state.planXp){
+    Object.keys(state.planXp).forEach(function(k){
+      var id=k.slice(11);
+      if(id==='wake'||id==='sleep')
+        revokeXP(state.planXp,k,PLAN_XP,'Wake/sleep plan XP removed',true);
+    });
+  }
+  state.planMigratedV5=true;
+  state.planTemplate=cleanPlanSlots(state.planTemplate,defaultPlanTemplate)
+    .filter(function(slot){
+      return slot.kind!=='wake' && slot.kind!=='sleep' &&
+             slot.id!=='wake' && slot.id!=='sleep';
+    });
   return state.planTemplate;
 }
 function planTemplate(date){ return ensurePlanTemplate(); }
@@ -1973,14 +1991,13 @@ function planLabel(slot,date){
 }
 function planAutoDone(slot,date){
   var d=peekDay(date);
-  if(slot.kind==='wake') return !!d.wake;
+  /* wake/sleep slots removed — logged on Home, no plan XP (see audit above) */
   if(slot.kind==='train'){
     var rec=(state.superman||{})[date];
     return !!((rec&&rec.done)||isDone(d,date));
   }
   if(slot.kind==='walk') return (d.walk||0)>=10;
   if(slot.kind==='journal') return !!((state.journal||{})[date]||'').trim();
-  if(slot.kind==='sleep') return planSleepAutoDone(d.sleepStart);
   return false;
 }
 function planManual(date,id){
