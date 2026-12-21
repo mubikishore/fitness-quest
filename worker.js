@@ -200,6 +200,12 @@ export default {
       title: PUSH_TITLE, body: PUSH_BODY,
       tag: 'fitness-quest-activity', data: { kind: 'activity' },
     }));
+    if (hour % 2 === 0) {
+      ctx.waitUntil(broadcast(env, {
+        title: '💧 Drink water', body: 'One glass now — tap Done in Fitness Quest.',
+        tag: 'fitness-quest-water', data: { kind: 'water' },
+      }));
+    }
   },
 
   async fetch(request, env) {
