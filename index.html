@@ -1900,7 +1900,7 @@ function renderBottle(d){
     $('remindNote').textContent='This browser can\'t do notifications. On iPhone: Share → Add to Home Screen, open it from there, then try again. 📱';
   }else if((state.remindWater||state.remindActivity) && Notification.permission==='granted'){
     rb.textContent='🔔 Reminders ON — tap to mute';
-    $('remindNote').textContent='Pinging at each drink time while the site is open / on your home screen. 💧';
+    $('remindNote').textContent='Pinging at each drink time, even with the app closed. 💧';
   }else if(Notification.permission==='denied'){
     rb.textContent='🔔 Reminders blocked — tap for help';
     $('remindNote').textContent='Notifications are blocked for this site. Allow them in your browser/phone settings, then tap again. 📱';
@@ -1940,6 +1940,7 @@ function renderWaterHome(){
   $('waterHomeUndo').disabled=done<=0;
   var bell=$('waterHomeBell'), on=!!(state.remindWater||state.remindActivity)&&
     ('Notification' in window)&&Notification.permission==='granted';
+  queueWaterScheduleSync();
   if(bell){
     bell.textContent=on?'🔔':'🔕';
     bell.setAttribute('aria-label',on?'Water drink reminders on — tap to mute'
@@ -1947,6 +1948,9 @@ function renderWaterHome(){
   }
 }
 function checkDrinkReminder(){
+  /* Worker push (schedule-based, app-closed) is armed for the current
+     schedule: local timer would only double-ping. */
+  if(typeof waterPushReady!=='undefined' && waterPushReady) return;
   if(!(state.remindWater||state.remindActivity) || !('Notification' in window) || Notification.permission!=='granted') return;
   var today=todayStr(), d=day(today), done=d.water||0;
   if(done>=8) return;
@@ -2678,7 +2682,7 @@ if('serviceWorker' in navigator){
   });
 }
 registerServiceWorker();
-/* Real Web Push via the Cloudflare Worker (worker.js + hourly cron):
+/* Real Web Push via the Cloudflare Worker (worker.js + 15-min cron):
    works even when the app is fully closed. Fill PUSH_WORKER_URL and
    PUSH_SUBSCRIBE_SECRET after deploying the worker (secret lives in
    push-secrets.local.txt — never commit that file). Until then the
@@ -2703,6 +2707,46 @@ function pushPost(path,body){
       return r.json();
     });
 }
+/* Schedule-based water push: tell the worker today's 8 drink times
+   (from wake/sleep target) + how many segments are done, so its
+   15-min cron can ping at each due time even with the app closed.
+   Re-posted (debounced, deduped) whenever water/wake/sleep changes
+   and on load — renderWaterHome() is the single funnel for all of
+   those. Reminders muted => done:8 posted, which suppresses pings. */
+var waterPushReady=false;      /* worker holds the current schedule */
+var waterSchedLastSent='';     /* JSON of last accepted payload */
+var waterSchedTimer=null;
+function waterSchedulePayload(){
+  var today=todayStr(), d=day(today);
+  var base=parseDate(today).getTime(); /* local midnight */
+  var times=drinkSchedule(d).map(function(mins){ return base+mins*60000; });
+  var done=state.remindWater
+    ? Math.max(0,Math.min(8,d.water||0)) : 8;
+  return {date:today, times:times, done:done};
+}
+function syncWaterSchedule(force){
+  if(typeof PUSH_WORKER_URL!=='string' || !PUSH_WORKER_URL)
+    return Promise.resolve(false);
+  var payload=waterSchedulePayload(), key=JSON.stringify(payload);
+  if(!force && key===waterSchedLastSent) return Promise.resolve(true);
+  return pushPost('/water-schedule',payload).then(function(){
+    waterSchedLastSent=key;
+    waterPushReady=!!state.remindWater;
+    return true;
+  }).catch(function(){
+    waterPushReady=false; /* local reminder takes over again */
+    return false;
+  });
+}
+function queueWaterScheduleSync(){
+  if(typeof PUSH_WORKER_URL!=='string' || !PUSH_WORKER_URL) return;
+  var key;
+  try{ key=JSON.stringify(waterSchedulePayload()); }catch(e){ return; }
+  if(key===waterSchedLastSent) return;
+  waterPushReady=false; /* schedule changed: not armed until accepted */
+  if(waterSchedTimer) clearTimeout(waterSchedTimer);
+  waterSchedTimer=setTimeout(function(){ syncWaterSchedule(false); },800);
+}
 function syncPushSubscription(){
   /* Subscribe (or re-confirm) this device with the push worker.
      Safe to call repeatedly; endpoint rotation is handled by re-POST. */
@@ -2720,6 +2764,7 @@ function syncPushSubscription(){
     });
   }).then(function(sub){
     return pushPost('/subscribe',sub.toJSON()).then(function(){
+      syncWaterSchedule(true);
       pushStatus='subscribed ✓ (works app-closed)';
       renderNotifDiag(); return true;
     });
@@ -2905,7 +2950,7 @@ function toggleActivityRemind(){
       state.remindActivity=true; state.remindWater=true; /* one bell: activity + water */
       state.activityRemindSince=Date.now(); /* first ping ~1h from now */
       save(); renderActivity();
-      syncPushSubscription();
+      syncPushSubscription(); syncWaterSchedule(true);
       toast('🔔 Reminders on: hourly log + drink times 💧');
     }else{
       toast('No permission, no pings. Allow notifications, then tap again 📱');
@@ -3380,14 +3425,16 @@ function toggleWaterRemind(){
     toast('No notifications here — Add to Home Screen on iPhone 📱'); return;
   }
   if(state.remindWater && Notification.permission==='granted'){
-    state.remindWater=false; save(); render(); toast('🔕 Water reminders muted. Bottle believes in you anyway.'); return;
+    state.remindWater=false; save(); render(); syncWaterSchedule(true);
+    toast('🔕 Water reminders muted. Bottle believes in you anyway.'); return;
   }
   if(Notification.permission==='denied'){
     toast('Notifications blocked — allow them in settings, then tap again 📱'); return;
   }
   Notification.requestPermission().then(function(perm){
     if(perm==='granted'){
-      state.remindWater=true; save(); render(); checkDrinkReminder();
+      state.remindWater=true; save(); render();
+      syncPushSubscription(); syncWaterSchedule(true); checkDrinkReminder();
       toast('🔔 Water reminders on! Ping at each drink time 💧');
     }else{
       toast('No permission, no pings. The bottle will wait. 💧');
@@ -4568,6 +4615,7 @@ function confirmReset(){
 $('resetBtn').addEventListener('click',confirmReset);
 
 render();
+syncWaterSchedule(false); /* arm worker water push for today */
 checkActivityReminder(); /* overdue hour? ping on open (max 1/hour, quiet at night) */
 if(syncToken()) pullSync();
 if(/[?&]reset=1(&|$)/.test(location.search)) setTimeout(confirmReset,350);

@@ -1,4 +1,4 @@
-/* Fitness Quest push worker — hourly Web Push, no dependencies.
+/* Fitness Quest push worker — scheduled Web Push, no dependencies.
    Cloudflare Worker + KV (binding PUSH_KV) + Cron Trigger.
    Secrets (wrangler secret put): VAPID_PRIVATE_KEY (base64url P-256 "d"),
    SUBSCRIBE_SECRET, TEST_SECRET. Vars: VAPID_PUBLIC_KEY, VAPID_SUBJECT.
@@ -12,6 +12,7 @@ const ALLOWED_ORIGINS = [
   'https://fitness-quest-62p.pages.dev',
 ];
 const KV_KEY = 'subscriptions';
+const WATER_KV_KEY = 'waterSchedule';
 
 /* ---------- small helpers ---------- */
 function b64urlToBytes(s) {
@@ -187,25 +188,120 @@ async function broadcast(env, payloadObj) {
   return { sent: subs.length, statuses: results, remaining: keep.length };
 }
 
-function istHour(date) {
+function istParts(date) {
   /* Asia/Kolkata is UTC+5:30 year-round, no DST. */
-  return new Date(date.getTime() + (5 * 60 + 30) * 60000).getUTCHours();
+  const ist = new Date(date.getTime() + (5 * 60 + 30) * 60000);
+  const pad = function (n) { return ('0' + n).slice(-2); };
+  return {
+    hour: ist.getUTCHours(),
+    minute: ist.getUTCMinutes(),
+    date: ist.getUTCFullYear() + '-' + pad(ist.getUTCMonth() + 1) + '-' +
+          pad(ist.getUTCDate()),
+  };
+}
+function istHour(date) { return istParts(date).hour; }
+
+/* ---------- water schedule ---------- */
+function validWaterSchedule(body) {
+  if (!body || typeof body.date !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(body.date)) return false;
+  if (!Array.isArray(body.times) || body.times.length !== 8) return false;
+  for (const t of body.times) {
+    if (typeof t !== 'number' || !Number.isFinite(t) || t <= 0) return false;
+  }
+  return Number.isInteger(body.done) && body.done >= 0 && body.done <= 8;
+}
+async function loadWaterSchedule(env) {
+  const raw = await env.PUSH_KV.get(WATER_KV_KEY);
+  if (!raw) return null;
+  try {
+    const sched = JSON.parse(raw);
+    if (!validWaterSchedule(sched)) return null;
+    sched.notified = Array.isArray(sched.notified)
+      ? sched.notified.filter(function (i) {
+          return Number.isInteger(i) && i >= 0 && i < 8;
+        })
+      : [];
+    return sched;
+  } catch (e) { return null; }
+}
+async function saveWaterSchedule(env, sched) {
+  await env.PUSH_KV.put(WATER_KV_KEY, JSON.stringify(sched));
+}
+async function storeWaterSchedule(env, body) {
+  const prev = await loadWaterSchedule(env);
+  /* Notified indexes survive schedule updates within the same date
+     (done-count / wake-time edits must not re-ping a segment); a new
+     date starts fresh. */
+  const notified = (prev && prev.date === body.date) ? prev.notified : [];
+  const sched = {
+    date: body.date,
+    times: body.times.slice(),
+    done: body.done,
+    notified: notified,
+  };
+  await saveWaterSchedule(env, sched);
+  return sched;
+}
+function dueWaterIndexes(sched, nowMs) {
+  if (!sched) return [];
+  const notified = sched.notified || [];
+  const due = [];
+  for (let i = 0; i < sched.times.length; i++) {
+    const age = nowMs - sched.times[i];
+    if (i >= sched.done && age >= 0 && age <= 15 * 60000 &&
+        notified.indexOf(i) < 0) due.push(i);
+  }
+  return due;
+}
+function pushSucceeded(result) {
+  return !!(result && result.sent > 0 && Array.isArray(result.statuses) &&
+    result.statuses.some(function (st) {
+      return typeof st === 'number' && st >= 200 && st < 300;
+    }));
+}
+/* Cron fires every 15 min (see wrangler.toml). Activity push only on
+   the IST hour 08:00-22:00; water push at the first cron tick within
+   15 min after a scheduled segment time. Quiet 23:00-08:00 IST. */
+async function runScheduled(event, env, broadcastFn) {
+  const send = broadcastFn || broadcast;
+  const nowMs = (event && event.scheduledTime) || Date.now();
+  const ist = istParts(new Date(nowMs));
+  if (ist.hour >= 23 || ist.hour < 8) return { activity: false, water: [] };
+  let activity = false;
+  if (ist.minute === 0 && ist.hour >= 8 && ist.hour <= 22) {
+    await send(env, {
+      title: PUSH_TITLE, body: PUSH_BODY,
+      tag: 'fitness-quest-activity', data: { kind: 'activity' },
+    });
+    activity = true;
+  }
+  const water = [];
+  const sched = await loadWaterSchedule(env);
+  if (sched && sched.date === ist.date) {
+    for (const i of dueWaterIndexes(sched, nowMs)) {
+      const result = await send(env, {
+        title: '💧 Drink water',
+        body: 'Segment ' + (i + 1) + ' of 8 — 250ml, then tap Done in Fitness Quest.',
+        tag: 'fitness-quest-water-' + sched.date + '-' + i,
+        data: { kind: 'water', segment: i },
+      });
+      /* Only mark notified once a push actually landed, so a tick
+         with no subscriptions / a transient failure can retry on
+         the next tick still inside the 15-min window. */
+      if (pushSucceeded(result)) {
+        sched.notified.push(i);
+        water.push(i);
+      }
+    }
+    if (water.length) await saveWaterSchedule(env, sched);
+  }
+  return { activity: activity, water: water };
 }
 
 export default {
   async scheduled(event, env, ctx) {
-    const hour = istHour(new Date(event.scheduledTime || Date.now()));
-    if (hour >= 23 || hour < 8) return; /* quiet 23:00–08:00 IST */
-    ctx.waitUntil(broadcast(env, {
-      title: PUSH_TITLE, body: PUSH_BODY,
-      tag: 'fitness-quest-activity', data: { kind: 'activity' },
-    }));
-    if (hour % 2 === 0) {
-      ctx.waitUntil(broadcast(env, {
-        title: '💧 Drink water', body: 'One glass now — tap Done in Fitness Quest.',
-        tag: 'fitness-quest-water', data: { kind: 'water' },
-      }));
-    }
+    ctx.waitUntil(runScheduled(event, env));
   },
 
   async fetch(request, env) {
@@ -215,8 +311,12 @@ export default {
     }
     if (request.method === 'GET' && url.pathname === '/health') {
       const subs = await loadSubs(env);
+      const water = await loadWaterSchedule(env);
       return json(request, { ok: true, subscriptions: subs.length,
-        istHour: istHour(new Date()) });
+        istHour: istHour(new Date()),
+        waterSchedule: water
+          ? { date: water.date, done: water.done, notified: water.notified }
+          : null });
     }
     if (request.method === 'POST' && url.pathname === '/subscribe') {
       if (!secretOk(request.headers.get('X-Subscribe-Secret'), env.SUBSCRIBE_SECRET)) {
@@ -249,6 +349,21 @@ export default {
       await saveSubs(env, subs);
       return json(request, { ok: true, subscriptions: subs.length });
     }
+    if (request.method === 'POST' && url.pathname === '/water-schedule') {
+      if (!secretOk(request.headers.get('X-Subscribe-Secret'), env.SUBSCRIBE_SECRET)) {
+        return json(request, { ok: false, error: 'bad secret' }, 401);
+      }
+      let body;
+      try { body = await request.json(); } catch (e) {
+        return json(request, { ok: false, error: 'bad json' }, 400);
+      }
+      if (!validWaterSchedule(body)) {
+        return json(request, { ok: false, error: 'bad water schedule' }, 400);
+      }
+      const sched = await storeWaterSchedule(env, body);
+      return json(request, { ok: true, date: sched.date, done: sched.done,
+        notified: sched.notified });
+    }
     if (request.method === 'POST' && url.pathname === '/test') {
       const expected = env.TEST_SECRET || env.SUBSCRIBE_SECRET;
       const given = request.headers.get('X-Test-Secret') ||
@@ -265,4 +380,10 @@ export default {
     }
     return json(request, { ok: false, error: 'not found' }, 404);
   },
+};
+
+/* Exported for the node harness (push-test.mjs); unused in production. */
+export const __test = {
+  istParts, validWaterSchedule, storeWaterSchedule, loadWaterSchedule,
+  dueWaterIndexes, runScheduled, WATER_KV_KEY,
 };
