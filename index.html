@@ -190,7 +190,6 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .mealbanner .mbrow{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .mealbanner .mbrow button{flex:1;min-height:44px;padding:10px 8px;white-space:nowrap}
 .mealtag{color:#3f6b35;font-size:.78rem;font-weight:700;white-space:nowrap}
-.planrow .planauto{max-width:36%;overflow:hidden;text-overflow:ellipsis}
 .foodresults{margin-top:8px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#f7efdd}
 .foodresults:empty{display:none}
 .foodhit{display:flex;width:100%;text-align:left;background:none;border:none;border-bottom:1px solid var(--line);
@@ -383,18 +382,21 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   display:flex;align-items:center;gap:10px;text-align:left;font-size:1.05rem;font-weight:600}
 #planJournalToggle .rprog{color:var(--muted);font-size:.92rem;font-weight:400}
 #planJournalToggle .rarrow{margin-left:auto;color:var(--accent)}
-.planrow{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);
+.planrow{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);
   border-radius:12px;margin:0 0 7px;background:#f7efdd}
-.planrow .ptime{font-weight:700;min-width:74px;font-size:.88rem}
-.planrow .plabel{flex:1;min-width:0}
-.planrow.done .plabel{color:var(--muted);text-decoration:line-through}
+.planrow .ptime{font-weight:700;flex:0 0 66px;font-size:.85rem;line-height:1.3;white-space:nowrap}
+.planrow .pmid{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.planrow .plabel{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.planrow .pmark{display:inline-block;width:1.15em;flex:none}
+.planrow.done .pname{color:var(--muted);text-decoration:line-through}
+.planrow .psub{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:#3f6b35;font-size:.78rem;font-weight:700;line-height:1.35}
 .planrow.skip{opacity:.65}
 .planrow.now{border-color:var(--accent);background:#fdeeda}
 .planmark{width:44px;height:44px;min-height:44px;border-radius:12px;padding:0;flex:none;background:var(--panel)}
 .planmark.on-done{background:var(--green);border-color:var(--green);color:#fff}
 .planmark.on-skip{background:#8a7a63;border-color:#8a7a63;color:#fff}
 .planmark:disabled{opacity:.55}
-.planauto{color:#3f6b35;font-size:.78rem;font-weight:700;white-space:nowrap}
 .planweek{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
 .planweek button{padding:7px 2px;min-height:52px;border-radius:10px;background:#f7efdd;color:var(--muted);font-size:.72rem}
 .planweek button b{display:block;color:var(--text);font-size:.9rem}
@@ -404,7 +406,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .planeditrow input[type=time]{width:118px;flex:none;padding:10px 8px}
 .planeditrow input[type=text]{flex:1;min-width:0;padding:10px}
 .planeditrow .del{flex:none}
-@media(max-width:420px){.planrow .ptime{min-width:62px}.planbig{font-size:1.45rem}}
+@media(max-width:420px){.planrow .ptime{flex-basis:60px;font-size:.8rem}.planbig{font-size:1.45rem}}
 /* Compact plan line on Home + day-type picker */
 .plancompact{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:14px;
   border-color:#dcbd85;background:#fdf3e0;cursor:pointer}
@@ -2377,17 +2379,17 @@ function renderPlan(){
   $('planJournalList').innerHTML=slots.length?slots.map(function(slot){
     var isNow=pick.current&&slot.id===pick.current.id;
     var mark=slot.status==='done'?'✓':slot.status==='skip'?'⏭':'○';
-    return '<div class="planrow '+slot.status+(isNow?' now':'')+'">'+
-      '<span class="ptime">'+fmtHM(slot.mins)+'</span>'+
-      '<span class="plabel">'+mark+' '+esc(slot.label)+'</span>'+
-      (function(){
+    var sub=(function(){
         var meal=planMealId(slot);
         var logged=meal?mealFoods(peekDay(selected).foods,meal):[];
-        if(logged.length) return '<span class="planauto">🍛 '+
-          esc(logged.map(function(f){return f.name;}).join(', '))+'</span>';
-        return slot.auto?'<span class="planauto">✓ auto</span>'
-          :planAutoSkipped(selected,slot.id)?'<span class="planauto">⏭ auto</span>':'';
-      })()+
+        if(logged.length) return '🍛 '+logged.map(function(f){return f.name;}).join(', ');
+        return slot.auto?'✓ auto':planAutoSkipped(selected,slot.id)?'⏭ auto':'';
+      })();
+    return '<div class="planrow '+slot.status+(isNow?' now':'')+'">'+
+      '<span class="ptime">'+fmtHM(slot.mins)+'</span>'+
+      '<span class="pmid"><span class="plabel"><span class="pmark" aria-hidden="true">'+mark+'</span>'+
+      '<span class="pname">'+esc(slot.label)+'</span></span>'+
+      (sub?'<span class="psub">'+esc(sub)+'</span>':'')+'</span>'+
       '<button class="planmark'+(slot.manual==='done'?' on-done':'')+'" data-plan-done="'+esc(slot.id)+'" '+
         'aria-label="Mark done: '+esc(slot.label)+'" aria-pressed="'+(slot.manual==='done')+'"'+
         (slot.auto?' disabled':'')+'>✓</button>'+
