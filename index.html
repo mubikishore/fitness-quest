@@ -1437,6 +1437,7 @@ function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty
   remindActivity:false, activityRemindSince:0, activityNotifiedAt:0,
   planTemplate:defaultPlanTemplate(),
   planLog:{}, journal:{}, planXp:{}, activityLog:[],
+  deletedActivity:[], deletedFoods:[],
   resetAt:0, updatedAt:0}; }
 var state = load();
 function load(){
@@ -2534,14 +2535,21 @@ function renderActivity(){
   Array.prototype.forEach.call($('activityEntries').querySelectorAll('[data-activity-edit]'),function(el){
     el.addEventListener('change',function(){
       var i=+el.getAttribute('data-activity-edit'), text=el.value.trim();
-      if(text&&state.activityLog[i]){ state.activityLog[i].text=text; save(); renderActivity(); }
+      if(text&&state.activityLog[i]&&state.activityLog[i].text!==text){
+        /* Tombstone the old wording so a stale device cannot union it back. */
+        recordDeletedActivity(state,state.activityLog[i]);
+        state.activityLog[i].text=text;
+        consumeDeletedActivity(state,state.activityLog[i]);
+        save(); renderActivity();
+      } else if(text&&state.activityLog[i]){ save(); renderActivity(); }
       else renderActivity();
     });
   });
   Array.prototype.forEach.call($('activityEntries').querySelectorAll('[data-activity-del]'),function(el){
     el.addEventListener('click',function(){
-      state.activityLog.splice(+el.getAttribute('data-activity-del'),1);
-      save(); renderActivity();
+      var removedActivity=state.activityLog.splice(+el.getAttribute('data-activity-del'),1)[0];
+      if(removedActivity) recordDeletedActivity(state,removedActivity);
+      save(); renderActivity(); /* save() schedules sync of the tombstone */
     });
   });
   /* month stats */
@@ -2569,7 +2577,9 @@ function logActivity(){
   var text=$('activityInput').value.trim();
   if(!text){ toast('Type what you are doing first ✍️'); return; }
   ensurePlanTemplate();
-  state.activityLog.push({date:todayStr(),time:nowHM(),ts:Date.now(),text:text});
+  var newActivity={date:todayStr(),time:nowHM(),ts:Date.now(),text:text};
+  consumeDeletedActivity(state,newActivity);
+  state.activityLog.push(newActivity);
   $('activityInput').value='';
   save(); renderActivity();
   toast('✍️ Logged: '+text);
@@ -2923,7 +2933,8 @@ function renderFood(d){
   Array.prototype.forEach.call($('foodList').querySelectorAll('[data-del]'),function(el){
     el.addEventListener('click',function(){
       var dd=day(selected);
-      dd.foods.splice(+el.getAttribute('data-del'),1);
+      var removedFood=dd.foods.splice(+el.getAttribute('data-del'),1)[0];
+      if(removedFood) recordDeletedFood(state,selected,removedFood);
       if(!dd.foods.length)
         revokeXP(state.foodXp, selected, 5, 'Food log undone');
       afterChange(selected);
@@ -3156,6 +3167,7 @@ function pendingMealTag(){
 function addFoodEntry(name,kcal,qty,protein,unit){
   var entry={name:name,kcal:kcal,qty:qty,protein:protein||0,unit:unit||''};
   var meal=pendingMealTag(); if(meal) entry.meal=meal;
+  consumeDeletedFood(state,selected,entry);
   day(selected).foods.push(entry);
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
@@ -3166,7 +3178,7 @@ $('addFood').addEventListener('click',function(){
   var accs=trayHasTiffin(foodTray)?chosenAccs():[];
   var entries=trayBuildEntries(foodTray,accs,meal);
   var names=foodTray.map(function(t){ return FOODS[t.i][0]+' × '+t.qty; }).join(', ');
-  entries.forEach(function(e){ day(selected).foods.push(e); });
+  entries.forEach(function(e){ consumeDeletedFood(state,selected,e); day(selected).foods.push(e); });
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
   toast('🍛 '+names+(accs.length?' + '+accs.map(function(a){return a.label;}).join(', '):'')+' logged');
@@ -3861,8 +3873,9 @@ document.addEventListener('keydown',function(e){
    copy must never overwrite a richer one — richness thresholds were
    not enough (2026-12-21: stale xp214/2-food overwrote xp231/5-food).
    So when both sides hold real data, sync UNION-MERGES them (see
-   mergeStates) and uploads the union; deletions may resurrect, which
-   beats losing logged progress. The one exception is an intentional
+   mergeStates) and uploads the union; activity/food deletions carry
+   tombstones (deletedActivity/deletedFoods) so they stay deleted,
+   while unticks may still resurrect — losing logged progress is worse. The one exception is an intentional
    replace — Start fresh / Load save file stamps state.resetAt, and a
    newer resetAt wins wholesale. Every push pull-checks the cloud
    first; connecting a new device always pulls first and never
@@ -3939,8 +3952,12 @@ function mergeLocalWeights(local,remote){
    journal/XP ledgers are unioned, water/walk take the max, a valid
    weight/sleep/wake beats a missing one, and only settings (goals,
    plan template, reminder toggles) follow the newer copy.
-   Trade-off, accepted: deletions and unticks can resurrect from the
-   other device. Losing a logged meal is worse than re-deleting one.
+   Deletions are the exception (2026-12-21): deleting an activity or
+   food entry records a tombstone (state.deletedActivity /
+   state.deletedFoods, capped at 200 each) and merge filters unioned
+   entries against the combined tombstones from BOTH sides, so a
+   stale copy cannot resurrect what was deleted on the other device.
+   Unticks can still resurrect; losing a logged meal is worse.
    Intentional resets (resetAt) still replace wholesale — see
    syncDecision/applyRemote. */
 function cloneState(s){ return JSON.parse(JSON.stringify(s||{})); }
@@ -3986,6 +4003,77 @@ function foodKey(f){
 function activityKey(e){
   e=e||{};
   return [e.date,e.time,e.ts||'',e.text].join('|');
+}
+/* ---- Deletion tombstones ----
+   A tombstone is the deleted entry's identity: activity =
+   {date,time,ts,text}, food = {date,name,kcal,qty,protein,unit,meal}
+   (date included so the same food on another day is untouched).
+   Counts matter: deleting one of two identical foods tombstones ONE
+   occurrence, so filtering decrements per key instead of wiping all
+   matches. Re-adding an identical entry consumes one tombstone, so
+   a deliberate re-log is not deleted by its own earlier tombstone. */
+var TOMBSTONE_CAP=200;
+function activityTombstone(e){
+  e=e||{};
+  return {date:e.date,time:e.time,ts:(e.ts===undefined?null:e.ts),text:e.text};
+}
+function foodTombstone(date,f){
+  f=f||{};
+  return {date:date,name:f.name,kcal:f.kcal,qty:f.qty,protein:f.protein,
+          unit:f.unit,meal:f.meal||''};
+}
+function deletedFoodKey(t){
+  t=t||{};
+  return t.date+'|'+foodKey(t);
+}
+function capTombstones(list){
+  return (Array.isArray(list)?list:[]).slice(-TOMBSTONE_CAP);
+}
+/* Merge both sides' tombstones (multiset union: if both devices
+   deleted the same single entry, that is still one tombstone), then
+   cap at the newest TOMBSTONE_CAP. */
+function mergeTombstones(a,b,keyFn){
+  return capTombstones(unionEntries(a,b,keyFn));
+}
+/* Drop tombstoned occurrences from entries, count-aware. */
+function applyTombstones(entries,tombstones,entryKeyFn,tombKeyFn){
+  var counts={};
+  (Array.isArray(tombstones)?tombstones:[]).forEach(function(t){
+    var k=tombKeyFn(t); counts[k]=(counts[k]||0)+1;
+  });
+  return (Array.isArray(entries)?entries:[]).filter(function(e){
+    var k=entryKeyFn(e);
+    if(counts[k]>0){ counts[k]--; return false; }
+    return true;
+  });
+}
+function recordDeletedActivity(st,e){
+  if(!Array.isArray(st.deletedActivity)) st.deletedActivity=[];
+  st.deletedActivity.push(activityTombstone(e));
+  st.deletedActivity=capTombstones(st.deletedActivity);
+}
+function recordDeletedFood(st,date,f){
+  if(!Array.isArray(st.deletedFoods)) st.deletedFoods=[];
+  st.deletedFoods.push(foodTombstone(date,f));
+  st.deletedFoods=capTombstones(st.deletedFoods);
+}
+function consumeDeletedActivity(st,e){
+  if(!Array.isArray(st.deletedActivity)) return;
+  var k=activityKey(e);
+  for(var i=0;i<st.deletedActivity.length;i++){
+    if(activityKey(st.deletedActivity[i])===k){
+      st.deletedActivity.splice(i,1); return;
+    }
+  }
+}
+function consumeDeletedFood(st,date,f){
+  if(!Array.isArray(st.deletedFoods)) return;
+  var k=date+'|'+foodKey(f);
+  for(var i=0;i<st.deletedFoods.length;i++){
+    if(deletedFoodKey(st.deletedFoods[i])===k){
+      st.deletedFoods.splice(i,1); return;
+    }
+  }
 }
 function mergeDay(newer,older){
   var out=cloneState(newer||{});
@@ -4065,6 +4153,11 @@ function mergeStates(local,remote){
     if(out[k]===undefined)
       out[k]=cloneState((settingsSrc===newer?older:newer)[k]);
   });
+  /* deletion tombstones from BOTH sides, whichever device deleted */
+  out.deletedActivity=mergeTombstones(local.deletedActivity,
+                                       remote.deletedActivity,activityKey);
+  out.deletedFoods=mergeTombstones(local.deletedFoods,
+                                    remote.deletedFoods,deletedFoodKey);
   /* days */
   out.days={};
   var dates={};
@@ -4072,9 +4165,14 @@ function mergeStates(local,remote){
   Object.keys(older.days||{}).forEach(function(d){dates[d]=1;});
   Object.keys(dates).forEach(function(date){
     out.days[date]=mergeDay((newer.days||{})[date],(older.days||{})[date]);
+    out.days[date].foods=applyTombstones(out.days[date].foods,
+      out.deletedFoods.filter(function(t){ return t.date===date; }),
+      foodKey,foodKey);
   });
   /* activity log */
-  out.activityLog=unionEntries(newer.activityLog,older.activityLog,activityKey)
+  out.activityLog=applyTombstones(
+      unionEntries(newer.activityLog,older.activityLog,activityKey),
+      out.deletedActivity,activityKey,activityKey)
     .sort(function(x,y){
       return String(x.date||'').localeCompare(String(y.date||''))||
              String(x.time||'').localeCompare(String(y.time||''))||
