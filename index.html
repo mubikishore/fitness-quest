@@ -517,11 +517,11 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <p class="actlast" id="activityLast"></p>
   </section>
 
-  <!-- Sleep prompt: appears after 10 PM -->
+  <!-- Sleep prompt: appears from 9:30 PM -->
   <section class="card sleepcard" id="sleepCard" aria-label="Sleep time" hidden>
     <div id="sleepAsk">
       <h2>🌙 Going to sleep?</h2>
-      <p><button class="primary" id="sleepNowBtn">🌙 Yes, sleep now</button></p>
+      <p><button class="primary" id="sleepNowBtn">🌙 I'm going to sleep</button></p>
       <div class="row">
         <div class="grow"><input type="time" id="sleepHomeTarget" aria-label="Sleep target time"></div>
         <button class="ghost" id="sleepNotYet">Not yet</button>
@@ -1471,7 +1471,7 @@ var selected = todayStr();
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
                                             walk:0, walkLog:[], water:0, sleep:null,
-                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false,
+                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false, sleepDismissedUntil:null,
                                             gymSets:{}, gymDone:null};
   var d = state.days[date];
   if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
@@ -1484,12 +1484,18 @@ function day(date){
   if(!d.sleepTarget) d.sleepTarget='23:00';
   if(d.sleepStart===undefined) d.sleepStart=null;
   if(d.sleepDismissed===undefined) d.sleepDismissed=false;
+  if(typeof d.sleepDismissedUntil!=='number'||!isFinite(d.sleepDismissedUntil))
+    d.sleepDismissedUntil=null;
+  /* legacy permanent dismissal -> one 30-min snooze under new behaviour */
+  if(d.sleepDismissed && !d.sleepDismissedUntil){
+    d.sleepDismissedUntil=Date.now()+30*60000; d.sleepDismissed=false;
+  }
   if(!d.gymSets) d.gymSets={};
   if(d.gymDone===undefined) d.gymDone=null;
   return d;
 }
 function peekDay(date){ return state.days[date] ||
-  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false,gymSets:{},gymDone:null}; }
+  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false, sleepDismissedUntil:null,gymSets:{},gymDone:null}; }
 /* Auto-split routine by weekday: Mon/Wed/Fri are Superman days and Sunday
    is rest, so routine strength (Act 2) is hidden those days — mobility,
    posture and cool-down only. Tue/Thu/Sat = full routine. Hidden checks
@@ -3390,18 +3396,35 @@ $('sleepTargetInput').addEventListener('change',function(){
   day(selected).sleepTarget=this.value||'23:00'; save(); render();
 });
 function startSleep(){
-  var d=day(selected); d.sleepStart=nowHM(); checkPlan(selected); save(); render();
+  var d=day(selected); d.sleepStart=nowHM();
+  d.sleepDismissed=false; d.sleepDismissedUntil=null;
+  checkPlan(selected); save(); render();
   toast('🌙 Lights out '+fmtHM(parseHM(d.sleepStart))+'. Tap ☀️ I woke up in the morning.');
 }
 $('sleepBtn').addEventListener('click',startSleep);
 $('sleepNowBtn').addEventListener('click',startSleep);
 $('sleepNotYet').addEventListener('click',function(){
-  day(selected).sleepDismissed=true; save(); render();
+  var d=day(selected);
+  d.sleepDismissed=false;
+  d.sleepDismissedUntil=sleepSnoozeUntil(Date.now()); /* back in 30 min */
+  save(); render();
+  toast('🌙 Okay — asking again in 30 minutes.');
 });
 $('sleepQuiet').addEventListener('click',function(){ showPage('page-side'); });
 $('sleepHomeTarget').addEventListener('change',function(){
   day(selected).sleepTarget=this.value||'23:00'; save(); render();
 });
+/* SLEEP-PROMPT-LOGIC-START (pure: no DOM/state, harness-tested) */
+var SLEEP_PROMPT_FROM=21*60+30; /* 9:30 PM */
+var SLEEP_SNOOZE_MS=30*60000;
+function sleepSnoozeUntil(nowMs){ return nowMs+SLEEP_SNOOZE_MS; }
+function sleepPromptVisible(mins,logged,sleepStart,dismissedUntil,nowMs){
+  if(sleepStart||logged) return false;      /* already in bed / logged */
+  if(mins<SLEEP_PROMPT_FROM) return false;  /* before 9:30 PM */
+  if(typeof dismissedUntil==='number'&&dismissedUntil>nowMs) return false;
+  return true;
+}
+/* SLEEP-PROMPT-LOGIC-END */
 function renderSleepHome(d){
   var card=$('sleepCard'); if(!card) return;
   if(selected!==todayStr()){ card.hidden=true; return; }
@@ -3413,7 +3436,7 @@ function renderSleepHome(d){
   }
   var now=new Date(), mins=now.getHours()*60+now.getMinutes();
   var logged=(d.sleep!==null && d.sleep!==undefined);
-  if(mins>=22*60 && !logged && !d.sleepDismissed){
+  if(sleepPromptVisible(mins,logged,d.sleepStart,d.sleepDismissedUntil,Date.now())){
     card.hidden=false; card.classList.remove('quiet');
     $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
     if(document.activeElement!==$('sleepHomeTarget'))
@@ -4023,7 +4046,7 @@ function mergeLocalWeights(local,remote){
     if(typeof rw==='number'&&isFinite(rw)&&rw>=20&&rw<=300) return;
     if(!rd){ rd={checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],
                  water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,
-                 sleepDismissed:false,gymSets:{},gymDone:null};
+                 sleepDismissed:false, sleepDismissedUntil:null,gymSets:{},gymDone:null};
              remote.days[date]=rd; }
     rd.weight=w; kept++;
   });
@@ -4189,6 +4212,13 @@ function mergeDay(newer,older){
       out[k]=o[k];
   });
   out.doneFlag=!!out.doneFlag||!!o.doneFlag;
+  /* sleep prompt snooze: latest dismissal wins across devices */
+  var nSnooze=(typeof out.sleepDismissedUntil==='number')?out.sleepDismissedUntil:null;
+  var oSnooze=(typeof o.sleepDismissedUntil==='number')?o.sleepDismissedUntil:null;
+  out.sleepDismissedUntil=(nSnooze===null)?oSnooze:
+    (oSnooze===null?nSnooze:Math.max(nSnooze,oSnooze));
+  if(out.sleepDismissedUntil!==null) out.sleepDismissed=false;
+  else out.sleepDismissed=!!out.sleepDismissed||!!o.sleepDismissed;
   /* gym sets: union per exercise, longer set list wins */
   out.gymSets=out.gymSets||{};
   Object.keys(o.gymSets||{}).forEach(function(id){
