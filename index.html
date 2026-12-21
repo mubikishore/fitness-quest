@@ -1355,15 +1355,27 @@ function activityStats(entries, month){
   }).sort(function(a,b){ return b.hours-a.hours || b.count-a.count; });
   return {rows:rows,total:total,top:rows.length?rows[0]:null};
 }
-/* Hourly activity reminder (pure): due once 60 min have passed since the
-   later of (last activity log, reminder switched on), at most one ping per
-   hour, and never in the quiet window (sleep target -> wake-up, may cross
+/* Hourly activity reminder (pure). Anchor rule (2026-12-21 fix): if there
+   is an activity log TODAY, next ping = that log + 60 min — switching the
+   reminder on later (or sending a test notification, which stamps nothing)
+   must not push it out. Only with no log today does the toggle-on time
+   anchor it. A real ping then throttles the next one to +60 min (max
+   1/hour). Never in the quiet window (sleep target -> wake-up, may cross
    midnight; a nonsensical >16h window falls back to 23:00-08:00). */
+function activityPingBase(o){
+  var now=o.now, last=o.lastLogAt||0, base, reason;
+  var sameDay=last && new Date(last).toDateString()===new Date(now).toDateString();
+  if(sameDay){ base=last+3600000; reason='last log today +1h'; }
+  else if(o.since){ base=o.since+3600000; reason='reminder switched on +1h'; }
+  else { base=now; reason='no log today, due now'; }
+  if(o.lastNotifiedAt && o.lastNotifiedAt+3600000>base){
+    base=o.lastNotifiedAt+3600000; reason='last ping +1h (max 1/hour)';
+  }
+  return {base:base, reason:reason};
+}
 function activityReminderDue(o){
   if(!o || !o.enabled || !o.now) return false;
-  var anchor=Math.max(o.lastLogAt||0, o.since||0);
-  if(anchor && o.now-anchor<3600000) return false;
-  if(o.lastNotifiedAt && o.now-o.lastNotifiedAt<3600000) return false;
+  if(o.now<activityPingBase(o).base) return false;
   var start=(typeof o.quietStart==='number')?o.quietStart:23*60;
   var end=(typeof o.quietEnd==='number')?o.quietEnd:8*60;
   var len=((end-start)%1440+1440)%1440;
@@ -2447,7 +2459,7 @@ var activityMonthOffset=0;
 function activitySorted(){
   ensurePlanTemplate();
   return state.activityLog.map(function(e,i){
-    return {date:e.date,time:e.time,text:e.text,_i:i};
+    return {date:e.date,time:e.time,text:e.text,ts:e.ts,_i:i};
   }).filter(function(e){ return e.date&&planMins(e.time)!==null&&String(e.text||'').trim(); })
    .sort(function(a,b){ return (a.date+' '+a.time).localeCompare(b.date+' '+b.time); });
 }
@@ -2538,7 +2550,7 @@ function logActivity(){
   var text=$('activityInput').value.trim();
   if(!text){ toast('Type what you are doing first ✍️'); return; }
   ensurePlanTemplate();
-  state.activityLog.push({date:todayStr(),time:nowHM(),text:text});
+  state.activityLog.push({date:todayStr(),time:nowHM(),ts:Date.now(),text:text});
   $('activityInput').value='';
   save(); renderActivity();
   toast('✍️ Logged: '+text);
@@ -2547,7 +2559,11 @@ function logActivity(){
    app is alive (no server push). Checked every minute + on reopen. */
 function lastActivityLogMs(){
   var sorted=activitySorted(), last=sorted[sorted.length-1];
-  return last ? parseDate(last.date).getTime()+planMins(last.time)*60000 : 0;
+  if(!last) return 0;
+  /* ts (epoch ms) when present: exact log moment. Older entries only have
+     date+HH:MM, so their anchor is the start of that minute. */
+  return (typeof last.ts==='number' && last.ts>0) ? last.ts
+    : parseDate(last.date).getTime()+planMins(last.time)*60000;
 }
 function activityQuietWindow(){
   var today=todayStr(), d=peekDay(today), y=peekDay(addDays(today,-1));
@@ -2649,15 +2665,14 @@ function fmtStamp(ms){
   var day=date===today?'today':date===addDays(today,-1)?'yesterday':date;
   return day+' '+fmtHM(dt.getHours()*60+dt.getMinutes());
 }
-/* When the next hourly ping is due, honouring the quiet window.
-   0 = reminder off. A time in the past = due now (next minute check). */
-function nextActivityPingMs(){
-  if(!state.remindActivity) return 0;
-  var now=Date.now();
-  var anchor=Math.max(lastActivityLogMs(),state.activityRemindSince||0);
-  var base=anchor?anchor+3600000:now;
-  if(state.activityNotifiedAt)
-    base=Math.max(base,state.activityNotifiedAt+3600000);
+/* When the next hourly ping is due, honouring the quiet window, and why.
+   ms 0 = reminder off. A time in the past = due now (next minute check). */
+function activityPingPlan(){
+  if(!state.remindActivity) return {ms:0, reason:'reminder off'};
+  var plan=activityPingBase({now:Date.now(), lastLogAt:lastActivityLogMs(),
+    since:state.activityRemindSince||0,
+    lastNotifiedAt:state.activityNotifiedAt||0});
+  var base=plan.base, reason=plan.reason;
   var q=activityQuietWindow(), start=q.start, end=q.end;
   var len=((end-start)%1440+1440)%1440;
   if(len===0||len>16*60){ start=23*60; end=8*60; }
@@ -2668,13 +2683,15 @@ function nextActivityPingMs(){
     var until=(start<end)?(end-mins)
       :(mins>=start?(1440-mins+end):(end-mins));
     base=Math.floor(base/60000)*60000+until*60000; /* wake-up minute */
+    reason+=' · pushed out of quiet hours';
   }
-  return base;
+  return {ms:base, reason:reason};
 }
+function nextActivityPingMs(){ return activityPingPlan().ms; }
 function renderNotifDiag(){
   var el=$('notifDiag'); if(!el) return;
   var perm=('Notification' in window)?Notification.permission:'unsupported';
-  var next=nextActivityPingMs();
+  var plan=activityPingPlan(), next=plan.ms;
   var nextTxt=!state.remindActivity?'— (reminder off)'
     :next<=Date.now()?'due now (next check, if not quiet hours)'
     :fmtStamp(next);
@@ -2682,11 +2699,13 @@ function renderNotifDiag(){
     ' · Home-screen app: '+(isStandaloneApp()?'yes':'no — Safari/browser tab')+
     ' · Reminder: '+(state.remindActivity?'ON':'off')+
     ' · Last log: '+fmtStamp(lastActivityLogMs())+
-    ' · Next ping: '+nextTxt+
+    ' · Next ping: '+nextTxt+' ('+plan.reason+')'+
     ' · Last notified: '+fmtStamp(state.activityNotifiedAt||0)+
     ' · Service worker: '+swStatus;
 }
 function testNotification(){
+  /* Test only: stamps neither activityNotifiedAt nor activityRemindSince,
+     so it never moves the hourly timer. */
   if(!('Notification' in window)){
     toast('❌ Notifications unsupported here — Add to Home Screen on iPhone, open from there 📱');
     renderNotifDiag(); return;
