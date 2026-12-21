@@ -201,6 +201,16 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .accchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer}
 .accchip input{width:20px;height:20px;accent-color:#b45309;margin:0}
 .accchip:has(input:checked){background:#fdeeda;border-color:#f59b23;font-weight:bold}
+.tray{margin-top:12px;border:1.5px solid #f59b23;border-radius:14px;padding:10px 12px;background:#fff8ec}
+.trayhead{display:flex;align-items:center;justify-content:space-between;font-weight:bold}
+.trayhead button{min-height:36px;padding:4px 12px;border-radius:999px}
+.trayrow{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.trayrow:last-child{border-bottom:none}
+.trayrow .grow{flex:1;min-width:0}
+.trayqtybtn{width:40px;height:40px;font-size:1.25rem;border-radius:11px;flex:none}
+.trayqty{min-width:34px;text-align:center;font-weight:bold}
+.trayx{width:40px;height:40px;border-radius:11px;flex:none;color:var(--muted)}
+.trayhint{color:var(--muted);font-size:.85rem;margin:8px 0 0}
 .foodnums{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-top:18px}
 .foodnums .big{font-size:2.2rem}
 details.more{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}
@@ -606,15 +616,9 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <div class="mealbanner" id="mealBanner" hidden></div>
     <input type="search" id="foodSearch" placeholder="🔍 Type to search — idli, murukku, coffee…" aria-label="Search food" autocomplete="off">
     <div class="foodresults" id="foodResults"></div>
-    <div id="foodPicked" hidden>
-      <div class="selname" id="foodSelName"></div>
-      <div class="qtyrow">
-        <button class="qtybtn" id="qtyMinus" aria-label="Less">−</button>
-        <input type="number" id="foodQty" value="1" min="0.25" step="0.25" inputmode="decimal" aria-label="Quantity">
-        <span class="muted" id="foodUnit"></span>
-        <button class="qtybtn" id="qtyPlus" aria-label="More">+</button>
-        <span id="qtyChips"></span>
-      </div>
+    <div class="tray" id="foodTray" hidden>
+      <div class="trayhead"><span>🧺 Tray</span><button id="trayClear">Clear</button></div>
+      <div id="trayItems"></div>
       <div class="accrow" id="accRow" hidden>
         <span class="acclabel">🥣 With:</span>
         <label class="accchip"><input type="checkbox" id="accSambar" checked><span>Sambar <span class="muted">+35</span></span></label>
@@ -622,7 +626,8 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
         <label class="accchip"><input type="checkbox" id="accPodiDry"><span>Podi <span class="muted">+35</span></span></label>
         <label class="accchip"><input type="checkbox" id="accPodiOil"><span>Podi + oil <span class="muted">+90</span></span></label>
       </div>
-      <p style="margin-top:12px"><button class="primary" id="addFood" style="width:100%;padding:16px;font-size:1.1rem">+ Add</button></p>
+      <p style="margin-top:12px"><button class="primary" id="addFood" style="width:100%;padding:16px;font-size:1.1rem">+ Add all</button></p>
+      <p class="trayhint">Tap more foods above to add them here — one Add all logs the lot.</p>
     </div>
 
     <div class="foodnums">
@@ -1079,8 +1084,7 @@ var FOODS = [ /* name, kcal, protein g, unit, flags(s = tiffin accompaniments: s
   ['Cornflakes with milk',260,7,'bowl'],['Pizza slice',285,12,'slice'],
   ['Burger (veg)',380,10,'pc'],['Burger (chicken)',480,22,'pc'],
   ['French fries (medium)',320,4,'pack'],['Grilled chicken breast',220,38,'pc'],
-  ['Paneer tikka',280,18,'plate'],['Idli podi + oil (tbsp)',90,2,'tbsp'],
-  ['Idli podi, dry no oil (tbsp)',35,2,'tbsp']
+  ['Paneer tikka',280,18,'plate']
 ];
 
 var LEVELS = [
@@ -2739,16 +2743,55 @@ $('clearDay').addEventListener('click',function(){
   afterChange(selected);
   toast('↩️ Unticked — XP returned');
 });
-$('prevDay').addEventListener('click',function(){ selected=addDays(selected,-1); render(); });
-$('nextDay').addEventListener('click',function(){ selected=addDays(selected,1); render(); });
-$('todayBtn').addEventListener('click',function(){ selected=todayStr(); render(); });
+$('prevDay').addEventListener('click',function(){ selected=addDays(selected,-1); clearTray(); render(); });
+$('nextDay').addEventListener('click',function(){ selected=addDays(selected,1); clearTray(); render(); });
+$('todayBtn').addEventListener('click',function(){ selected=todayStr(); clearTray(); render(); });
 $('dateInput').addEventListener('change',function(){
-  if(this.value){ selected=this.value; render(); }
+  if(this.value){ selected=this.value; clearTray(); render(); }
 });
 
-/* Food */
-var pickedFood=null;
+/* Food — multi-select tray: tap foods in, steppers per item, one Add all */
+var foodTray=[]; /* [{i:FOODS index, qty}] transient, not saved */
 function foodLabel(f){ return f[0]+' · ~'+f[1]+' kcal · '+f[2]+'g protein / '+f[3]; }
+/* TRAY-LOGIC-START (pure helpers, harness-tested) */
+function trayAddItem(tray,i){
+  for(var k=0;k<tray.length;k++) if(tray[k].i===i){ tray[k].qty+=1; return tray; }
+  tray.push({i:i,qty:1}); return tray;
+}
+function trayStep(unit){ return (unit==='pc'||unit==='handful'||unit==='slice'||unit==='square')?1:0.5; }
+function trayChangeQty(tray,idx,dir){
+  var t=tray[idx]; if(!t) return tray;
+  var step=trayStep(FOODS[t.i][3]);
+  t.qty=Math.max(step,Math.round((t.qty+dir*step)*4)/4);
+  return tray;
+}
+function trayHasTiffin(tray){
+  return tray.some(function(t){ return FOODS[t.i][4]==='s'; });
+}
+function trayBuildEntries(tray,accs,meal){
+  var entries=tray.map(function(t){
+    var f=FOODS[t.i];
+    var e={name:f[0],kcal:f[1],qty:t.qty,protein:f[2],unit:f[3]};
+    if(meal) e.meal=meal;
+    return e;
+  });
+  if(trayHasTiffin(tray)) (accs||[]).forEach(function(a){
+    var e={name:a.name,kcal:a.kcal,qty:1,protein:a.protein,unit:a.unit};
+    if(meal) e.meal=meal;
+    entries.push(e);
+  });
+  return entries;
+}
+function trayKcal(tray,accs){
+  var total=tray.reduce(function(sum,t){ return sum+FOODS[t.i][1]*t.qty; },0);
+  if(trayHasTiffin(tray)) total+=(accs||[]).reduce(function(sum,a){ return sum+a.kcal; },0);
+  return Math.round(total);
+}
+/* TRAY-LOGIC-END */
+function trayQtyOf(i){
+  for(var k=0;k<foodTray.length;k++) if(foodTray[k].i===i) return foodTray[k].qty;
+  return 0;
+}
 function renderFoodResults(){
   var q=$('foodSearch').value.trim().toLowerCase();
   var box=$('foodResults');
@@ -2760,15 +2803,16 @@ function renderFoodResults(){
     return as-bs || a.f[0].localeCompare(b.f[0]);
   }).slice(0,12);
   box.innerHTML=hits.length?hits.map(function(x){
-    return '<button class="foodhit'+(pickedFood===x.i?' sel':'')+'" data-food="'+x.i+'">'+
-      '<span class="grow"><b>'+esc(x.f[0])+'</b></span>'+
+    var inTray=trayQtyOf(x.i);
+    return '<button class="foodhit'+(inTray?' sel':'')+'" data-food="'+x.i+'">'+
+      '<span class="grow"><b>'+esc(x.f[0])+'</b>'+(inTray?' <span class="mealtag">🧺 × '+inTray+'</span>':'')+'</span>'+
       '<span class="muted small">~'+x.f[1]+' kcal · '+x.f[2]+'g / '+esc(x.f[3])+'</span></button>';
   }).join(''):'<p class="muted small" style="padding:12px 14px">Not found — try ⚙️ More → custom food 🕵️</p>';
   Array.prototype.forEach.call(box.querySelectorAll('[data-food]'),function(el){
     el.addEventListener('click',function(){ pickFood(+el.getAttribute('data-food')); });
   });
 }
-/* Tiffin accompaniments — sambar+chutney = 60 kcal / 3g, same as the old combined toggle */
+/* Tiffin accompaniments — sambar+chutney = 60 kcal / 3g; chips apply once per tray */
 var ACCS=[
   {id:'accSambar', name:'Sambar (tiffin side)', kcal:35, protein:2, unit:'serving', label:'sambar', def:true},
   {id:'accChutney', name:'Chutney (tiffin side)', kcal:25, protein:1, unit:'serving', label:'chutney', def:true},
@@ -2778,48 +2822,51 @@ var ACCS=[
 function resetAcc(){ ACCS.forEach(function(a){ $(a.id).checked=a.def; }); }
 function chosenAccs(){ return ACCS.filter(function(a){ return $(a.id).checked; }); }
 /* Podi dry and podi+oil are the same spoon — never both */
-$('accPodiDry').addEventListener('change',function(){ if(this.checked) $('accPodiOil').checked=false; });
-$('accPodiOil').addEventListener('change',function(){ if(this.checked) $('accPodiDry').checked=false; });
+$('accPodiDry').addEventListener('change',function(){ if(this.checked) $('accPodiOil').checked=false; renderTray(); });
+$('accPodiOil').addEventListener('change',function(){ if(this.checked) $('accPodiDry').checked=false; renderTray(); });
+$('accSambar').addEventListener('change',renderTray);
+$('accChutney').addEventListener('change',renderTray);
+function renderTray(){
+  var box=$('foodTray');
+  box.hidden=!foodTray.length;
+  if(!foodTray.length){ $('trayItems').innerHTML=''; $('accRow').hidden=true; return; }
+  $('trayItems').innerHTML=foodTray.map(function(t,idx){
+    var f=FOODS[t.i];
+    return '<div class="trayrow"><span class="grow"><b>'+esc(f[0])+'</b> '+
+      '<span class="muted small">~'+Math.round(f[1]*t.qty)+' kcal · '+esc(f[3])+'</span></span>'+
+      '<button class="trayqtybtn" data-tray-minus="'+idx+'" aria-label="Less '+esc(f[0])+'">−</button>'+
+      '<span class="trayqty">'+t.qty+'</span>'+
+      '<button class="trayqtybtn" data-tray-plus="'+idx+'" aria-label="More '+esc(f[0])+'">+</button>'+
+      '<button class="trayx" data-tray-remove="'+idx+'" aria-label="Remove '+esc(f[0])+'">✕</button></div>';
+  }).join('');
+  function wire(attr,fn){
+    Array.prototype.forEach.call($('trayItems').querySelectorAll('['+attr+']'),function(el){
+      el.addEventListener('click',function(){ fn(+el.getAttribute(attr)); });
+    });
+  }
+  wire('data-tray-minus',function(idx){ trayChangeQty(foodTray,idx,-1); renderTray(); renderFoodResults(); });
+  wire('data-tray-plus',function(idx){ trayChangeQty(foodTray,idx,1); renderTray(); renderFoodResults(); });
+  wire('data-tray-remove',function(idx){ foodTray.splice(idx,1); renderTray(); renderFoodResults(); });
+  var tiffin=trayHasTiffin(foodTray);
+  if(tiffin && $('accRow').hidden) resetAcc(); /* chips appear once, defaults fresh */
+  $('accRow').hidden=!tiffin;
+  var n=foodTray.length;
+  $('addFood').textContent='+ Add all ('+n+' item'+(n>1?'s':'')+' · ~'+trayKcal(foodTray,chosenAccs())+' kcal)';
+}
+function clearTray(){ foodTray=[]; renderTray(); }
 function pickFood(i){
-  pickedFood=i;
-  var f=FOODS[i];
-  $('foodPicked').hidden=false;
-  $('foodSelName').textContent=f[0];
-  $('foodUnit').textContent=f[3]+' · ~'+f[1]+' kcal each';
-  $('foodQty').value=1;
-  var chips=(f[3]==='pc'||f[3]==='handful'||f[3]==='slice'||f[3]==='square');
-  $('qtyChips').innerHTML=chips?[1,2,3,4].map(function(n){
-    return '<button class="qtychip'+(n===1?' on':'')+'" data-qty="'+n+'">'+n+'</button>';
-  }).join(' '):'';
-  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
-    el.addEventListener('click',function(){ setQty(+el.getAttribute('data-qty')); });
-  });
-  var acc=(f[4]==='s');
-  $('accRow').hidden=!acc;
-  if(acc) resetAcc();
-  renderFoodResults();
+  trayAddItem(foodTray,i);
+  renderTray();
+  $('foodSearch').value=''; $('foodResults').innerHTML='';
+  $('foodSearch').focus();
 }
-function setQty(n){
-  n=Math.max(0.25,Math.round(n*4)/4);
-  $('foodQty').value=n;
-  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
-    el.classList.toggle('on',+el.getAttribute('data-qty')===n);
-  });
-}
+$('trayClear').addEventListener('click',function(){ clearTray(); renderFoodResults(); });
 $('foodSearch').addEventListener('input',renderFoodResults);
 $('foodSearch').addEventListener('keydown',function(e){
   if(e.key==='Enter'){ e.preventDefault();
     var first=$('foodResults').querySelector('[data-food]');
     if(first) pickFood(+first.getAttribute('data-food'));
   }
-});
-$('qtyMinus').addEventListener('click',function(){ setQty((parseFloat($('foodQty').value)||1)-1); });
-$('qtyPlus').addEventListener('click',function(){ setQty((parseFloat($('foodQty').value)||1)+1); });
-$('foodQty').addEventListener('input',function(){
-  var n=parseFloat(this.value);
-  Array.prototype.forEach.call($('qtyChips').querySelectorAll('[data-qty]'),function(el){
-    el.classList.toggle('on',+el.getAttribute('data-qty')===n);
-  });
 });
 function pendingMealTag(){
   return (pendingMeal && pendingMeal.date===selected) ? pendingMeal.meal : null;
@@ -2832,24 +2879,17 @@ function addFoodEntry(name,kcal,qty,protein,unit){
   afterChange(selected);
 }
 $('addFood').addEventListener('click',function(){
-  if(pickedFood===null){ toast('Search and tap a food first 🔍'); return; }
-  var f=FOODS[pickedFood];
-  var qty=parseFloat($('foodQty').value)||1;
-  var accs=(f[4]==='s')?chosenAccs():[];
+  if(!foodTray.length){ toast('Search and tap a food first 🔍'); return; }
   var meal=pendingMealTag();
-  var entry={name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]};
-  if(meal) entry.meal=meal;
-  day(selected).foods.push(entry);
-  accs.forEach(function(a){
-    var acc={name:a.name,kcal:a.kcal,qty:1,protein:a.protein,unit:a.unit};
-    if(meal) acc.meal=meal;
-    day(selected).foods.push(acc);
-  });
+  var accs=trayHasTiffin(foodTray)?chosenAccs():[];
+  var entries=trayBuildEntries(foodTray,accs,meal);
+  var names=foodTray.map(function(t){ return FOODS[t.i][0]+' × '+t.qty; }).join(', ');
+  entries.forEach(function(e){ day(selected).foods.push(e); });
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
-  toast('🍛 '+f[0]+' × '+qty+(accs.length?' + '+accs.map(function(a){return a.label;}).join(', '):'')+' logged');
+  toast('🍛 '+names+(accs.length?' + '+accs.map(function(a){return a.label;}).join(', '):'')+' logged');
+  clearTray();
   $('foodSearch').value=''; $('foodResults').innerHTML='';
-  pickedFood=null; $('foodPicked').hidden=true;
 });
 $('addCustom').addEventListener('click',function(){
   var name=$('customName').value.trim(), kcal=parseFloat($('customKcal').value);
