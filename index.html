@@ -969,7 +969,12 @@ var ROUTINE = [
     {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.'},
     {id:'wallangels',name:'Floor angels',        meta:'8 reps',        secs:45, cue:'Lie on your back on the floor, arms slide up and down like a snow angel. Slow. No wall needed.'},
     {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.'},
-    {id:'doorway',   name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'}
+    {id:'doorway',   name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'},
+    {id:'anklecircles',name:'Ankle circles',     meta:'10 each way',   secs:40, cue:'Lift one foot, draw slow circles with your toes. Both directions, then switch feet.'},
+    {id:'wriststretch',name:'Wrist stretch',     meta:'30s each side', secs:60, cue:'Arm straight ahead, gently pull fingers back with the other hand. Editor wrists, saved.'},
+    {id:'upperback', name:'Upper back stretch',  meta:'30s',           secs:30, cue:'Arms straight ahead, fingers interlocked, round your upper back and push hands away.'},
+    {id:'quadstretch',name:'Quadriceps stretch', meta:'30s each side', secs:60, cue:'Stand tall, pull heel toward glute, knees together. Hold a chair for balance if needed.'},
+    {id:'deepsquat', name:'Deep squat hold',     meta:'45s',           secs:45, cue:'Sit into a deep squat, heels down if you can, elbows push knees out gently. Hips and ankles wake up.'}
   ]},
   { part:'💪 Act 2: Fight scene — 2 rounds', rounds:2, items:[
     {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
@@ -983,6 +988,11 @@ var ROUTINE = [
   ]},
   { part:'🌙 Act 3: Cool-down & credits', items:[
     {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
+    {id:'kneestochest',name:'Knees to chest',    meta:'45s',   secs:45, cue:'Lie on your back, hug both knees in gently. Lower back says thanks.'},
+    {id:'cobra',      name:'Cobra stretch',      meta:'30s',   secs:30, cue:'Face down, press chest up gently, hips stay down. Easy bend, no forcing.'},
+    {id:'spinaltwist',name:'Seated spinal twist',meta:'30s each side',secs:60, cue:'Sit tall, one foot crossed over, twist gently toward the bent knee. Breathe, no forcing.'},
+    {id:'threadneedle',name:'Thread the needle', meta:'30s each side',secs:60, cue:'On all fours, slide one arm under your body, shoulder toward floor. Upper back opener.'},
+    {id:'figure4',    name:'Figure-4 stretch',   meta:'30s each side',secs:60, cue:'On your back, ankle over opposite knee, pull that thigh in gently. Glutes release.'},
     {id:'fold',       name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
     {id:'breathing',  name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
   ]}
@@ -3389,6 +3399,8 @@ var gEndAt=0, gTotalMs=1, gRemainMs=0, gLastBeepSec=999;
    when the Right (second) side is finished. */
 var PER_SIDE = {neck:1, shoulder:1, thoracic:1, hipflexor:1, hamstring:1,
                 calf:1, lunges:1, deadbug:1,
+                wriststretch:1, quadstretch:1, spinaltwist:1,
+                threadneedle:1, figure4:1,
                 dbrow:1, dbpress:1, dbcurl:1};
 function sideSecs(it){
   /* Dumbbell work is 2 sets per side: a full minute each side, not half
