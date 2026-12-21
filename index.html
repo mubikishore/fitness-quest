@@ -3847,15 +3847,17 @@ document.addEventListener('keydown',function(e){
    Repo mubikishore/fitness-data, file data.json. Token lives only in
    localStorage (mubi_fitness_token) — never in state or backups.
 
-   Safety rule (learned the hard way): a fresh/empty device must never
-   wipe a rich cloud copy just because its timestamp is newer, and a
-   rich device must never be replaced by an empty cloud copy. So sync
-   compares "richness" first and only falls back to last-write-wins
-   (state.updatedAt) when both sides are comparably rich. The one
-   exception is an intentional replace — Start fresh / Load save file
-   stamps state.resetAt, and a newer resetAt wins regardless of
-   richness. Every push pull-checks the cloud first; connecting a new
-   device always pulls first and never uploads an empty state. */
+   Safety rule (learned the hard way, twice): replacement loses data.
+   A fresh/empty device must never wipe a rich cloud copy, and a stale
+   copy must never overwrite a richer one — richness thresholds were
+   not enough (2026-12-21: stale xp214/2-food overwrote xp231/5-food).
+   So when both sides hold real data, sync UNION-MERGES them (see
+   mergeStates) and uploads the union; deletions may resurrect, which
+   beats losing logged progress. The one exception is an intentional
+   replace — Start fresh / Load save file stamps state.resetAt, and a
+   newer resetAt wins wholesale. Every push pull-checks the cloud
+   first; connecting a new device always pulls first and never
+   uploads an empty state. */
 var SYNC_REPO='mubikishore/fitness-data', SYNC_FILE='data.json';
 var SYNC_TOKEN_KEY='mubi_fitness_token';
 var SYNC_BACKUP_KEY=STORE_KEY+'-sync-backups';
@@ -3918,6 +3920,218 @@ function mergeLocalWeights(local,remote){
   });
   return kept;
 }
+/* ---- Union merge (2026-12-21 rollback fix) ----
+   Incident: a stale iPad copy (xp 214, 2 foods) overwrote the richer
+   iPhone copy (xp 231, 5 foods) because the richness-dominance
+   threshold was too weak and last-write-wins replaced wholesale.
+   Replacement is the bug: two devices' progress is almost always a
+   union, not a contest. So whenever both sides hold real data, sync
+   MERGES instead of replacing: checks/food/activity/plan/superman/
+   journal/XP ledgers are unioned, water/walk take the max, a valid
+   weight/sleep/wake beats a missing one, and only settings (goals,
+   plan template, reminder toggles) follow the newer copy.
+   Trade-off, accepted: deletions and unticks can resurrect from the
+   other device. Losing a logged meal is worse than re-deleting one.
+   Intentional resets (resetAt) still replace wholesale — see
+   syncDecision/applyRemote. */
+function cloneState(s){ return JSON.parse(JSON.stringify(s||{})); }
+function canonicalState(s){
+  if(s===null||typeof s!=='object') return JSON.stringify(s);
+  if(Array.isArray(s)) return '['+s.map(canonicalState).join(',')+']';
+  return '{'+Object.keys(s).filter(function(k){return k!=='updatedAt';}).sort()
+    .map(function(k){ return JSON.stringify(k)+':'+canonicalState(s[k]); })
+    .join(',')+'}';
+}
+function sameStateData(a,b){ return canonicalState(a)===canonicalState(b); }
+function validWeight(w){
+  if(typeof w==='string') w=parseFloat(w.replace(',','.'));
+  return (typeof w==='number'&&isFinite(w)&&w>=20&&w<=300)?w:null;
+}
+/* Multiset union: shared entries dedupe, but an entry legitimately
+   logged twice on one device keeps both copies (max count per key). */
+function unionEntries(a,b,keyFn){
+  var counts={}, out=[];
+  function tally(list){
+    var c={};
+    (Array.isArray(list)?list:[]).forEach(function(e){
+      var k=keyFn(e); c[k]=(c[k]||0)+1;
+    });
+    return c;
+  }
+  var ca=tally(a), cb=tally(b);
+  Object.keys(ca).forEach(function(k){ counts[k]=ca[k]; });
+  Object.keys(cb).forEach(function(k){ counts[k]=Math.max(counts[k]||0,cb[k]); });
+  var emitted={};
+  [a,b].forEach(function(list){
+    (Array.isArray(list)?list:[]).forEach(function(e){
+      var k=keyFn(e);
+      if((emitted[k]||0)<(counts[k]||0)){ out.push(cloneState(e)); emitted[k]=(emitted[k]||0)+1; }
+    });
+  });
+  return out;
+}
+function foodKey(f){
+  f=f||{};
+  return [f.name,f.kcal,f.qty,f.protein,f.unit,f.meal||''].join('|');
+}
+function activityKey(e){
+  e=e||{};
+  return [e.date,e.time,e.ts||'',e.text].join('|');
+}
+function mergeDay(newer,older){
+  var out=cloneState(newer||{});
+  var o=older||{};
+  Object.keys(o).forEach(function(k){ if(out[k]===undefined) out[k]=cloneState(o[k]); });
+  /* checks: union of trues */
+  out.checks=out.checks||{};
+  Object.keys(o.checks||{}).forEach(function(id){ if(o.checks[id]) out.checks[id]=true; });
+  /* foods: multiset union by content */
+  out.foods=unionEntries(out.foods,o.foods,foodKey);
+  /* weight: valid beats missing; both valid -> newer copy (out) wins */
+  var nw=validWeight(out.weight), ow=validWeight(o.weight);
+  out.weight=(nw!==null)?nw:ow;
+  /* walk/water: max wins, walkLog follows the winning side */
+  var nWalk=out.walk||0, oWalk=o.walk||0;
+  if(oWalk>nWalk){ out.walk=oWalk; out.walkLog=cloneState(o.walkLog||[]); }
+  else{
+    out.walk=nWalk;
+    if(nWalk===oWalk&&(o.walkLog||[]).length>(out.walkLog||[]).length)
+      out.walkLog=cloneState(o.walkLog);
+  }
+  out.water=Math.max(out.water||0,o.water||0);
+  /* sleep/wake: present beats missing; both present -> newer wins */
+  ['sleep','wake','sleepStart','gymDone'].forEach(function(k){
+    if((out[k]===null||out[k]===undefined)&&o[k]!==null&&o[k]!==undefined)
+      out[k]=o[k];
+  });
+  out.doneFlag=!!out.doneFlag||!!o.doneFlag;
+  /* gym sets: union per exercise, longer set list wins */
+  out.gymSets=out.gymSets||{};
+  Object.keys(o.gymSets||{}).forEach(function(id){
+    var cur=out.gymSets[id], alt=o.gymSets[id];
+    if(cur===undefined||(Array.isArray(alt)&&(!Array.isArray(cur)||alt.length>cur.length)))
+      out.gymSets[id]=cloneState(alt);
+  });
+  return out;
+}
+function mergeLedger(a,b){
+  var out=cloneState(a||{});
+  Object.keys(b||{}).forEach(function(k){
+    var cur=out[k], alt=b[k];
+    if(cur===undefined) out[k]=alt;
+    else if(typeof alt==='number'&&typeof cur!=='number') out[k]=alt;
+    else if(typeof alt==='number'&&typeof cur==='number') out[k]=Math.max(cur,alt);
+  });
+  return out;
+}
+var QUEST_XP_FALLBACK={mobility:20,strength:30,fullday:50,logfood:15,
+  protein:15,walk:15,undergoal:20,walk30:10,water:10,sleep:10,gym:50,
+  superman:30};
+function ledgerSum(s){
+  var total=0;
+  function add(map,fallbackFn){
+    Object.keys(map||{}).forEach(function(k){
+      total+=(typeof map[k]==='number')?map[k]:fallbackFn(k);
+    });
+  }
+  add(s.exXp,function(){return 5;});
+  add(s.foodXp,function(){return 5;});
+  add(s.planXp,function(){return 2;});
+  add(s.questXp,function(k){
+    if(k.indexOf('boss:')===0) return 100;
+    return QUEST_XP_FALLBACK[k.slice(11)]||0;
+  });
+  return total;
+}
+function mergeStates(local,remote){
+  local=local||{}; remote=remote||{};
+  var localNewer=(local.updatedAt||0)>=(remote.updatedAt||0);
+  var newer=localNewer?local:remote, older=localNewer?remote:local;
+  /* Settings follow the newer copy — unless that copy is near-empty
+     (fresh device with default goals must not reset custom settings);
+     data below is unioned either way. */
+  var settingsSrc=(isNearEmptyState(newer)&&!isNearEmptyState(older))?older:newer;
+  var out=cloneState(settingsSrc);
+  Object.keys(settingsSrc===newer?older:newer).forEach(function(k){
+    if(out[k]===undefined)
+      out[k]=cloneState((settingsSrc===newer?older:newer)[k]);
+  });
+  /* days */
+  out.days={};
+  var dates={};
+  Object.keys(newer.days||{}).forEach(function(d){dates[d]=1;});
+  Object.keys(older.days||{}).forEach(function(d){dates[d]=1;});
+  Object.keys(dates).forEach(function(date){
+    out.days[date]=mergeDay((newer.days||{})[date],(older.days||{})[date]);
+  });
+  /* activity log */
+  out.activityLog=unionEntries(newer.activityLog,older.activityLog,activityKey)
+    .sort(function(x,y){
+      return String(x.date||'').localeCompare(String(y.date||''))||
+             String(x.time||'').localeCompare(String(y.time||''))||
+             ((x.ts||0)-(y.ts||0));
+    });
+  /* plan log: union, done beats skip */
+  out.planLog={};
+  [older,newer].forEach(function(src){
+    Object.keys(src.planLog||{}).forEach(function(date){
+      if(!out.planLog[date]) out.planLog[date]={};
+      Object.keys(src.planLog[date]||{}).forEach(function(id){
+        var cur=out.planLog[date][id], alt=src.planLog[date][id];
+        if(!cur||(alt&&alt.status==='done'&&cur.status!=='done'))
+          out.planLog[date][id]=cloneState(alt);
+      });
+    });
+  });
+  /* journal: longer note wins per date */
+  out.journal={};
+  [older,newer].forEach(function(src){
+    Object.keys(src.journal||{}).forEach(function(date){
+      var cur=out.journal[date]||'', alt=src.journal[date]||'';
+      if(String(alt).length>=String(cur).length) out.journal[date]=alt;
+    });
+  });
+  /* superman: checks union, done is OR */
+  out.superman={};
+  [older,newer].forEach(function(src){
+    Object.keys(src.superman||{}).forEach(function(date){
+      var rec=src.superman[date]||{};
+      if(!out.superman[date])
+        out.superman[date]={day:rec.day,checks:{},done:false};
+      if(rec.day) out.superman[date].day=rec.day;
+      Object.keys(rec.checks||{}).forEach(function(id){
+        if(rec.checks[id]) out.superman[date].checks[id]=true;
+      });
+      out.superman[date].done=!!out.superman[date].done||!!rec.done;
+    });
+  });
+  /* badges: union, earliest unlock date kept */
+  out.badges={};
+  [newer,older].forEach(function(src){
+    Object.keys(src.badges||{}).forEach(function(id){
+      var cur=out.badges[id], alt=src.badges[id];
+      if(cur===undefined||String(alt)<String(cur)) out.badges[id]=alt;
+    });
+  });
+  /* XP ledgers union; xp = merged ledger sum + the larger side's
+     unaccounted remainder (legacy XP with no ledger entry), so a
+     stale subset can never drag xp down and disjoint awards add up. */
+  out.questXp=mergeLedger(newer.questXp,older.questXp);
+  out.exXp=mergeLedger(newer.exXp,older.exXp);
+  out.foodXp=mergeLedger(newer.foodXp,older.foodXp);
+  out.planXp=mergeLedger(newer.planXp,older.planXp);
+  var unaccounted=Math.max(
+    Math.max(0,(local.xp||0)-ledgerSum(local)),
+    Math.max(0,(remote.xp||0)-ledgerSum(remote)));
+  out.xp=Math.max(local.xp||0,remote.xp||0,ledgerSum(out)+unaccounted);
+  out.activityRemindSince=Math.max(local.activityRemindSince||0,
+                                   remote.activityRemindSince||0);
+  out.activityNotifiedAt=Math.max(local.activityNotifiedAt||0,
+                                  remote.activityNotifiedAt||0);
+  out.resetAt=Math.max(local.resetAt||0,remote.resetAt||0);
+  out.updatedAt=Math.max(local.updatedAt||0,remote.updatedAt||0);
+  return out;
+}
 function stateRichness(s){
   if(!s||typeof s!=='object') return 0;
   var days=(s.days&&typeof s.days==='object')?Object.keys(s.days).length:0;
@@ -3966,8 +4180,12 @@ function isNearEmptyState(s){
 function richnessDominates(a,b){
   return a>=b*1.5+10 || a-b>=75;
 }
-/* Decide sync direction: 'pull' (apply remote), 'push' (upload local)
-   or 'none'. Richness first, last-write-wins only when comparable. */
+/* Decide sync direction: 'pull' (apply remote), 'push' (upload local),
+   'merge' (union both, then upload the union) or 'none'.
+   Both sides holding real data ALWAYS merges — any richness regression
+   (remote xp/food below local, or vice versa) must merge, never
+   replace. Wholesale replace only for an intentional reset (resetAt)
+   or a genuinely empty side. */
 function syncDecision(local,remote){
   if(!remote) return isNearEmptyState(local)?'none':'push';
   var localReset=(local&&local.resetAt)||0, remoteReset=remote.resetAt||0;
@@ -3977,12 +4195,8 @@ function syncDecision(local,remote){
   if(localEmpty&&remoteEmpty) return 'none'; /* never push empty over empty */
   if(localEmpty) return 'pull';              /* fresh device: take the cloud copy */
   if(remoteEmpty) return 'push';             /* cloud wiped/empty: restore from here */
-  var lr=stateRichness(local), rr=stateRichness(remote);
-  if(richnessDominates(rr,lr)) return 'pull';
-  if(richnessDominates(lr,rr)) return 'push';
-  if((remote.updatedAt||0)>(local.updatedAt||0)) return 'pull';
-  if((local.updatedAt||0)>(remote.updatedAt||0)) return 'push';
-  return 'none';
+  if(sameStateData(local,remote)) return 'none';
+  return 'merge';
 }
 /* Keep only the newest 3 pre-apply snapshots. */
 function nextSyncBackups(list,snapshot){
@@ -4038,17 +4252,27 @@ function backupLocalState(remoteState){
     }
   }catch(e){}
 }
+/* Apply a remote copy. Intentional reset/import replaces wholesale;
+   anything else UNION-MERGES with local so no food/XP/checks from
+   either device can be lost. Returns true when the resulting state
+   differs from the remote copy (caller should push the union up). */
 function applyRemote(remoteState){
   backupLocalState(remoteState);
   var intentionalReplace=(remoteState.resetAt||0)>((state&&state.resetAt)||0);
-  var kept=intentionalReplace?0:mergeLocalWeights(state,remoteState);
+  var next;
+  if(intentionalReplace){
+    next=remoteState;
+  }else{
+    next=mergeStates(state,remoteState);
+  }
   var d=defaultState();
-  for(var k in d){ if(remoteState[k]===undefined) remoteState[k]=d[k]; }
-  if(kept>0) remoteState.updatedAt=Date.now(); /* merged state is newest */
-  state=remoteState;
+  for(var k in d){ if(next[k]===undefined) next[k]=d[k]; }
+  var differsFromRemote=!sameStateData(next,remoteState);
+  if(differsFromRemote) next.updatedAt=Date.now(); /* union is newest */
+  state=next;
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
   selected=todayStr(); render();
-  if(kept>0) scheduleSync(); /* push the preserved weigh-in(s) back up */
+  return differsFromRemote;
 }
 function pullSync(){
   if(!syncToken()){ paintSyncUI(); return Promise.resolve(); }
@@ -4063,8 +4287,12 @@ function pullSync(){
     var remote=JSON.parse(b64decode(file.content));
     var decision=syncDecision(state,remote);
     if(decision==='pull'){
-      applyRemote(remote);
+      var pullDiffers=applyRemote(remote);
+      if(pullDiffers) return pushSync(true); /* union has local-only data: push it up */
       setSyncStatus('☁️ Synced '+syncTime());
+    } else if(decision==='merge'){
+      applyRemote(remote); /* union merge, never replace */
+      return pushSync(true); /* upload the union so the other device converges */
     } else if(decision==='push'){
       return pushSync(true);
     } else {
@@ -4088,8 +4316,8 @@ function putSyncState(isRetry){
           syncSha=file.sha;
           var remote=JSON.parse(b64decode(file.content));
           var decision=syncDecision(state,remote);
-          if(decision==='pull'){
-            applyRemote(remote);
+          if(decision==='pull'&&((remote.resetAt||0)>((state&&state.resetAt)||0))){
+            applyRemote(remote); /* intentional reset elsewhere: replace */
             setSyncStatus('☁️ Synced '+syncTime());
             return null;
           }
@@ -4097,7 +4325,8 @@ function putSyncState(isRetry){
             setSyncStatus('☁️ Synced '+syncTime());
             return null;
           }
-          return putSyncState(true);
+          if(decision==='merge'||decision==='pull') applyRemote(remote);
+          return putSyncState(true); /* upload the union */
         });
       }
       return r;
@@ -4124,9 +4353,13 @@ function pushSync(immediate){
     var remote=JSON.parse(b64decode(file.content));
     var decision=syncDecision(state,remote);
     if(decision==='pull'){
-      applyRemote(remote);
-      setSyncStatus('☁️ Synced '+syncTime());
-      return null;
+      var differs=applyRemote(remote);
+      if(!differs){ setSyncStatus('☁️ Synced '+syncTime()); return null; }
+      return putSyncState(false); /* union differs from cloud: upload it */
+    }
+    if(decision==='merge'){
+      applyRemote(remote); /* union merge, never replace */
+      return putSyncState(false); /* upload the union */
     }
     if(decision==='none'){
       setSyncStatus('☁️ Synced '+syncTime());
