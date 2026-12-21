@@ -694,7 +694,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <section class="card" aria-label="Weight log">
     <h2>⚖️ Weight</h2>
     <div class="row">
-      <div class="grow"><label for="weightInput">kg today</label>
+      <div class="grow"><label for="weightInput" id="weightLabel">kg today</label>
         <input type="number" id="weightInput" min="20" max="300" step="0.1" inputmode="decimal" placeholder="e.g. 68.5"></div>
       <button id="saveWeight" style="align-self:end">Save</button>
     </div>
@@ -2912,12 +2912,20 @@ function renderFood(d){
     });
   });
 }
+function weightKg(v){
+  var n=(typeof v==='string')?parseFloat(v.replace(',','.')):v;
+  return (typeof n==='number'&&isFinite(n)&&n>=20&&n<=300)?n:null;
+}
 function renderWeight(){
-  var entries=Object.keys(state.days).sort().filter(function(date){
-    return peekDay(date).weight; }).map(function(date){
-      return {date:date, kg:peekDay(date).weight}; });
-  var cur=peekDay(selected).weight;
-  $('weightInput').value=cur||'';
+  var entries=Object.keys(state.days||{}).sort().map(function(date){
+      return {date:date, kg:weightKg(peekDay(date).weight)}; })
+    .filter(function(e){ return e.kg!==null; });
+  var cur=weightKg(peekDay(selected).weight);
+  /* Never wipe a value he is still typing when a background render
+     (sync pull, minute tick) lands before he taps Save. */
+  $('weightLabel').textContent=(selected===todayStr()?'kg today':'kg on '+selected);
+  if(document.activeElement!==$('weightInput'))
+    $('weightInput').value=(cur===null?'':cur);
   if(entries.length>=2){
     var diff=(entries[entries.length-1].kg-entries[0].kg).toFixed(1);
     $('weightTrend').textContent='From '+entries[0].kg+' kg ('+entries[0].date+') to '+
@@ -2925,9 +2933,9 @@ function renderWeight(){
   } else if(entries.length===1){
     $('weightTrend').textContent='One weigh-in logged. Add another in a week — sequels need a first film.';
   } else $('weightTrend').textContent='No weigh-ins yet. The scale can wait; it\'s not the director.';
-  $('weightList').innerHTML=entries.slice(-7).reverse().map(function(e){
-    return '<div class="foodrow"><span class="grow">'+e.date+'</span><b>'+e.kg+' kg</b></div>';
-  }).join('');
+  $('weightList').innerHTML=entries.length?entries.slice(-7).reverse().map(function(e){
+    return '<div class="foodrow"><span class="grow">'+e.date+(e.date===todayStr()?' · today':'')+'</span><b>'+e.kg+' kg</b></div>';
+  }).join(''):'<p class="small muted">No weigh-ins in the list yet — enter kg above and tap Save.</p>';
 }
 function renderBadges(){
   $('badgeGrid').innerHTML=BADGES.map(function(b){
@@ -3165,8 +3173,18 @@ $('saveProteinGoal').addEventListener('click',function(){
   else toast('Protein target must be 20g–300g, hero');
 });
 $('saveWeight').addEventListener('click',function(){
-  var w=parseFloat($('weightInput').value);
-  if(w>=20&&w<=300){ day(selected).weight=w; save(); render(); toast('⚖️ Weigh-in saved. One data point, zero drama.'); }
+  var w=weightKg(String($('weightInput').value).trim());
+  if(w!==null){
+    w=Math.round(w*10)/10;
+    day(selected).weight=w; save();
+    /* Confirm it actually landed in local storage before claiming saved. */
+    var ok=false;
+    try{ var back=JSON.parse(localStorage.getItem(STORE_KEY)||'{}');
+      ok=weightKg(back.days&&back.days[selected]&&back.days[selected].weight)===w; }catch(e){}
+    render();
+    toast(ok?'⚖️ '+w+' kg saved for '+selected+'. One data point, zero drama.'
+            :'⚠️ Could not save on this device — try again');
+  }
   else toast('Weight in kg, e.g. 74.5 — the scale accepts decimals');
 });
 
@@ -3759,7 +3777,7 @@ function openStats(days){
     }
     if((d.water||0)>=8) bottle++;
     if(d.foods && d.foods.length){ foodDays++; kcalSum+=dayKcal(d); protSum+=dayProtein(d); }
-    if(d.weight) weights.push({date:date, w:d.weight});
+    var wkg=weightKg(d.weight); if(wkg!==null) weights.push({date:date, w:wkg});
     var b=Math.floor(i/7);
     if(!buckets[b]) buckets[b]=0;
     if(done) buckets[b]++;
@@ -3853,11 +3871,46 @@ function planLogEntryCount(planLog){
 }
 /* How much real progress a state holds. Auto-created empty days add a
    little (10 each), so a brand-new device scores ~10, not 0. */
+function weighInCount(days){
+  var n=0;
+  if(!days||typeof days!=='object') return 0;
+  Object.keys(days).forEach(function(date){
+    var d=days[date], w=d?d.weight:null;
+    if(typeof w==='string') w=parseFloat(w.replace(',','.'));
+    if(typeof w==='number'&&isFinite(w)&&w>=20&&w<=300) n++;
+  });
+  return n;
+}
+/* A weigh-in entered on one device must not vanish when a stale copy
+   from the other device wins a sync: copy any local weigh-in the
+   remote state is missing into the remote state. Returns how many
+   were preserved. (Skipped entirely for intentional resets.) */
+function mergeLocalWeights(local,remote){
+  if(!local||!remote||!local.days||typeof local.days!=='object') return 0;
+  if(!remote.days||typeof remote.days!=='object') remote.days={};
+  var kept=0;
+  Object.keys(local.days).forEach(function(date){
+    var ld=local.days[date]; if(!ld) return;
+    var w=ld.weight;
+    if(typeof w==='string') w=parseFloat(w.replace(',','.'));
+    if(!(typeof w==='number'&&isFinite(w)&&w>=20&&w<=300)) return;
+    var rd=remote.days[date];
+    var rw=rd?rd.weight:null;
+    if(typeof rw==='string') rw=parseFloat(rw.replace(',','.'));
+    if(typeof rw==='number'&&isFinite(rw)&&rw>=20&&rw<=300) return;
+    if(!rd){ rd={checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],
+                 water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,
+                 sleepDismissed:false,gymSets:{},gymDone:null};
+             remote.days[date]=rd; }
+    rd.weight=w; kept++;
+  });
+  return kept;
+}
 function stateRichness(s){
   if(!s||typeof s!=='object') return 0;
   var days=(s.days&&typeof s.days==='object')?Object.keys(s.days).length:0;
   var xp=(typeof s.xp==='number'&&isFinite(s.xp))?Math.max(0,s.xp):0;
-  return xp + days*10 + foodEntryCount(s.days)
+  return xp + days*10 + foodEntryCount(s.days) + weighInCount(s.days)*5
        + (Array.isArray(s.activityLog)?s.activityLog.length:0)
        + planLogEntryCount(s.planLog);
 }
@@ -3888,7 +3941,8 @@ function isNearEmptyState(s){
   var days=s.days||{};
   var realDay=Object.keys(days).some(function(date){
     var d=days[date]||{};
-    if(d.weight!==null&&d.weight!==undefined) return true;
+    var wv=(typeof d.weight==='string')?parseFloat(d.weight.replace(',','.')):d.weight;
+    if(typeof wv==='number'&&isFinite(wv)&&wv>=20&&wv<=300) return true;
     if(d.sleep!==null&&d.sleep!==undefined) return true;
     if((d.walk||0)>0) return true;
     var checks=d.checks||{};
@@ -3974,11 +4028,15 @@ function backupLocalState(remoteState){
 }
 function applyRemote(remoteState){
   backupLocalState(remoteState);
+  var intentionalReplace=(remoteState.resetAt||0)>((state&&state.resetAt)||0);
+  var kept=intentionalReplace?0:mergeLocalWeights(state,remoteState);
   var d=defaultState();
   for(var k in d){ if(remoteState[k]===undefined) remoteState[k]=d[k]; }
+  if(kept>0) remoteState.updatedAt=Date.now(); /* merged state is newest */
   state=remoteState;
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
   selected=todayStr(); render();
+  if(kept>0) scheduleSync(); /* push the preserved weigh-in(s) back up */
 }
 function pullSync(){
   if(!syncToken()){ paintSyncUI(); return Promise.resolve(); }
