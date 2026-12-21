@@ -1065,7 +1065,7 @@ var QUESTS = [
   {id:'strength', icon:'💪', name:'Fight scene',       desc:'Finish all strength exercises (the chair fears you now)', xp:30,
    test:function(d){ return ROUTINE[1].items.every(function(it){return d.checks[it.id];}); }},
   {id:'fullday',  icon:'🎬', name:"That's a wrap",    desc:'Complete the full routine. Roll credits, eat protein.',     xp:50,
-   test:function(d){ return isDone(d); }},
+   test:function(d,goal,proteinGoal,date){ return isDone(d,date); }},
   {id:'logfood',  icon:'🍛', name:'Confess the snacks', desc:'Log at least 3 foods — murukku counts, hero',    xp:15,
    test:function(d){ return d.foods.length>=3; }},
   {id:'protein',  icon:'🥚', name:'Protein heist',     desc:'Hit your daily protein goal. Steal it all.', xp:15,
@@ -1355,8 +1355,36 @@ function day(date){
 }
 function peekDay(date){ return state.days[date] ||
   {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false,gymSets:{},gymDone:null}; }
-function checkedCount(d){ return ALL_EX.filter(function(id){return d.checks[id];}).length; }
-function isDone(d){ return !!d.doneFlag || checkedCount(d)===ALL_EX.length; }
+/* Auto-split routine by weekday: Mon/Wed/Fri are Superman days and Sunday
+   is rest, so routine strength (Act 2) is hidden those days — mobility,
+   posture and cool-down only. Tue/Thu/Sat = full routine. Hidden checks
+   are preserved in d.checks but not counted that day; XP already earned
+   for them is never revoked by the split. */
+var STRENGTH_IDS={};
+ROUTINE[1].items.forEach(function(it){ STRENGTH_IDS[it.id]=1; });
+function routineMode(date){
+  var dow=parseDate(date).getDay(); /* 0=Sun .. 6=Sat */
+  if(dow===1||dow===3||dow===5) return 'superman';
+  if(dow===0) return 'rest';
+  return 'full';
+}
+function routineIdsFor(date){
+  if(routineMode(date)==='full') return ALL_EX.slice();
+  return ALL_EX.filter(function(id){ return !STRENGTH_IDS[id]; });
+}
+function routineGroupsFor(date){
+  if(routineMode(date)==='full') return ROUTINE;
+  return ROUTINE.map(function(g){
+    return {part:g.part, rounds:g.rounds,
+            items:g.items.filter(function(it){ return !STRENGTH_IDS[it.id]; })};
+  }).filter(function(g){ return g.items.length; });
+}
+function checkedCount(d,date){
+  return routineIdsFor(date).filter(function(id){return d.checks[id];}).length;
+}
+function isDone(d,date){
+  return !!d.doneFlag || checkedCount(d,date)===routineIdsFor(date).length;
+}
 function dayKcal(d){ return Math.round(d.foods.reduce(function(a,f){return a+f.kcal*f.qty;},0)); }
 function proteinOf(f){
   if(typeof f.protein==='number') return f.protein;
@@ -1370,7 +1398,7 @@ function dayProtein(d){
 /* ================= Difficulty ================= */
 function completedDaysCount(){
   var n=0;
-  Object.keys(state.days).forEach(function(date){ if(isDone(peekDay(date))) n++; });
+  Object.keys(state.days).forEach(function(date){ if(isDone(peekDay(date),date)) n++; });
   return n;
 }
 function autoDifficulty(){
@@ -1405,19 +1433,19 @@ function stats(){
   var totalDone=0, foodDays=0, pushups=0, squats=0;
   Object.keys(state.days).forEach(function(date){
     var d=peekDay(date);
-    if(isDone(d)) totalDone++;
+    if(isDone(d,date)) totalDone++;
     if(d.foods.length) foodDays++;
     if(d.checks.pushups) pushups += repsFor('pushups')*2;  /* reps x 2 rounds, approx. */
     if(d.checks.squats)  squats  += repsFor('squats')*2;
   });
   /* streaks */
   var streak=0, cursor=todayStr();
-  if(!isDone(peekDay(cursor))) cursor=addDays(cursor,-1);
-  while(isDone(peekDay(cursor))){ streak++; cursor=addDays(cursor,-1); }
+  if(!isDone(peekDay(cursor),cursor)) cursor=addDays(cursor,-1);
+  while(isDone(peekDay(cursor),cursor)){ streak++; cursor=addDays(cursor,-1); }
   var best=0, run=0, dates=Object.keys(state.days).sort();
   var prev=null;
   dates.forEach(function(date){
-    if(isDone(peekDay(date))){
+    if(isDone(peekDay(date),date)){
       run = (prev && addDays(prev,1)===date) ? run+1 : 1;
       if(run>best) best=run; prev=date;
     } else { run=0; prev=null; }
@@ -1480,8 +1508,11 @@ function checkBadges(){
 function checkQuests(date){
   var d=day(date);
   QUESTS.forEach(function(q){
+    /* No strength quest on Superman/rest days; skip (don't revoke) so any
+       XP earned before the split stays earned. */
+    if(q.id==='strength' && routineMode(date)!=='full') return;
     syncXP(state.questXp, date+':'+q.id,
-           !!q.test(d, state.goal, state.proteinGoal), q.xp,
+           !!q.test(d, state.goal, state.proteinGoal, date), q.xp,
            'Quest cleared: '+q.name, 'Quest undone: '+q.name);
   });
 }
@@ -1519,10 +1550,10 @@ function bossForWeek(date){
 function bossProgress(date){
   var boss=bossForWeek(date), monday=weekMonday(date), total=0;
   for(var i=0;i<7;i++){
-    var d=peekDay(addDays(monday,i));
+    var bdate=addDays(monday,i), d=peekDay(bdate);
     if(boss.id==='pushups' && d.checks.pushups) total+=repsFor('pushups')*2;
     else if(boss.id==='squats' && d.checks.squats) total+=repsFor('squats')*2;
-    else if(boss.id==='routines' && isDone(d)) total+=1;
+    else if(boss.id==='routines' && isDone(d,bdate)) total+=1;
     else if(boss.id==='walk') total+=(d.walk||0);
     else if(boss.id==='food' && d.foods.length) total+=1;
   }
@@ -1570,9 +1601,9 @@ function renderWeek(){
   var html='';
   for(var i=0;i<7;i++){
     var date=addDays(monday,i), d=peekDay(date);
-    var cls='daycell'+(isDone(d)?' done':(checkedCount(d)>0?' part':''))+(date===selected?' selected':'');
+    var cls='daycell'+(isDone(d,date)?' done':(checkedCount(d,date)>0?' part':''))+(date===selected?' selected':'');
     html+='<button class="'+cls+'" data-date="'+date+'" aria-label="'+date+'">'+
-          names[i]+'<b>'+parseDate(date).getDate()+'</b>'+(isDone(d)?'✓':'')+'</button>';
+          names[i]+'<b>'+parseDate(date).getDate()+'</b>'+(isDone(d,date)?'✓':'')+'</button>';
   }
   $('weekView').innerHTML=html;
   Array.prototype.forEach.call($('weekView').children,function(el){
@@ -1580,11 +1611,14 @@ function renderWeek(){
   });
 }
 function renderQuests(d){
-  var remaining=QUESTS.filter(function(q){ return !q.test(d,state.goal,state.proteinGoal); }).length;
+  var quests=QUESTS.filter(function(q){
+    return q.id!=='strength' || routineMode(selected)==='full';
+  });
+  var remaining=quests.filter(function(q){ return !q.test(d,state.goal,state.proteinGoal,selected); }).length;
   var mb=$('missionsBadge');
   if(mb){ mb.textContent=remaining; mb.hidden=remaining===0; }
-  $('questList').innerHTML=QUESTS.map(function(q){
-    var done=q.test(d,state.goal,state.proteinGoal);
+  $('questList').innerHTML=quests.map(function(q){
+    var done=q.test(d,state.goal,state.proteinGoal,selected);
     var desc=q.id==='protein'
       ? 'Steal '+state.proteinGoal+'g protein — '+dayProtein(d)+'g in the bag so far'
       : q.desc;
@@ -1750,8 +1784,13 @@ function checkDrinkReminder(){
 }
 var routineOpen=false; /* in-memory only: exercise list starts collapsed */
 function renderRoutine(d){
+  var mode=routineMode(selected), ids=routineIdsFor(selected);
   var html='';
-  ROUTINE.forEach(function(g){
+  if(mode==='superman')
+    html+='<p class="small muted">🦸 Superman day — strength skipped, mobility only</p>';
+  else if(mode==='rest')
+    html+='<p class="small muted">🌴 Rest day — light mobility only</p>';
+  routineGroupsFor(selected).forEach(function(g){
     html+='<h3>'+esc(g.part)+'</h3>';
     g.items.forEach(function(rawIt){
       var it=exDisplay(rawIt);
@@ -1767,14 +1806,14 @@ function renderRoutine(d){
   Array.prototype.forEach.call($('routineList').querySelectorAll('.ex'),function(el){
     el.addEventListener('click',function(){ toggleExercise(el.getAttribute('data-ex')); });
   });
-  var n=checkedCount(d);
-  $('routineProgress').textContent=n+'/'+ALL_EX.length+' done';
+  var n=checkedCount(d,selected);
+  $('routineProgress').textContent=n+'/'+ids.length+' done';
   $('routineBody').hidden=!routineOpen;
   $('routineToggle').setAttribute('aria-expanded',routineOpen?'true':'false');
   $('routineArrow').textContent=routineOpen?'▴':'▾';
-  $('dayStatus').textContent = isDone(d)
+  $('dayStatus').textContent = isDone(d,selected)
     ? '🎬 That\'s a wrap! Go eat protein, hero.'
-    : n+' of '+ALL_EX.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
+    : n+' of '+ids.length+' exercises in the can'+(selected===todayStr()?' today. The chair is losing.':' on this day.');
 }
 var superOpen=true;
 var superHow={}; /* which how-to panels are open (not saved) */
@@ -1918,7 +1957,7 @@ function planAutoDone(slot,date){
   if(slot.kind==='wake') return !!d.wake;
   if(slot.kind==='train'){
     var rec=(state.superman||{})[date];
-    return !!((rec&&rec.done)||isDone(d));
+    return !!((rec&&rec.done)||isDone(d,date));
   }
   if(slot.kind==='walk') return (d.walk||0)>=10;
   if(slot.kind==='journal') return !!((state.journal||{})[date]||'').trim();
@@ -2282,7 +2321,7 @@ function renderFood(d){
   $('proteinLeft').textContent=pLeft>0 ? '· '+pLeft+'g to go' : '· done 💪';
   $('proteinFill').style.width=Math.min(100,protein/state.proteinGoal*100)+'%';
   $('proteinGoalInput').value=state.proteinGoal;
-  var activity=Math.round((d.walk||0)*3.5+(isDone(d)?100:checkedCount(d)*6));
+  var activity=Math.round((d.walk||0)*3.5+(isDone(d,selected)?100:checkedCount(d,selected)*6));
   $('burnLine').textContent='🔥 Burn today ≈ 2,090 + '+activity+' activity = '+
     (2090+activity).toLocaleString('en-IN')+' kcal (estimate)';
   if(!d.foods.length){
@@ -2335,7 +2374,7 @@ function renderHistory(){
   var html='', start=addDays(todayStr(),-34);
   for(var i=0;i<35;i++){
     var date=addDays(start,i), d=peekDay(date);
-    var cls=isDone(d)?'done':(checkedCount(d)>0?'part':'');
+    var cls=isDone(d,date)?'done':(checkedCount(d,date)>0?'part':'');
     html+='<div class="'+cls+'" data-date="'+date+'" title="'+date+'" role="button" tabindex="0" aria-label="'+date+'">'+
           parseDate(date).getDate()+'</div>';
   }
@@ -2349,11 +2388,11 @@ function renderHistory(){
 
 /* ================= Actions ================= */
 function toggleExercise(id){
-  var d=day(selected), wasDone=isDone(d);
+  var d=day(selected), wasDone=isDone(d,selected);
   d.checks[id]=!d.checks[id];
   if(d.checks[id]) grantXP(state.exXp, selected+':'+id, 5, 'Scene done');
   else revokeXP(state.exXp, selected+':'+id, 5, 'Scene undone');
-  if(!wasDone && isDone(d)) celebrateDay();
+  if(!wasDone && isDone(d,selected)) celebrateDay();
   afterChange(selected);
 }
 function celebrateDay(){
@@ -2370,8 +2409,8 @@ $('routineToggle').addEventListener('click',function(){
   $('routineArrow').textContent=routineOpen?'▴':'▾';
 });
 $('markDone').addEventListener('click',function(){
-  var d=day(selected), wasDone=isDone(d);
-  ALL_EX.forEach(function(id){
+  var d=day(selected), wasDone=isDone(d,selected);
+  routineIdsFor(selected).forEach(function(id){
     if(!d.checks[id]){
       d.checks[id]=true;
       grantXP(state.exXp, selected+':'+id, 5, 'Scene done', true);
@@ -2382,8 +2421,10 @@ $('markDone').addEventListener('click',function(){
   afterChange(selected);
 });
 $('clearDay').addEventListener('click',function(){
-  var d=day(selected); d.checks={}; d.doneFlag=false;
-  ALL_EX.forEach(function(id){
+  var d=day(selected); d.doneFlag=false;
+  /* Only today's shown exercises: hidden strength checks/XP are preserved. */
+  routineIdsFor(selected).forEach(function(id){
+    delete d.checks[id];
     revokeXP(state.exXp, selected+':'+id, 5, 'Scene undone', true);
   });
   afterChange(selected);
@@ -2705,7 +2746,7 @@ function sideCue(cue, side){
 }
 function buildSteps(){
   var steps=[];
-  ROUTINE.forEach(function(g){
+  routineGroupsFor(selected).forEach(function(g){
     var rounds=g.rounds||1;
     for(var r=1;r<=rounds;r++){
       g.items.forEach(function(rawIt){
@@ -2847,7 +2888,7 @@ function finishGuided(){
   stopTimer();
   $('guided').classList.remove('open');
   var d=day(selected);
-  if(isDone(d)) celebrateDay();
+  if(isDone(d,selected)) celebrateDay();
   afterChange(selected);
 }
 function stopTimer(){ if(gTimer){ clearInterval(gTimer); gTimer=null; } }
@@ -3059,7 +3100,7 @@ function openStats(days){
   var buckets=[]; /* routine days per 7-day chunk, for the mini bars */
   for(var i=0;i<days;i++){
     var date=addDays(start,i), d=peekDay(date);
-    var done=isDone(d);
+    var done=isDone(d,date);
     if(done) routine++;
     walk += (d.walk||0);
     if(d.sleep!==null && d.sleep!==undefined){
