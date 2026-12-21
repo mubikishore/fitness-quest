@@ -731,9 +731,9 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <button id="notifTestBtn">🔔 Test notification</button>
     </div>
     <p class="notifdiag" id="notifDiag" aria-live="polite">🔎 Checking notification setup…</p>
-    <p class="small muted">🔔 Pings every hour — “What are you doing right now?” — while the app is
-    open / in the background on your phone. No server push, so if the app is fully closed it
-    pings when you reopen it. Quiet from your sleep target to wake-up (11 PM–8 AM if not logged).</p>
+    <p class="small muted">🔔 Pings every hour — “What are you doing right now?” — by real push,
+    even if the app is fully closed. Quiet 11 PM–8 AM. If push is not set up yet, it pings
+    while the app is open / when you reopen it.</p>
     <div id="activityEntries"></div>
   </section>
 
@@ -2613,6 +2613,70 @@ if('serviceWorker' in navigator){
   });
 }
 registerServiceWorker();
+/* Real Web Push via the Cloudflare Worker (worker.js + hourly cron):
+   works even when the app is fully closed. Fill PUSH_WORKER_URL and
+   PUSH_SUBSCRIBE_SECRET after deploying the worker (secret lives in
+   push-secrets.local.txt — never commit that file). Until then the
+   local reminder below remains the fallback. */
+var PUSH_WORKER_URL='https://fitness-quest-push.mubikishore.workers.dev'; /* e.g. https://fitness-quest-push.<account>.workers.dev */
+var PUSH_SUBSCRIBE_SECRET='gvHbzbrRJMqKjMArQyHVSDwwsGQqWlr3'; /* fill from push-secrets.local.txt */
+var PUSH_VAPID_PUBLIC_KEY='BLA8fmGs0UxL-9IKmLY7Q1d8sNHcGSExPGllAXsz-15w86nJrUfnWULGPoICVbArKqPaa6kSabimewpvq680mew';
+var pushStatus=PUSH_WORKER_URL?'checking…':'not set up yet';
+function urlB64ToUint8(b64){
+  var pad='='.repeat((4-b64.length%4)%4);
+  var raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  var out=new Uint8Array(raw.length);
+  for(var i=0;i<raw.length;i++) out[i]=raw.charCodeAt(i);
+  return out;
+}
+function pushPost(path,body){
+  return fetch(PUSH_WORKER_URL+path,{method:'POST',
+    headers:{'Content-Type':'application/json',
+      'X-Subscribe-Secret':PUSH_SUBSCRIBE_SECRET},
+    body:JSON.stringify(body)}).then(function(r){
+      if(!r.ok) throw new Error('push server '+r.status);
+      return r.json();
+    });
+}
+function syncPushSubscription(){
+  /* Subscribe (or re-confirm) this device with the push worker.
+     Safe to call repeatedly; endpoint rotation is handled by re-POST. */
+  if(!PUSH_WORKER_URL){ pushStatus='not set up yet'; renderNotifDiag();
+    return Promise.resolve(false); }
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+    pushStatus='unsupported here'; renderNotifDiag();
+    return Promise.resolve(false);
+  }
+  return navigator.serviceWorker.ready.then(function(reg){
+    return reg.pushManager.getSubscription().then(function(sub){
+      if(sub) return sub;
+      return reg.pushManager.subscribe({userVisibleOnly:true,
+        applicationServerKey:urlB64ToUint8(PUSH_VAPID_PUBLIC_KEY)});
+    });
+  }).then(function(sub){
+    return pushPost('/subscribe',sub.toJSON()).then(function(){
+      pushStatus='subscribed ✓ (works app-closed)';
+      renderNotifDiag(); return true;
+    });
+  }).catch(function(err){
+    pushStatus='error: '+((err&&err.message)||err);
+    renderNotifDiag(); return false;
+  });
+}
+function dropPushSubscription(){
+  if(!PUSH_WORKER_URL||!('serviceWorker' in navigator)) return Promise.resolve();
+  return navigator.serviceWorker.ready.then(function(reg){
+    return reg.pushManager.getSubscription();
+  }).then(function(sub){
+    if(!sub) return;
+    var endpoint=sub.endpoint;
+    return sub.unsubscribe().then(function(){
+      return pushPost('/unsubscribe',{endpoint:endpoint}).catch(function(){});
+    });
+  }).then(function(){
+    pushStatus='off'; renderNotifDiag();
+  }).catch(function(){});
+}
 /* Show a notification the way this device supports. Resolves with the
    route used ('service worker' / 'direct'), rejects with the error. */
 function showQuestNotification(title,options){
@@ -2701,7 +2765,8 @@ function renderNotifDiag(){
     ' · Last log: '+fmtStamp(lastActivityLogMs())+
     ' · Next ping: '+nextTxt+' ('+plan.reason+')'+
     ' · Last notified: '+fmtStamp(state.activityNotifiedAt||0)+
-    ' · Service worker: '+swStatus;
+    ' · Service worker: '+swStatus+
+    ' · Push: '+pushStatus;
 }
 function testNotification(){
   /* Test only: stamps neither activityNotifiedAt nor activityRemindSince,
@@ -2739,6 +2804,9 @@ function testNotification(){
 }
 function checkActivityReminder(){
   if(!state.remindActivity) return;
+  /* real push is pinging hourly from the worker: local timer would
+     only double-ping, so it stays as fallback for no-push devices */
+  if(pushStatus.indexOf('subscribed')===0) return;
   if(!('Notification' in window) || Notification.permission!=='granted') return;
   var q=activityQuietWindow();
   if(!activityReminderDue({enabled:true, now:Date.now(),
@@ -2759,10 +2827,12 @@ function toggleActivityRemind(){
   }
   if(state.remindActivity && Notification.permission==='granted'){
     state.remindActivity=false; save(); renderActivity();
+    dropPushSubscription();
     toast('🔕 Hourly reminder off.'); return;
   }
   if(state.remindActivity && Notification.permission==='denied'){
     state.remindActivity=false; save(); renderActivity();
+    dropPushSubscription();
     toast('🔕 Reminder off — notifications are blocked in settings 📱'); return;
   }
   Notification.requestPermission().then(function(perm){
@@ -2770,6 +2840,7 @@ function toggleActivityRemind(){
       state.remindActivity=true;
       state.activityRemindSince=Date.now(); /* first ping ~1h from now */
       save(); renderActivity();
+      syncPushSubscription();
       toast('🔔 Hourly reminder on! Quiet at night 🌙');
     }else{
       toast('No permission, no pings. Allow notifications, then tap again 📱');
@@ -2777,6 +2848,8 @@ function toggleActivityRemind(){
     }
   }).catch(function(){ toast('Could not enable reminders here 📱'); });
 }
+if(state.remindActivity && ('Notification' in window) &&
+   Notification.permission==='granted'){ syncPushSubscription(); }
 $('activityRemindBtn').addEventListener('click',toggleActivityRemind);
 $('activityRemindBtnPlan').addEventListener('click',toggleActivityRemind);
 $('notifTestBtn').addEventListener('click',testNotification);

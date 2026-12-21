@@ -11,6 +11,22 @@ self.addEventListener('activate', function (event) {
   event.waitUntil(self.clients.claim());
 });
 
+/* Real Web Push from the Cloudflare Worker (hourly cron). Payload is
+   JSON {title, body, tag, data:{kind}}; fall back gracefully. */
+self.addEventListener('push', function (event) {
+  var payload = {};
+  try { payload = event.data ? event.data.json() : {}; }
+  catch (e) {
+    try { payload = { title: event.data.text() }; } catch (e2) { payload = {}; }
+  }
+  var title = payload.title || '✍️ What are you doing right now?';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: payload.body || 'Log this hour in Fitness Quest — one tap.',
+    tag: payload.tag || 'fitness-quest-activity',
+    data: payload.data || { kind: 'activity' },
+  }));
+});
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var kind = event.notification.data && event.notification.data.kind;
