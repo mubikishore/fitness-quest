@@ -196,8 +196,11 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .qtychip{padding:10px 16px;border-radius:999px;min-height:44px}
 .qtychip.on{background:#f59b23;color:#241505;font-weight:bold}
 .selname{font-size:1.2rem;font-weight:600;margin-top:14px}
-.accrow{display:flex;align-items:center;gap:10px;margin-top:10px;min-height:48px;font-size:1rem}
-.accrow input{width:26px;height:26px;accent-color:#b45309}
+.accrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px;font-size:.92rem}
+.accrow .acclabel{font-weight:bold;margin-right:2px}
+.accchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 11px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer}
+.accchip input{width:20px;height:20px;accent-color:#b45309;margin:0}
+.accchip:has(input:checked){background:#fdeeda;border-color:#f59b23;font-weight:bold}
 .foodnums{display:flex;gap:18px;align-items:baseline;flex-wrap:wrap;margin-top:18px}
 .foodnums .big{font-size:2.2rem}
 details.more{border-top:1px solid var(--line);margin-top:18px;padding-top:6px}
@@ -612,10 +615,13 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
         <button class="qtybtn" id="qtyPlus" aria-label="More">+</button>
         <span id="qtyChips"></span>
       </div>
-      <label class="accrow" id="accRow" hidden>
-        <input type="checkbox" id="accCheck" checked>
-        <span>🥣 With sambar + chutney <span class="muted">(+60 kcal)</span></span>
-      </label>
+      <div class="accrow" id="accRow" hidden>
+        <span class="acclabel">🥣 With:</span>
+        <label class="accchip"><input type="checkbox" id="accSambar" checked><span>Sambar <span class="muted">+35</span></span></label>
+        <label class="accchip"><input type="checkbox" id="accChutney" checked><span>Chutney <span class="muted">+25</span></span></label>
+        <label class="accchip"><input type="checkbox" id="accPodiDry"><span>Podi <span class="muted">+35</span></span></label>
+        <label class="accchip"><input type="checkbox" id="accPodiOil"><span>Podi + oil <span class="muted">+90</span></span></label>
+      </div>
       <p style="margin-top:12px"><button class="primary" id="addFood" style="width:100%;padding:16px;font-size:1.1rem">+ Add</button></p>
     </div>
 
@@ -990,7 +996,7 @@ var STRENGTH_LEVELS = {
 var ALL_EX = [];
 ROUTINE.forEach(function(g){ g.items.forEach(function(it){ ALL_EX.push(it.id); }); });
 
-var FOODS = [ /* name, kcal, protein g, unit, flags(s = sambar+chutney) — rough estimates */
+var FOODS = [ /* name, kcal, protein g, unit, flags(s = tiffin accompaniments: sambar/chutney/podi) — rough estimates */
   /* South Indian tiffin */
   ['Idli',40,1.5,'pc','s'],['Mini idli (sambar idli bowl)',220,7,'bowl'],
   ['Dosa (plain)',170,4,'pc','s'],['Masala dosa',250,6,'pc','s'],
@@ -2762,6 +2768,18 @@ function renderFoodResults(){
     el.addEventListener('click',function(){ pickFood(+el.getAttribute('data-food')); });
   });
 }
+/* Tiffin accompaniments — sambar+chutney = 60 kcal / 3g, same as the old combined toggle */
+var ACCS=[
+  {id:'accSambar', name:'Sambar (tiffin side)', kcal:35, protein:2, unit:'serving', label:'sambar', def:true},
+  {id:'accChutney', name:'Chutney (tiffin side)', kcal:25, protein:1, unit:'serving', label:'chutney', def:true},
+  {id:'accPodiDry', name:'Idli podi, dry no oil', kcal:35, protein:2, unit:'tbsp', label:'podi', def:false},
+  {id:'accPodiOil', name:'Idli podi + oil', kcal:90, protein:2, unit:'tbsp', label:'podi + oil', def:false}
+];
+function resetAcc(){ ACCS.forEach(function(a){ $(a.id).checked=a.def; }); }
+function chosenAccs(){ return ACCS.filter(function(a){ return $(a.id).checked; }); }
+/* Podi dry and podi+oil are the same spoon — never both */
+$('accPodiDry').addEventListener('change',function(){ if(this.checked) $('accPodiOil').checked=false; });
+$('accPodiOil').addEventListener('change',function(){ if(this.checked) $('accPodiDry').checked=false; });
 function pickFood(i){
   pickedFood=i;
   var f=FOODS[i];
@@ -2778,7 +2796,7 @@ function pickFood(i){
   });
   var acc=(f[4]==='s');
   $('accRow').hidden=!acc;
-  if(acc) $('accCheck').checked=true;
+  if(acc) resetAcc();
   renderFoodResults();
 }
 function setQty(n){
@@ -2817,19 +2835,19 @@ $('addFood').addEventListener('click',function(){
   if(pickedFood===null){ toast('Search and tap a food first 🔍'); return; }
   var f=FOODS[pickedFood];
   var qty=parseFloat($('foodQty').value)||1;
-  var withAcc=(f[4]==='s' && $('accCheck').checked);
+  var accs=(f[4]==='s')?chosenAccs():[];
   var meal=pendingMealTag();
   var entry={name:f[0],kcal:f[1],qty:qty,protein:f[2],unit:f[3]};
   if(meal) entry.meal=meal;
   day(selected).foods.push(entry);
-  if(withAcc){
-    var acc={name:'Sambar + chutney',kcal:60,qty:1,protein:3,unit:'serving'};
+  accs.forEach(function(a){
+    var acc={name:a.name,kcal:a.kcal,qty:1,protein:a.protein,unit:a.unit};
     if(meal) acc.meal=meal;
     day(selected).foods.push(acc);
-  }
+  });
   grantXP(state.foodXp, selected, 5, 'First confession logged');
   afterChange(selected);
-  toast('🍛 '+f[0]+' × '+qty+(withAcc?' + sambar & chutney':'')+' logged');
+  toast('🍛 '+f[0]+' × '+qty+(accs.length?' + '+accs.map(function(a){return a.label;}).join(', '):'')+' logged');
   $('foodSearch').value=''; $('foodResults').innerHTML='';
   pickedFood=null; $('foodPicked').hidden=true;
 });
