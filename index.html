@@ -3419,8 +3419,10 @@ var SLEEP_PROMPT_FROM=21*60+30; /* 9:30 PM */
 var SLEEP_SNOOZE_MS=30*60000;
 function sleepSnoozeUntil(nowMs){ return nowMs+SLEEP_SNOOZE_MS; }
 function sleepPromptVisible(mins,logged,sleepStart,dismissedUntil,nowMs){
-  if(sleepStart||logged) return false;      /* already in bed / logged */
-  if(mins<SLEEP_PROMPT_FROM) return false;  /* before 9:30 PM */
+  /* logged = last night's sleep HOURS logged this morning: must NOT hide
+     tonight's prompt. Only tonight's sleepStart hides it. */
+  if(sleepStart) return false;              /* already in bed tonight */
+  if(mins<SLEEP_PROMPT_FROM&&mins>=4*60) return false; /* 9:30 PM-4 AM window */
   if(typeof dismissedUntil==='number'&&dismissedUntil>nowMs) return false;
   return true;
 }
@@ -3435,8 +3437,7 @@ function renderSleepHome(d){
     return;
   }
   var now=new Date(), mins=now.getHours()*60+now.getMinutes();
-  var logged=(d.sleep!==null && d.sleep!==undefined);
-  if(sleepPromptVisible(mins,logged,d.sleepStart,null,Date.now())){
+  if(sleepPromptVisible(mins,null,d.sleepStart,null,Date.now())){
     card.hidden=false; card.classList.remove('quiet');
     $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
     if(document.activeElement!==$('sleepHomeTarget'))
