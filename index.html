@@ -524,7 +524,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <p><button class="primary" id="sleepNowBtn">🌙 I'm going to sleep</button></p>
       <div class="row">
         <div class="grow"><input type="time" id="sleepHomeTarget" aria-label="Sleep target time"></div>
-        <button class="ghost" id="sleepNotYet">Not yet</button>
+        
       </div>
     </div>
     <button class="wakequiet" id="sleepQuiet" hidden></button>
@@ -3403,7 +3403,7 @@ function startSleep(){
 }
 $('sleepBtn').addEventListener('click',startSleep);
 $('sleepNowBtn').addEventListener('click',startSleep);
-$('sleepNotYet').addEventListener('click',function(){
+if($('sleepNotYet'))$('sleepNotYet').addEventListener('click',function(){
   var d=day(selected);
   d.sleepDismissed=false;
   d.sleepDismissedUntil=sleepSnoozeUntil(Date.now()); /* back in 30 min */
@@ -3436,7 +3436,7 @@ function renderSleepHome(d){
   }
   var now=new Date(), mins=now.getHours()*60+now.getMinutes();
   var logged=(d.sleep!==null && d.sleep!==undefined);
-  if(sleepPromptVisible(mins,logged,d.sleepStart,d.sleepDismissedUntil,Date.now())){
+  if(sleepPromptVisible(mins,logged,d.sleepStart,null,Date.now())){
     card.hidden=false; card.classList.remove('quiet');
     $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
     if(document.activeElement!==$('sleepHomeTarget'))
