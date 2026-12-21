@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mubi's Fitness Quest</title>
 <meta name="description" content="A daily fitness quest: home routine, food log, XP, levels and streaks.">
 <meta name="theme-color" content="#efe7d8">
@@ -16,11 +16,19 @@
   --green:#4e9a51; --red:#c93b2e; --radius:16px;
 }
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;height:100%}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:'Poppins',system-ui,sans-serif;line-height:1.5;
-  background-image:radial-gradient(circle,rgba(140,105,60,.12) 1px,transparent 1.2px);background-size:24px 24px;}
-.wrap{max-width:640px;margin:0 auto;padding:28px 18px 130px}
+  background-image:radial-gradient(circle,rgba(140,105,60,.12) 1px,transparent 1.2px);background-size:24px 24px;
+  /* App shell: the page scrolls inside .wrap, never the document itself.
+     iPad/iPhone Safari drags position:fixed bars along when the document
+     scrolls and its toolbar resizes the viewport; with no document scroll
+     the bottom nav has nothing to move with. */
+  height:100vh;height:100dvh;overflow:hidden;position:relative}
+.wrap{max-width:640px;margin:0 auto;padding:28px 18px calc(110px + env(safe-area-inset-bottom));
+  height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;scrollbar-width:none}
+.wrap::-webkit-scrollbar{display:none}
 h1{font-size:2rem;margin:.2em 0 .1em;letter-spacing:.01em}
 h2{font-size:1.35rem;margin:0 0 .8em}
 h3{font-size:1rem;margin:1.2em 0 .4em;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-family:'Poppins',system-ui,sans-serif;font-size:.75rem}
@@ -233,8 +241,8 @@ button,input,select,textarea{font-family:inherit}
 @keyframes pagein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #startGuided{padding:18px;font-size:1.1rem;border-radius:16px}
 #bottomNav{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;
-  background:rgba(250,246,239,.97);backdrop-filter:blur(8px);
-  border-top:1px solid var(--line);
+  background:rgba(250,246,239,.97);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border-top:1px solid var(--line);transform:translate3d(0,0,0);
   padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
 #bottomNav button{flex:1;background:none;border:none;border-radius:14px;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;min-height:56px;
@@ -3636,7 +3644,8 @@ function showPage(id){
     btn.classList.toggle('active',on);
     if(on) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
   });
-  window.scrollTo({top:0});
+  var wrapEl=document.querySelector('.wrap');
+  if(wrapEl) wrapEl.scrollTo({top:0}); else window.scrollTo({top:0});
 }
 Array.prototype.forEach.call($('bottomNav').querySelectorAll('button'),function(btn){
   btn.addEventListener('click',function(){ showPage(btn.getAttribute('data-page')); });
