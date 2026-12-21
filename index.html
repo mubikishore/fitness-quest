@@ -395,6 +395,16 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .actlast{color:var(--muted);margin:5px 0 0;font-size:.75rem;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .actlast.again{color:var(--accent);font-weight:600}
+.actmain .actbell{padding:7px 10px}
+.actremindrow{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.actremindrow button{flex:none}
+/* Compact water row on Home: one-tap Done, small undo */
+.waterhome{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:10px}
+.waterhome .whlabel{flex:1;min-width:0;font-weight:600;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.waterhome button{padding:7px 16px;min-height:38px;flex:none}
+.waterhome .whundo{padding:7px 11px;background:var(--panel)}
+.waterhome button:disabled{opacity:.45}
 .actrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 .actrow .actwhen{min-width:104px;color:var(--muted);font-size:.82rem}
 .actrow input{flex:1;min-width:0;padding:10px}
@@ -450,11 +460,19 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <span class="pcgo" aria-hidden="true">›</span>
   </section>
 
+  <!-- Water: one-tap Done on Home, no need to open Side page -->
+  <section class="card waterhome" id="waterHome" aria-label="Water bottle">
+    <span class="whlabel" id="waterHomeLabel">💧 0/8</span>
+    <button class="whundo" id="waterHomeUndo" aria-label="Undo one water segment">↩</button>
+    <button class="primary" id="waterHomeDone">Done ✓</button>
+  </section>
+
   <!-- Hourly activity log -->
   <section class="card actcard" aria-label="What are you doing right now">
     <div class="actmain">
       <span aria-hidden="true">✍️</span>
       <input type="text" id="activityInput" maxlength="60" placeholder="What are you doing right now?" autocomplete="off" aria-label="What are you doing right now">
+      <button class="actbell" id="activityRemindBtn" aria-label="Hourly activity reminder off — tap to turn on" title="Hourly reminder">🔕</button>
       <button class="primary" id="activityLogBtn">Log</button>
     </div>
     <div class="actchips" id="activityChips"></div>
@@ -685,6 +703,12 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 
   <section class="card" aria-label="Activity log entries">
     <h2>✍️ Activity log</h2>
+    <div class="actremindrow">
+      <button id="activityRemindBtnPlan">🔕 Hourly reminder off</button>
+    </div>
+    <p class="small muted">🔔 Pings every hour — “What are you doing right now?” — while the app is
+    open / in the background on your phone. No server push, so if the app is fully closed it
+    pings when you reopen it. Quiet from your sleep target to wake-up (11 PM–8 AM if not logged).</p>
     <div id="activityEntries"></div>
   </section>
 
@@ -1306,11 +1330,30 @@ function activityStats(entries, month){
   }).sort(function(a,b){ return b.hours-a.hours || b.count-a.count; });
   return {rows:rows,total:total,top:rows.length?rows[0]:null};
 }
+/* Hourly activity reminder (pure): due once 60 min have passed since the
+   later of (last activity log, reminder switched on), at most one ping per
+   hour, and never in the quiet window (sleep target -> wake-up, may cross
+   midnight; a nonsensical >16h window falls back to 23:00-08:00). */
+function activityReminderDue(o){
+  if(!o || !o.enabled || !o.now) return false;
+  var anchor=Math.max(o.lastLogAt||0, o.since||0);
+  if(anchor && o.now-anchor<3600000) return false;
+  if(o.lastNotifiedAt && o.now-o.lastNotifiedAt<3600000) return false;
+  var start=(typeof o.quietStart==='number')?o.quietStart:23*60;
+  var end=(typeof o.quietEnd==='number')?o.quietEnd:8*60;
+  var len=((end-start)%1440+1440)%1440;
+  if(len===0 || len>16*60){ start=23*60; end=8*60; len=9*60; }
+  var dt=new Date(o.now), mins=dt.getHours()*60+dt.getMinutes();
+  var quiet=(start<end) ? (mins>=start && mins<end)
+                        : (mins>=start || mins<end);
+  return !quiet;
+}
 /* PLAN-LOGIC-END */
 
 /* ================= State ================= */
 function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty:'auto',
   xp:0, badges:{}, questXp:{}, exXp:{}, foodXp:{}, superman:{}, remindWater:false,
+  remindActivity:false, activityRemindSince:0, activityNotifiedAt:0,
   planTemplate:defaultPlanTemplate(),
   planLog:{}, journal:{}, planXp:{}, activityLog:[],
   updatedAt:0}; }
@@ -1598,6 +1641,7 @@ function render(){
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
   renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderPlan();
+  renderWaterHome();
   renderWeight(); renderBadges(); renderHistory();
 }
 function renderWeek(){
@@ -1763,6 +1807,26 @@ function renderBottle(d){
     rb.textContent='🔔 Remind me';
     $('remindNote').textContent='Reminders ping while this site is open. On iPhone: Share → Add to Home Screen first, then turn reminders on. 📱';
   }
+}
+/* Compact Home water row: today's bottle, Done in one tap. Hidden when
+   browsing another day (like wake/sleep cards) so it never edits the past. */
+function renderWaterHome(){
+  var card=$('waterHome'); if(!card) return;
+  if(selected!==todayStr()){ card.style.display='none'; return; }
+  card.style.display='';
+  var d=day(todayStr()), done=Math.max(0,Math.min(8,d.water||0));
+  var label;
+  if(done>=8){
+    label='🏆 Bottle done · 8/8';
+  }else{
+    var times=drinkSchedule(d), now=nowMins();
+    if(now<times[0]-720) now+=1440;
+    label=(times[done]<=now ? '💧 Drink now' : '💧 Next '+fmtHM(times[done]))+
+      ' · '+done+'/8';
+  }
+  $('waterHomeLabel').textContent=label;
+  $('waterHomeDone').disabled=done>=8;
+  $('waterHomeUndo').disabled=done<=0;
 }
 function checkDrinkReminder(){
   if(!state.remindWater || !('Notification' in window) || Notification.permission!=='granted') return;
@@ -2252,7 +2316,21 @@ function activitySorted(){
   }).filter(function(e){ return e.date&&planMins(e.time)!==null&&String(e.text||'').trim(); })
    .sort(function(a,b){ return (a.date+' '+a.time).localeCompare(b.date+' '+b.time); });
 }
+function paintActivityRemind(){
+  var on=!!state.remindActivity;
+  var perm=('Notification' in window) ? Notification.permission : 'unsupported';
+  var bell=$('activityRemindBtn'), full=$('activityRemindBtnPlan');
+  var label, aria;
+  if(on && perm==='granted'){ label='🔔 Hourly reminder ON'; aria='Hourly activity reminder on — tap to turn off'; }
+  else if(on && perm==='denied'){ label='🔔 Hourly reminder blocked'; aria='Hourly activity reminder blocked — tap to turn off'; }
+  else if(on){ label='🔔 Hourly reminder — tap to allow'; aria='Hourly activity reminder needs permission — tap to allow'; }
+  else{ label='🔕 Hourly reminder off'; aria='Hourly activity reminder off — tap to turn on'; }
+  if(bell){ bell.textContent=(on&&perm==='granted')?'🔔':'🔕';
+    bell.setAttribute('aria-label',aria); bell.title=label; }
+  if(full){ full.textContent=label; full.setAttribute('aria-label',aria); }
+}
 function renderActivity(){
+  paintActivityRemind();
   var chips=$('activityChips'); if(!chips) return;
   if(!chips.children.length){
     chips.innerHTML=ACTIVITY_CHIPS.map(function(c){
@@ -2329,6 +2407,76 @@ function logActivity(){
   save(); renderActivity();
   toast('✍️ Logged: '+text);
 }
+/* Hourly activity reminder: Notification API while the page / home-screen
+   app is alive (no server push). Checked every minute + on reopen. */
+function lastActivityLogMs(){
+  var sorted=activitySorted(), last=sorted[sorted.length-1];
+  return last ? parseDate(last.date).getTime()+planMins(last.time)*60000 : 0;
+}
+function activityQuietWindow(){
+  var today=todayStr(), d=peekDay(today), y=peekDay(addDays(today,-1));
+  var wake=parseHM(d.wake);
+  if(wake===null) wake=parseHM(y.wake);
+  if(wake===null) wake=8*60;
+  var start=parseHM(d.sleepTarget);
+  if(start===null) start=23*60;
+  var ss=parseHM(d.sleepStart); /* already in bed: quiet from then */
+  if(ss!==null && ss>=18*60 && ss<start) start=ss;
+  return {start:start, end:wake};
+}
+function checkActivityReminder(){
+  if(!state.remindActivity) return;
+  if(!('Notification' in window) || Notification.permission!=='granted') return;
+  var q=activityQuietWindow();
+  if(!activityReminderDue({enabled:true, now:Date.now(),
+      lastLogAt:lastActivityLogMs(), since:state.activityRemindSince||0,
+      lastNotifiedAt:state.activityNotifiedAt||0,
+      quietStart:q.start, quietEnd:q.end})) return;
+  /* stamp first: max one ping/hour even if showing fails or checks race */
+  state.activityNotifiedAt=Date.now(); save();
+  try{
+    var n=new Notification('✍️ What are you doing right now?',{
+      body:'Log this hour in Fitness Quest — one tap.',
+      tag:'fitness-quest-activity'});
+    n.onclick=function(){
+      try{ window.focus(); }catch(e){}
+      showPage('page-home');
+      setTimeout(function(){ $('activityInput').focus(); },50);
+      n.close();
+    };
+  }catch(e){}
+}
+function toggleActivityRemind(){
+  if(!('Notification' in window)){
+    toast('No notifications here — Add to Home Screen on iPhone 📱'); return;
+  }
+  if(state.remindActivity && Notification.permission==='granted'){
+    state.remindActivity=false; save(); renderActivity();
+    toast('🔕 Hourly reminder off.'); return;
+  }
+  if(state.remindActivity && Notification.permission==='denied'){
+    state.remindActivity=false; save(); renderActivity();
+    toast('🔕 Reminder off — notifications are blocked in settings 📱'); return;
+  }
+  Notification.requestPermission().then(function(perm){
+    if(perm==='granted'){
+      state.remindActivity=true;
+      state.activityRemindSince=Date.now(); /* first ping ~1h from now */
+      save(); renderActivity();
+      toast('🔔 Hourly reminder on! Quiet at night 🌙');
+    }else{
+      toast('No permission, no pings. Allow notifications, then tap again 📱');
+      renderActivity();
+    }
+  }).catch(function(){ toast('Could not enable reminders here 📱'); });
+}
+$('activityRemindBtn').addEventListener('click',toggleActivityRemind);
+$('activityRemindBtnPlan').addEventListener('click',toggleActivityRemind);
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden) return;
+  /* reopened after a while: ping if the hour is overdue, refresh labels */
+  checkActivityReminder(); renderActivity(); renderWaterHome();
+});
 $('activityLogBtn').addEventListener('click',logActivity);
 $('activityInput').addEventListener('keydown',function(e){
   if(e.key==='Enter'){ e.preventDefault(); logActivity(); }
@@ -2601,6 +2749,20 @@ $('waterPlus').addEventListener('click',function(){
 $('waterMinus').addEventListener('click',function(){
   var d=day(selected); d.water=Math.max(0,(d.water||0)-1); afterChange(selected);
 });
+/* Home water row always acts on today, one tap, no sheet */
+$('waterHomeDone').addEventListener('click',function(){
+  var today=todayStr(), d=day(today);
+  if((d.water||0)>=8) return;
+  d.water=Math.min(8,(d.water||0)+1); afterChange(today);
+  toast(d.water>=8 ? '🏆 Bottle done! Whole 2L down 💧'
+                   : '💧 Segment '+d.water+'/8 done');
+});
+$('waterHomeUndo').addEventListener('click',function(){
+  var today=todayStr(), d=day(today);
+  if((d.water||0)<=0) return;
+  d.water=Math.max(0,(d.water||0)-1); afterChange(today);
+  toast('↩ Water back to '+d.water+'/8');
+});
 function logWake(hm){
   var d=day(selected); d.wake=hm||nowHM();
   /* if a bedtime was logged (today after midnight, or yesterday), log sleep hours */
@@ -2639,9 +2801,8 @@ function renderWakeHome(d){
   }else{
     card.classList.add('quiet');
     $('wakeAsk').hidden=true; $('wakeQuiet').hidden=false;
-    var done=Math.max(0,Math.min(8,d.water||0));
-    var next=done>=8 ? '🏆 Bottle done' : '💧 Next drink '+fmtHM(drinkSchedule(d)[done]);
-    $('wakeQuiet').textContent='☀️ Woke '+fmtHM(parseHM(d.wake))+' · '+next+'  ›';
+    /* next-drink now lives on the Home water row, keep this line tiny */
+    $('wakeQuiet').textContent='☀️ Woke '+fmtHM(parseHM(d.wake))+'  ›';
   }
 }
 $('wakeInput').addEventListener('input',function(){ if(this.value){ day(selected).wake=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); } });
@@ -2705,8 +2866,9 @@ $('remindBtn').addEventListener('click',function(){
   }).catch(function(){ toast('Could not enable reminders here 📱'); });
 });
 setInterval(function(){
-  checkDrinkReminder();
+  checkDrinkReminder(); checkActivityReminder();
   renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* auto-skip + keep next-drink/prompts fresh */
+  renderWaterHome();
 },60000);
 $('saveSleep').addEventListener('click',function(){
   var h=parseFloat($('sleepInput').value);
@@ -3348,6 +3510,7 @@ function confirmReset(){
 $('resetBtn').addEventListener('click',confirmReset);
 
 render();
+checkActivityReminder(); /* overdue hour? ping on open (max 1/hour, quiet at night) */
 if(syncToken()) pullSync();
 if(/[?&]reset=1(&|$)/.test(location.search)) setTimeout(confirmReset,350);
 </script>
