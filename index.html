@@ -145,6 +145,7 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 }
 .eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #e7dbc8}
 .progressdots{color:var(--muted);letter-spacing:.3em}
+#guidedProgress{letter-spacing:normal;font-weight:bold;font-size:.95rem;color:var(--text)}
 .overlay.ready .timer{color:var(--accent)}
 .gbar{width:min(78vw,340px);height:8px;background:#e9ddc9;border-radius:999px;overflow:hidden;margin:2px 0 14px}
 .gfill{height:100%;width:100%;background:var(--accent);border-radius:999px;transition:width .2s linear}
@@ -3554,26 +3555,37 @@ function sideCue(cue, side){
 }
 function buildSteps(){
   var steps=[];
-  routineGroupsFor(selected).forEach(function(g){
+  var groups=routineGroupsFor(selected);
+  /* Exercise count = checklist rows (33 full day / 25 mobility day).
+     Guided steps are more: left+right sides and Act 2's 2 rounds each
+     get their own step, so the header shows both numbers and the big
+     step count never reads as '63 routines'. */
+  var exTotal=0;
+  groups.forEach(function(g){ exTotal+=g.items.length; });
+  var exBase=0;
+  groups.forEach(function(g){
     var rounds=g.rounds||1;
     for(var r=1;r<=rounds;r++){
-      g.items.forEach(function(rawIt){
+      g.items.forEach(function(rawIt,idx){
         var it=exDisplay(rawIt);
+        var exNum=exBase+idx+1;
         var part=g.part+(rounds>1?' · Round '+r+' of '+rounds:'');
         if(PER_SIDE[it.id]){
           ['Left','Right'].forEach(function(side){
-            steps.push({id:it.id,img:it.img,side:side,
+            steps.push({id:it.id,img:it.img,side:side,exNum:exNum,exTotal:exTotal,
                         completes:(side==='Right'),
                         name:it.name+' — '+side+' side',
                         meta:sideMeta(it.meta,side),cue:sideCue(it.cue,side),
                         secs:sideSecs(it),part:part});
           });
         } else {
-          steps.push({id:it.id,img:it.img,name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
+          steps.push({id:it.id,img:it.img,exNum:exNum,exTotal:exTotal,
+                      name:it.name,meta:it.meta,cue:it.cue,secs:it.secs,
                       completes:true,part:part});
         }
       });
     }
+    exBase+=g.items.length;
   });
   return steps;
 }
@@ -3595,7 +3607,8 @@ function paintStep(st){
   $('guidedImg').src=st.img||('images/'+st.id+'.webp'); $('guidedImg').alt=st.name+' illustration';
   $('guidedMeta').textContent=st.meta;
   $('guidedCue').textContent=st.cue;
-  $('guidedProgress').textContent='Scene '+(gIndex+1)+' of '+guidedSteps.length;
+  $('guidedProgress').textContent='Exercise '+st.exNum+'/'+st.exTotal+
+    ' · step '+(gIndex+1)+'/'+guidedSteps.length+' (left/right sides)';
 }
 function startCountdown(secs){
   gTotalMs=secs*1000; gRemainMs=gTotalMs; gLastBeepSec=999;
