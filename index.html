@@ -970,27 +970,29 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 /* ================= Data ================= */
 var STORE_KEY = 'mubi-fitness-quest-v1';
 
+/* Trimmed 2026-12-22: all stretches/mobility kept; Act 2 is 1 round
+   and guided get-ready transitions are 5s to cut total time. */
 var ROUTINE = [
   { part:'🌿 Act 1: Unfold yourself', items:[
     {id:'neck',      name:'Neck stretch',        meta:'30s each side', secs:60, cue:'Ear toward shoulder, gentle. Switch sides halfway.'},
-    {id:'shoulder',  name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.'},
+    {id:'shoulder',   name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.'},
     {id:'chest',     name:'Chest opener',        meta:'30s',           secs:30, cue:'Hands behind back or on a door frame, open the chest. Editing posture, undone.'},
     {id:'thoracic',  name:'Thoracic rotation',   meta:'8 each side',   secs:45, cue:'On all fours, one hand behind head, rotate elbow to the sky.'},
     {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.'},
     {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.'},
     {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
-    {id:'calf',      name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Staggered stance, back heel down, lean in gently. Rider legs, thank you.'},
+    {id:'calf',       name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Staggered stance, back heel down, lean in gently. Rider legs, thank you.'},
     {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.'},
     {id:'wallangels',name:'Floor angels',        meta:'8 reps',        secs:45, cue:'Lie on your back on the floor, arms slide up and down like a snow angel. Slow. No wall needed.'},
     {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.'},
-    {id:'doorway',   name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'},
-    {id:'anklecircles',name:'Ankle circles',     meta:'10 each way',   secs:40, cue:'Lift one foot, draw slow circles with your toes. Both directions, then switch feet.'},
-    {id:'wriststretch',name:'Wrist stretch',     meta:'30s each side', secs:60, cue:'Arm straight ahead, gently pull fingers back with the other hand. Editor wrists, saved.'},
-    {id:'upperback', name:'Upper back stretch',  meta:'30s',           secs:30, cue:'Arms straight ahead, fingers interlocked, round your upper back and push hands away.'},
-    {id:'quadstretch',name:'Quadriceps stretch', meta:'30s each side', secs:60, cue:'Stand tall, pull heel toward glute, knees together. Hold a chair for balance if needed.'},
+    {id:'doorway',    name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'},
+    {id:'anklecircles', name:'Ankle circles',     meta:'10 each way',   secs:40, cue:'Lift one foot, draw slow circles with your toes. Both directions, then switch feet.'},
+    {id:'wriststretch', name:'Wrist stretch',     meta:'30s each side', secs:60, cue:'Arm straight ahead, gently pull fingers back with the other hand. Editor wrists, saved.'},
+    {id:'upperback',  name:'Upper back stretch',  meta:'30s',           secs:30, cue:'Arms straight ahead, fingers interlocked, round your upper back and push hands away.'},
+    {id:'quadstretch', name:'Quadriceps stretch', meta:'30s each side', secs:60, cue:'Stand tall, pull heel toward glute, knees together. Hold a chair for balance if needed.'},
     {id:'deepsquat', name:'Deep squat hold',     meta:'45s',           secs:45, cue:'Sit into a deep squat, heels down if you can, elbows push knees out gently. Hips and ankles wake up.'}
   ]},
-  { part:'💪 Act 2: Fight scene — 2 rounds', rounds:2, items:[
+  { part:'💪 Act 2: Fight scene', rounds:1, items:[
     {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
     {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: knees down. Body in one straight line.'},
     {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.'},
@@ -1004,11 +1006,11 @@ var ROUTINE = [
     {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
     {id:'kneestochest',name:'Knees to chest',    meta:'45s',   secs:45, cue:'Lie on your back, hug both knees in gently. Lower back says thanks.'},
     {id:'cobra',      name:'Cobra stretch',      meta:'30s',   secs:30, cue:'Face down, press chest up gently, hips stay down. Easy bend, no forcing.'},
-    {id:'spinaltwist',name:'Seated spinal twist',meta:'30s each side',secs:60, cue:'Sit tall, one foot crossed over, twist gently toward the bent knee. Breathe, no forcing.'},
-    {id:'threadneedle',name:'Thread the needle', meta:'30s each side',secs:60, cue:'On all fours, slide one arm under your body, shoulder toward floor. Upper back opener.'},
+    {id:'spinaltwist', name:'Seated spinal twist',meta:'30s each side',secs:60, cue:'Sit tall, one foot crossed over, twist gently toward the bent knee. Breathe, no forcing.'},
+    {id:'threadneedle', name:'Thread the needle', meta:'30s each side',secs:60, cue:'On all fours, slide one arm under your body, shoulder toward floor. Upper back opener.'},
     {id:'figure4',    name:'Figure-4 stretch',   meta:'30s each side',secs:60, cue:'On your back, ankle over opposite knee, pull that thigh in gently. Glutes release.'},
-    {id:'fold',       name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
-    {id:'breathing',  name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
+    {id:'fold',        name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
+    {id:'breathing',   name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
   ]}
 ];
 /* Strength difficulty: reps/secs scale up as completed days grow.
@@ -1515,10 +1517,12 @@ function routineIdsFor(date){
   return ALL_EX.filter(function(id){ return !STRENGTH_IDS[id]; });
 }
 function routineGroupsFor(date){
-  if(routineMode(date)==='full') return ROUTINE;
+  var full=routineMode(date)==='full';
   return ROUTINE.map(function(g){
     return {part:g.part, rounds:g.rounds,
-            items:g.items.filter(function(it){ return !STRENGTH_IDS[it.id]; })};
+            items:g.items.filter(function(it){
+              return full || !STRENGTH_IDS[it.id];
+            })};
   }).filter(function(g){ return g.items.length; });
 }
 function checkedCount(d,date){
@@ -3557,9 +3561,8 @@ function buildSteps(){
   var steps=[];
   var groups=routineGroupsFor(selected);
   /* Exercise count = checklist rows (33 full day / 25 mobility day).
-     Guided steps are more: left+right sides and Act 2's 2 rounds each
-     get their own step, so the header shows both numbers and the big
-     step count never reads as '63 routines'. */
+     Guided steps are more: left+right sides each get their own step,
+     so the header shows both numbers. */
   var exTotal=0;
   groups.forEach(function(g){ exTotal+=g.items.length; });
   var exBase=0;
@@ -3703,7 +3706,7 @@ function advance(auto){
   if(gIndex>=guidedSteps.length){ finishGuided(); return; }
   var next=guidedSteps[gIndex];
   var switching = st && next.side==='Right' && next.id===st.id && next.part===st.part;
-  showReady(switching ? 5 : 10);
+  showReady(5); /* 5s get-ready, incl. switch-sides */
 }
 function finishGuided(){
   stopTimer();
