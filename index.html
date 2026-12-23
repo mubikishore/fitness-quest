@@ -446,6 +446,9 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
 .waterhome button{padding:7px 16px;min-height:38px;flex:none}
 .waterhome .whundo{padding:7px 11px;background:var(--panel)}
 .waterhome button:disabled{opacity:.45}
+.walktimerrow{margin-top:10px}
+.walktimerrow button{padding:7px 16px;min-height:38px;flex:none}
+.walktimerrow .wtlabel{flex:1;min-width:0;font-weight:600}
 .actrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}
 .actrow .actwhen{min-width:104px;color:var(--muted);font-size:.82rem}
 .actrow input{flex:1;min-width:0;padding:10px}
@@ -507,6 +510,14 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <button class="whbell" id="waterHomeBell" aria-label="Water drink reminders off — tap to turn on" title="Drink reminders">🔕</button>
     <button class="whundo" id="waterHomeUndo" aria-label="Undo one water segment">↩</button>
     <button class="primary" id="waterHomeDone">Done ✓</button>
+  </section>
+
+  <!-- Walking timer: start/stop, logs minutes automatically -->
+  <section class="card waterhome" aria-label="Walking timer">
+    <span class="whlabel" id="walkHomeLabel">🚶 Walk</span>
+    <button class="primary" id="walkHomeStart">Start walk</button>
+    <button class="primary" id="walkHomeStop" hidden>Stop &amp; log</button>
+    <button class="whundo" id="walkHomeCancel" hidden aria-label="Cancel walk timer">✕</button>
   </section>
 
   <!-- Hourly activity log -->
@@ -775,6 +786,12 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <button data-walk="20" class="grow">+20</button>
       <button data-walk="30" class="grow">+30</button>
       <button class="ghost" id="walkUndo" aria-label="Undo last walk">↩</button>
+    </div>
+    <div class="row walktimerrow">
+      <span class="wtlabel" id="walkTimerLabel">⏱️ Timer: not walking</span>
+      <button class="primary" id="walkStart">Start walk</button>
+      <button class="primary" id="walkStop" hidden>Stop &amp; log</button>
+      <button class="ghost" id="walkCancel" hidden>✕ Cancel</button>
     </div>
 
     <p class="sideh">💧 2L bottle</p>
@@ -1739,7 +1756,7 @@ function render(){
   $('dateInput').value=selected;
   renderWeek(); renderQuests(d); renderBoss(); renderDifficulty();
   renderRoutine(d); renderSuperman(); renderSide(d); renderFood(d); renderWakeHome(d); renderSleepHome(d); renderPlan();
-  renderWaterHome();
+  renderWaterHome(); renderWalkTimer();
   renderWeight(); renderBadges(); renderHistory();
   renderMealBanner();
 }
@@ -3342,11 +3359,126 @@ $('saveWeight').addEventListener('click',function(){
 });
 
 /* Walking / water / sleep */
-function addWalk(mins){
-  var d=day(selected);
+function addWalk(mins,date){
+  date=date||selected;
+  var d=day(date);
   d.walk=(d.walk||0)+mins; d.walkLog.push(mins);
-  afterChange(selected);
+  afterChange(date);
 }
+/* WALK-TIMER-LOGIC-START (pure, harness-tested) */
+var WALK_CAP_MINS=600;          /* same max as custom walk entry */
+var WALK_STALE_MS=12*60*60000;  /* forgotten timer: discard, never log */
+function walkElapsedMs(start,now){
+  if(!isFinite(start)||!isFinite(now)||now<=start) return 0;
+  return Math.min(now-start,WALK_CAP_MINS*60000);
+}
+function fmtWalkElapsed(ms){
+  var sec=Math.floor(ms/1000), h=Math.floor(sec/3600),
+      m=Math.floor(sec%3600/60), s=sec%60;
+  var mm=(h?('0'+m).slice(-2):m), ss=('0'+s).slice(-2);
+  return (h?h+':':'')+mm+':'+ss;
+}
+/* Split at midnight so a walk past 12 AM credits both days; total
+   elapsed is capped at WALK_CAP_MINS. Minutes rounded per segment. */
+function walkSegments(start,now){
+  var end=start+walkElapsedMs(start,now), segs=[], cursor=start;
+  while(cursor<end){
+    var d=new Date(cursor);
+    var midnight=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime();
+    var segEnd=Math.min(end,midnight);
+    var mins=Math.round((segEnd-cursor)/60000);
+    if(mins>0) segs.push({date:fmtDate(d),mins:mins});
+    cursor=segEnd;
+  }
+  return segs;
+}
+/* /WALK-TIMER-LOGIC-END */
+var WALK_TIMER_KEY=STORE_KEY+'-walk-timer';
+var walkTimerInt=null;
+function loadWalkTimer(){
+  try{
+    var rec=JSON.parse(localStorage.getItem(WALK_TIMER_KEY)||'null');
+    if(rec&&isFinite(rec.start)){
+      if(Date.now()-rec.start>WALK_STALE_MS){
+        localStorage.removeItem(WALK_TIMER_KEY);
+        return {stale:true};
+      }
+      return rec;
+    }
+  }catch(e){}
+  return null;
+}
+function paintWalkTimer(){
+  var rec=loadWalkTimer(), running=!!(rec&&rec.start);
+  var todayWalk=peekDay(todayStr()).walk||0;
+  var label, sideLabel;
+  if(running){
+    var raw=Date.now()-rec.start;
+    var t=fmtWalkElapsed(walkElapsedMs(rec.start,Date.now()));
+    var capped=raw>WALK_CAP_MINS*60000?' (capped)':'';
+    label='🚶 Walking '+t+capped;
+    sideLabel='⏱️ Walking '+t+capped;
+  }else{
+    label='🚶 Walk · '+todayWalk+' min today';
+    sideLabel='⏱️ Timer: not walking';
+  }
+  if($('walkHomeLabel')) $('walkHomeLabel').textContent=label;
+  if($('walkTimerLabel')) $('walkTimerLabel').textContent=sideLabel;
+  ['walkHomeStart','walkStart'].forEach(function(id){
+    if($(id)) $(id).hidden=running; });
+  ['walkHomeStop','walkStop','walkHomeCancel','walkCancel'].forEach(function(id){
+    if($(id)) $(id).hidden=!running; });
+  if(!running&&walkTimerInt){ clearInterval(walkTimerInt); walkTimerInt=null; }
+  return running;
+}
+function renderWalkTimer(){
+  var running=paintWalkTimer();
+  if(running&&!walkTimerInt)
+    walkTimerInt=setInterval(paintWalkTimer,1000);
+  if(!running&&walkTimerInt){ clearInterval(walkTimerInt); walkTimerInt=null; }
+}
+function startWalkTimer(){
+  var cur=loadWalkTimer();
+  if(cur&&cur.start) return;
+  try{ localStorage.setItem(WALK_TIMER_KEY,
+    JSON.stringify({start:Date.now(),date:todayStr()})); }catch(e){}
+  renderWalkTimer();
+  toast('🚶 Walk started — tap Stop & log when you are back');
+}
+function stopWalkTimer(){
+  var rec=loadWalkTimer();
+  if(!rec||!rec.start){ renderWalkTimer();
+    if(rec&&rec.stale) toast('⏱️ Old walk timer discarded (over 12 hrs)');
+    return; }
+  var segs=walkSegments(rec.start,Date.now());
+  var total=segs.reduce(function(a,s){return a+s.mins;},0);
+  if(total<1){ toast('🚶 Under a minute — timer still running (✕ to cancel)'); return; }
+  try{ localStorage.removeItem(WALK_TIMER_KEY); }catch(e){}
+  segs.forEach(function(s){ addWalk(s.mins,s.date); });
+  renderWalkTimer();
+  toast('🚶 Logged '+total+' min walk'+(segs.length>1?' (split past midnight)':'')+' ✓');
+}
+function cancelWalkTimer(){
+  var rec=loadWalkTimer();
+  if(!rec||!rec.start){ renderWalkTimer(); return; }
+  if(!confirm('Cancel this walk timer? Nothing will be logged.')) return;
+  try{ localStorage.removeItem(WALK_TIMER_KEY); }catch(e){}
+  renderWalkTimer();
+  toast('✕ Walk timer cancelled');
+}
+['walkHomeStart','walkStart'].forEach(function(id){
+  $(id).addEventListener('click',startWalkTimer); });
+['walkHomeStop','walkStop'].forEach(function(id){
+  $(id).addEventListener('click',stopWalkTimer); });
+['walkHomeCancel','walkCancel'].forEach(function(id){
+  $(id).addEventListener('click',cancelWalkTimer); });
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden) renderWalkTimer(); });
+(function(){
+  var rec=loadWalkTimer();
+  if(rec&&rec.stale) setTimeout(function(){
+    toast('⏱️ Old walk timer discarded (over 12 hrs)'); },600);
+})();
 Array.prototype.forEach.call(document.querySelectorAll('[data-walk]'),function(el){
   el.addEventListener('click',function(){ addWalk(+el.getAttribute('data-walk')); });
 });
