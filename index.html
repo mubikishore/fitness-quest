@@ -131,19 +131,22 @@ label{font-size:.9rem;color:var(--muted);display:block;margin:0 0 6px}
 .overlay>p{margin:2px 0}
 .timer{font-size:clamp(2.6rem,11dvh,4.5rem);line-height:1.05;font-weight:bold;font-variant-numeric:tabular-nums;margin:2px 0}
 .guidedname{font-size:clamp(1.35rem,4.5dvh,2rem);line-height:1.15;margin:6px 0 0}
-.guidedimg{width:min(78vw,340px,38dvh);height:auto;aspect-ratio:1;object-fit:cover;border-radius:18px;border:1px solid #e7dbc8;box-shadow:0 10px 30px rgba(120,85,40,.25);flex:0 0 auto}
+.guidedwrap{width:min(94vw,560px,76dvh);flex:0 0 auto}
+.guidedimg{width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;display:block;border-radius:18px;border:1px solid #e7dbc8;box-shadow:0 10px 30px rgba(120,85,40,.25);flex:0 0 auto}
 .gcontrols{position:sticky;bottom:0;margin-top:auto;width:100%;max-width:520px;flex:0 0 auto;
   background:rgba(250,246,239,.97);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .gcontrols .row{justify-content:center;flex-wrap:wrap}
 .gcontrols button{min-height:48px}
 .gcontrols p{margin:6px 0 0}
 @media (max-height:700px){
-  .guidedimg{width:min(62vw,38dvh)}
+  .guidedwrap{width:min(88vw,64dvh)}
   .overlay .cue{font-size:.82rem;margin:2px 0}
   .timer{font-size:clamp(2.2rem,10dvh,3.2rem)}
   .gbar{margin-bottom:6px}
 }
 .eximg{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:0 0 auto;border:1px solid #e7dbc8}
+.routthumb{width:96px;height:54px}
+@media(max-width:520px){.routthumb{width:76px;height:44px}}
 .progressdots{color:var(--muted);letter-spacing:.3em}
 #guidedProgress{letter-spacing:normal;font-weight:bold;font-size:.95rem;color:var(--text)}
 .overlay.ready .timer{color:var(--accent)}
@@ -933,7 +936,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <p class="progressdots" id="guidedProgress"></p>
   <p class="muted" id="guidedPart"></p>
   <p class="readylabel" id="guidedReady" hidden>🎬 Get ready…</p>
-  <img class="guidedimg" id="guidedImg" alt="">
+  <div class="guidedwrap"><div class="howlabels"><span>▶ START</span><span>FINISH 🏁</span></div><img class="guidedimg" id="guidedImg" alt=""></div>
   <p class="guidedname" id="guidedName"></p>
   <p class="exmeta" id="guidedMeta"></p>
   <p class="cue" id="guidedCue" style="max-width:420px"></p>
@@ -970,43 +973,43 @@ var STORE_KEY = 'mubi-fitness-quest-v1';
    and guided get-ready transitions are 5s to cut total time. */
 var ROUTINE = [
   { part:'🌿 Act 1: Unfold yourself', items:[
-    {id:'neck',      name:'Neck stretch',        meta:'30s each side', secs:60, cue:'Ear toward shoulder, gentle. Switch sides halfway.'},
-    {id:'shoulder',   name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.'},
-    {id:'chest',     name:'Chest opener',        meta:'30s',           secs:30, cue:'Hands behind back or on a door frame, open the chest. Editing posture, undone.'},
-    {id:'thoracic',  name:'Thoracic rotation',   meta:'8 each side',   secs:45, cue:'On all fours, one hand behind head, rotate elbow to the sky.'},
-    {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.'},
-    {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.'},
-    {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.'},
-    {id:'calf',       name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Staggered stance, back heel down, lean in gently. Rider legs, thank you.'},
-    {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.'},
-    {id:'wallangels',name:'Floor angels',        meta:'8 reps',        secs:45, cue:'Lie on your back on the floor, arms slide up and down like a snow angel. Slow. No wall needed.'},
-    {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.'},
-    {id:'doorway',    name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/chest.webp'},
-    {id:'anklecircles', name:'Ankle circles',     meta:'10 each way',   secs:40, cue:'Lift one foot, draw slow circles with your toes. Both directions, then switch feet.'},
-    {id:'wriststretch', name:'Wrist stretch',     meta:'30s each side', secs:60, cue:'Arm straight ahead, gently pull fingers back with the other hand. Editor wrists, saved.'},
-    {id:'upperback',  name:'Upper back stretch',  meta:'30s',           secs:30, cue:'Arms straight ahead, fingers interlocked, round your upper back and push hands away.'},
-    {id:'quadstretch', name:'Quadriceps stretch', meta:'30s each side', secs:60, cue:'Stand tall, pull heel toward glute, knees together. Hold a chair for balance if needed.'},
-    {id:'deepsquat', name:'Deep squat hold',     meta:'45s',           secs:45, cue:'Sit into a deep squat, heels down if you can, elbows push knees out gently. Hips and ankles wake up.'}
+    {id:'neck',      name:'Neck stretch',        meta:'30s each side', secs:60, cue:'Ear toward shoulder, gentle. Switch sides halfway.', img:'images/b-neck.webp'},
+    {id:'shoulder',   name:'Shoulder stretch',    meta:'30s each side', secs:60, cue:'Arm across chest, pull softly with the other hand.', img:'images/b-shoulder.webp'},
+    {id:'chest',     name:'Chest opener',        meta:'30s',           secs:30, cue:'Hands behind back or on a door frame, open the chest. Editing posture, undone.', img:'images/b-chest.webp'},
+    {id:'thoracic',  name:'Thoracic rotation',   meta:'8 each side',   secs:45, cue:'On all fours, one hand behind head, rotate elbow to the sky.', img:'images/b-thoracic.webp'},
+    {id:'catcow',    name:'Cat-cow',             meta:'8 reps',        secs:40, cue:'Slow waves through the spine, breathe with the movement.', img:'images/b-catcow.webp'},
+    {id:'hipflexor', name:'Hip flexor stretch',  meta:'30s each side', secs:60, cue:'Half-kneeling lunge, tuck tailbone slightly, lean in gently.', img:'images/b-hipflexor.webp'},
+    {id:'hamstring', name:'Hamstring stretch',   meta:'30s each side', secs:60, cue:'Heel forward, hinge from the hips with a flat back.', img:'images/b-hamstring.webp'},
+    {id:'calf',       name:'Calf stretch',        meta:'30s each side', secs:60, cue:'Staggered stance, back heel down, lean in gently. Rider legs, thank you.', img:'images/b-calf.webp'},
+    {id:'chintuck',  name:'Chin tucks',          meta:'10 reps',       secs:40, cue:'Glide chin straight back, make a double chin, hold 3s. Editor neck, fixed.', img:'images/b-chintuck.webp'},
+    {id:'wallangels',name:'Floor angels',        meta:'8 reps',        secs:45, cue:'Lie on your back on the floor, arms slide up and down like a snow angel. Slow. No wall needed.', img:'images/b-wallangels.webp'},
+    {id:'proneytw',  name:'Prone Y-T-W',         meta:'6 each',        secs:60, cue:'Face down, thumbs up. Lift arms into Y, then T, then W. Squeeze shoulder blades.', img:'images/b-proneytw.webp'},
+    {id:'doorway',    name:'Behind-back chest stretch',meta:'30s',secs:45, cue:'Clasp hands behind your back, straighten arms, lift hands gently and open the chest. No wall needed.', img:'images/b-doorway.webp'},
+    {id:'anklecircles', name:'Ankle circles',     meta:'10 each way',   secs:40, cue:'Lift one foot, draw slow circles with your toes. Both directions, then switch feet.', img:'images/b-anklecircles.webp'},
+    {id:'wriststretch', name:'Wrist stretch',     meta:'30s each side', secs:60, cue:'Arm straight ahead, gently pull fingers back with the other hand. Editor wrists, saved.', img:'images/b-wriststretch.webp'},
+    {id:'upperback',  name:'Upper back stretch',  meta:'30s',           secs:30, cue:'Arms straight ahead, fingers interlocked, round your upper back and push hands away.', img:'images/b-upperback.webp'},
+    {id:'quadstretch', name:'Quadriceps stretch', meta:'30s each side', secs:60, cue:'Stand tall, pull heel toward glute, knees together. Hold a chair for balance if needed.', img:'images/b-quadstretch.webp'},
+    {id:'deepsquat', name:'Deep squat hold',     meta:'45s',           secs:45, cue:'Sit into a deep squat, heels down if you can, elbows push knees out gently. Hips and ankles wake up.', img:'images/b-deepsquat.webp'}
   ]},
   { part:'💪 Act 2: Fight scene', rounds:1, items:[
-    {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.'},
-    {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: knees down. Body in one straight line.'},
-    {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.'},
-    {id:'lunges',  name:'Reverse lunges',meta:'8 each side',  secs:60, cue:'Step back, torso tall, front knee steady.'},
-    {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.'},
-    {id:'dbrow',   name:'One-arm row (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — do one side, then switch. Pull elbow to hip, pause, lower slow.', img:'images/gym-onearmrow.webp'},
-    {id:'dbpress', name:'Shoulder press (3kg dumbbell)', meta:'2 × 10 each side', secs:90, cue:'One dumbbell — press overhead, ribs down, then switch sides. Don\'t arch your back.', img:'images/gym-shoulderpress.webp'},
-    {id:'dbcurl',  name:'Bicep curl (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — curl up, lower slow, elbow still. Then switch sides. No swinging.', img:'images/gym-bicepcurl.webp'}
+    {id:'squats',  name:'Squats',        meta:'12 reps',      secs:45, cue:'Sit back like a chair is behind you, knees track over toes.', img:'images/b-squats.webp'},
+    {id:'pushups', name:'Push-ups',      meta:'8 reps',       secs:45, cue:'Easier: knees down. Body in one straight line.', img:'images/b-pushups.webp'},
+    {id:'bridge',  name:'Glute bridge',  meta:'12 reps',      secs:45, cue:'Squeeze glutes at the top for a second.', img:'images/b-bridge.webp'},
+    {id:'lunges',  name:'Reverse lunges',meta:'8 each side',  secs:60, cue:'Step back, torso tall, front knee steady.', img:'images/b-lunges.webp'},
+    {id:'deadbug', name:'Dead bug',      meta:'8 each side',  secs:60, cue:'Low back pressed to floor, opposite arm and leg extend slowly.', img:'images/b-deadbug.webp'},
+    {id:'dbrow',   name:'One-arm row (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — do one side, then switch. Pull elbow to hip, pause, lower slow.', img:'images/b-dbrow.webp'},
+    {id:'dbpress', name:'Shoulder press (3kg dumbbell)', meta:'2 × 10 each side', secs:90, cue:'One dumbbell — press overhead, ribs down, then switch sides. Don\'t arch your back.', img:'images/b-dbpress.webp'},
+    {id:'dbcurl',  name:'Bicep curl (3kg dumbbell)', meta:'2 × 12 each side', secs:90, cue:'One dumbbell — curl up, lower slow, elbow still. Then switch sides. No swinging.', img:'images/b-dbcurl.webp'}
   ]},
   { part:'🌙 Act 3: Cool-down & credits', items:[
-    {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.'},
-    {id:'kneestochest',name:'Knees to chest',    meta:'45s',   secs:45, cue:'Lie on your back, hug both knees in gently. Lower back says thanks.'},
-    {id:'cobra',      name:'Cobra stretch',      meta:'30s',   secs:30, cue:'Face down, press chest up gently, hips stay down. Easy bend, no forcing.'},
-    {id:'spinaltwist', name:'Seated spinal twist',meta:'30s each side',secs:60, cue:'Sit tall, one foot crossed over, twist gently toward the bent knee. Breathe, no forcing.'},
-    {id:'threadneedle', name:'Thread the needle', meta:'30s each side',secs:60, cue:'On all fours, slide one arm under your body, shoulder toward floor. Upper back opener.'},
-    {id:'figure4',    name:'Figure-4 stretch',   meta:'30s each side',secs:60, cue:'On your back, ankle over opposite knee, pull that thigh in gently. Glutes release.'},
-    {id:'fold',        name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.'},
-    {id:'breathing',   name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.'}
+    {id:'childspose', name:"Child's pose",       meta:'45s',   secs:45, cue:'Sit back, arms long, breathe into your back.', img:'images/b-childspose.webp'},
+    {id:'kneestochest',name:'Knees to chest',    meta:'45s',   secs:45, cue:'Lie on your back, hug both knees in gently. Lower back says thanks.', img:'images/b-kneestochest.webp'},
+    {id:'cobra',      name:'Cobra stretch',      meta:'30s',   secs:30, cue:'Face down, press chest up gently, hips stay down. Easy bend, no forcing.', img:'images/b-cobra.webp'},
+    {id:'spinaltwist', name:'Seated spinal twist',meta:'30s each side',secs:60, cue:'Sit tall, one foot crossed over, twist gently toward the bent knee. Breathe, no forcing.', img:'images/b-spinaltwist.webp'},
+    {id:'threadneedle', name:'Thread the needle', meta:'30s each side',secs:60, cue:'On all fours, slide one arm under your body, shoulder toward floor. Upper back opener.', img:'images/b-threadneedle.webp'},
+    {id:'figure4',    name:'Figure-4 stretch',   meta:'30s each side',secs:60, cue:'On your back, ankle over opposite knee, pull that thigh in gently. Glutes release.', img:'images/b-figure4.webp'},
+    {id:'fold',        name:'Seated forward fold',meta:'45s',   secs:45, cue:'Hinge gently toward your toes. No bouncing.', img:'images/b-fold.webp'},
+    {id:'breathing',   name:'Deep breathing',     meta:'1 min', secs:60, cue:'In for 4, out for 6. Scene ends. Roll credits.', img:'images/b-breathing.webp'}
   ]}
 ];
 /* Strength difficulty: reps/secs scale up as completed days grow.
@@ -1555,7 +1558,7 @@ function difficulty(){
 function exDisplay(it){
   var lvl=STRENGTH_LEVELS[difficulty()][it.id];
   if(!lvl) return it;
-  return {id:it.id, name:it.name, meta:lvl.meta, secs:lvl.secs,
+  return {id:it.id, img:it.img, name:it.name, meta:lvl.meta, secs:lvl.secs,
           cue:lvl.cue||it.cue, reps:lvl.reps};
 }
 function repsFor(id){
@@ -2027,7 +2030,7 @@ function renderRoutine(d){
       var on=!!d.checks[it.id];
       html+='<button class="ex'+(on?' checked':'')+'" data-ex="'+it.id+'" aria-pressed="'+on+
         '" aria-label="'+esc(it.name)+', '+esc(it.meta)+(on?', done':'')+'">'+
-        '<span class="box">'+(on?'✓':'')+'</span><img class="eximg" src="'+(it.img||('images/'+it.id+'.webp'))+'" alt="" loading="lazy"><span>'+
+        '<span class="box">'+(on?'✓':'')+'</span><img class="eximg routthumb" src="'+(it.img||('images/b-'+it.id+'.webp'))+'" alt="" loading="lazy"><span>'+
         '<span class="exname">'+esc(it.name)+'</span> <span class="exmeta">'+esc(it.meta)+'</span><br>'+
         '<span class="cue">'+esc(it.cue)+'</span></span></button>';
     });
@@ -3628,7 +3631,7 @@ function fmtSecs(s){ return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2); }
 function paintStep(st){
   $('guidedPart').textContent=st.part;
   $('guidedName').textContent=st.name;
-  $('guidedImg').src=st.img||('images/'+st.id+'.webp'); $('guidedImg').alt=st.name+' illustration';
+  $('guidedImg').src=st.img||('images/b-'+st.id+'.webp'); $('guidedImg').alt=st.name+' start and finish positions';
   $('guidedMeta').textContent=st.meta;
   $('guidedCue').textContent=st.cue;
   $('guidedProgress').textContent='Exercise '+st.exNum+'/'+st.exTotal+
