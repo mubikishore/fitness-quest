@@ -523,10 +523,6 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
     <div id="sleepAsk">
       <h2>🌙 Going to sleep?</h2>
       <p><button class="primary" id="sleepNowBtn">🌙 I'm going to sleep</button></p>
-      <div class="row">
-        <div class="grow"><input type="time" id="sleepHomeTarget" aria-label="Sleep target time"></div>
-        
-      </div>
     </div>
     <button class="wakequiet" id="sleepQuiet" hidden></button>
   </section>
@@ -1474,7 +1470,7 @@ var selected = todayStr();
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
                                             walk:0, walkLog:[], water:0, sleep:null,
-                                            wake:null, sleepTarget:'23:00', sleepStart:null, sleepDismissed:false, sleepDismissedUntil:null,
+                                            wake:null, sleepTarget:'23:00', sleepStart:null, bedtime:null, sleepDismissed:false, sleepDismissedUntil:null,
                                             gymSets:{}, gymDone:null};
   var d = state.days[date];
   if(!d.checks) d.checks={}; if(!d.foods) d.foods=[];
@@ -1486,6 +1482,7 @@ function day(date){
   if(d.wake===undefined) d.wake=null;
   if(!d.sleepTarget) d.sleepTarget='23:00';
   if(d.sleepStart===undefined) d.sleepStart=null;
+  if(d.bedtime===undefined) d.bedtime=null;
   if(d.sleepDismissed===undefined) d.sleepDismissed=false;
   if(typeof d.sleepDismissedUntil!=='number'||!isFinite(d.sleepDismissedUntil))
     d.sleepDismissedUntil=null;
@@ -1498,7 +1495,7 @@ function day(date){
   return d;
 }
 function peekDay(date){ return state.days[date] ||
-  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,sleepDismissed:false, sleepDismissedUntil:null,gymSets:{},gymDone:null}; }
+  {checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,bedtime:null,sleepDismissed:false, sleepDismissedUntil:null,gymSets:{},gymDone:null}; }
 /* Auto-split routine by weekday: Mon/Wed/Fri are Superman days and Sunday
    is rest, so routine strength (Act 2) is hidden those days — mobility,
    posture and cool-down only. Tue/Thu/Sat = full routine. Hidden checks
@@ -1827,6 +1824,37 @@ function fmtHM(mins){
   var h=Math.floor(mins/60), m=mins%60, ap=h>=12?'PM':'AM', h12=h%12||12;
   return h12+':'+('0'+m).slice(-2)+' '+ap;
 }
+/* SLEEP-SUMMARY-LOGIC-START (pure: bed/wake in mins, harness-tested) */
+function sleepDurMins(bed,wake){
+  if(bed===null||bed===undefined||wake===null||wake===undefined) return null;
+  var d=((wake-bed)%1440+1440)%1440; /* past midnight wraps */
+  return (d>0&&d<=16*60)?d:null;
+}
+function fmtDur(mins){ return Math.floor(mins/60)+'h '+('0'+(mins%60)).slice(-2)+'m'; }
+function sleepSummary(bed,wake,hours){
+  if(wake===null||wake===undefined)
+    return (bed===null||bed===undefined)?'':'🌙 Slept '+fmtHM(bed);
+  var approx=false;
+  if((bed===null||bed===undefined)&&typeof hours==='number'&&hours>0&&hours<=16){
+    bed=((wake-Math.round(hours*60))%1440+1440)%1440; approx=true;
+  }
+  if(bed===null||bed===undefined) return '☀️ Woke '+fmtHM(wake);
+  var dur=sleepDurMins(bed,wake);
+  var line='🌙 Slept '+(approx?'~':'')+fmtHM(bed)+' → woke '+fmtHM(wake);
+  return dur===null?line:line+' · '+fmtDur(dur);
+}
+/* /SLEEP-SUMMARY-LOGIC-END */
+/* Last night's bedtime for the selected day: preserved bedtime first,
+   then yesterday's not-yet-cleared sleepStart, then an after-midnight
+   sleepStart from earlier today. Tonight's sleepStart never counts. */
+function lastNightBed(d){
+  var bed=parseHM(d.bedtime);
+  if(bed!==null) return bed;
+  bed=parseHM(peekDay(addDays(selected,-1)).sleepStart);
+  if(bed!==null) return bed;
+  bed=parseHM(d.sleepStart);
+  return (bed!==null&&bed<12*60)?bed:null;
+}
 function nowHM(){ var n=new Date(); return ('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2); }
 function nowMins(){ var n=new Date(); return n.getHours()*60+n.getMinutes(); }
 /* 8 drink times: wake+30min .. sleepTarget-60min (fallback 7 AM..9 PM).
@@ -1883,9 +1911,7 @@ function renderBottle(d){
   /* wake / sleep inputs (don't fight the user while editing) */
   if(document.activeElement!==$('wakeInput')) $('wakeInput').value=d.wake||'';
   if(document.activeElement!==$('sleepTargetInput')) $('sleepTargetInput').value=d.sleepTarget||'23:00';
-  $('wakeText').textContent=d.wake
-    ? '☀️ '+fmtHM(parseHM(d.wake))+' → 🌙 '+fmtHM(parseHM(d.sleepTarget))
-    : '';
+  $('wakeText').textContent=sleepSummary(lastNightBed(d),parseHM(d.wake),d.sleep);
   /* schedule list + next drink */
   var times=drinkSchedule(d), now=nowMins();
   if(now<times[0]-720) now+=1440; /* early hours: still on yesterday's clock */
@@ -3360,10 +3386,11 @@ function logWake(hm){
     var dur=(bedDay===selected) ? (wakeM-bed) : (1440-bed+wakeM);
     if(dur>0 && dur<=16*60){
       d.sleep=Math.round(dur/6)/10; /* hours, 1 decimal */
+      d.bedtime=('0'+Math.floor(bed/60)).slice(-2)+':'+('0'+(bed%60)).slice(-2);
       if(bedDay===selected) d.sleepStart=null;
       else day(bedDay).sleepStart=null;
       afterChange(selected);
-      toast('☀️ Up! Slept '+d.sleep+' hrs 💧');
+      toast('☀️ Up! '+sleepSummary(bed,wakeM,d.sleep)+' 💧');
       return;
     }
   }
@@ -3388,8 +3415,7 @@ function renderWakeHome(d){
   }else{
     card.classList.add('quiet');
     $('wakeAsk').hidden=true; $('wakeQuiet').hidden=false;
-    /* next-drink now lives on the Home water row, keep this line tiny */
-    $('wakeQuiet').textContent='☀️ Woke '+fmtHM(parseHM(d.wake))+'  ›';
+    $('wakeQuiet').textContent=sleepSummary(lastNightBed(d),parseHM(d.wake),d.sleep)+'  ›';
   }
 }
 $('wakeInput').addEventListener('input',function(){ if(this.value){ day(selected).wake=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); renderWaterHome(); } });
@@ -3416,9 +3442,6 @@ if($('sleepNotYet'))$('sleepNotYet').addEventListener('click',function(){
   toast('🌙 Okay — asking again in 30 minutes.');
 });
 $('sleepQuiet').addEventListener('click',function(){ showPage('page-side'); });
-$('sleepHomeTarget').addEventListener('change',function(){
-  day(selected).sleepTarget=this.value||'23:00'; save(); render();
-});
 /* SLEEP-PROMPT-LOGIC-START (pure: no DOM/state, harness-tested) */
 var SLEEP_PROMPT_FROM=21*60+30; /* 9:30 PM */
 var SLEEP_SNOOZE_MS=30*60000;
@@ -3445,8 +3468,6 @@ function renderSleepHome(d){
   if(sleepPromptVisible(mins,null,d.sleepStart,null,Date.now())){
     card.hidden=false; card.classList.remove('quiet');
     $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
-    if(document.activeElement!==$('sleepHomeTarget'))
-      $('sleepHomeTarget').value=d.sleepTarget||'23:00';
   }else{
     card.hidden=true;
   }
@@ -4062,7 +4083,7 @@ function mergeLocalWeights(local,remote){
     if(typeof rw==='string') rw=parseFloat(rw.replace(',','.'));
     if(typeof rw==='number'&&isFinite(rw)&&rw>=20&&rw<=300) return;
     if(!rd){ rd={checks:{},foods:[],weight:null,doneFlag:false,walk:0,walkLog:[],
-                 water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,
+                 water:0,sleep:null,wake:null,sleepTarget:'23:00',sleepStart:null,bedtime:null,
                  sleepDismissed:false, sleepDismissedUntil:null,gymSets:{},gymDone:null};
              remote.days[date]=rd; }
     rd.weight=w; kept++;
@@ -4224,7 +4245,7 @@ function mergeDay(newer,older){
   }
   out.water=Math.max(out.water||0,o.water||0);
   /* sleep/wake: present beats missing; both present -> newer wins */
-  ['sleep','wake','sleepStart','gymDone'].forEach(function(k){
+  ['sleep','wake','sleepStart','bedtime','gymDone'].forEach(function(k){
     if((out[k]===null||out[k]===undefined)&&o[k]!==null&&o[k]!==undefined)
       out[k]=o[k];
   });
