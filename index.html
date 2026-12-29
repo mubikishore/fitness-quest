@@ -515,6 +515,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
   <!-- Walking timer: start/stop, logs minutes automatically -->
   <section class="card waterhome" aria-label="Walking timer">
     <span class="whlabel" id="walkHomeLabel">🚶 Walk</span>
+    <button class="whundo" id="walkHomeUndo" aria-label="Undo last walk" title="Undo last walk">↩</button>
     <button class="primary" id="walkHomeStart">Start walk</button>
     <button class="primary" id="walkHomeStop" hidden>Stop &amp; log</button>
     <button class="whundo" id="walkHomeCancel" hidden aria-label="Cancel walk timer">✕</button>
@@ -785,7 +786,7 @@ details.safety summary{cursor:pointer;min-height:32px;display:flex;align-items:c
       <button data-walk="10" class="grow">+10</button>
       <button data-walk="20" class="grow">+20</button>
       <button data-walk="30" class="grow">+30</button>
-      <button class="ghost" id="walkUndo" aria-label="Undo last walk">↩</button>
+      <button class="ghost" id="walkUndo" aria-label="Undo last walk">↩ Undo</button>
     </div>
     <div class="row walktimerrow">
       <span class="wtlabel" id="walkTimerLabel">⏱️ Timer: not walking</span>
@@ -1461,7 +1462,7 @@ function defaultState(){ return {days:{}, goal:1850, proteinGoal:120, difficulty
   remindActivity:false, activityRemindSince:0, activityNotifiedAt:0,
   planTemplate:defaultPlanTemplate(),
   planLog:{}, journal:{}, planXp:{}, activityLog:[],
-  deletedActivity:[], deletedFoods:[],
+  deletedActivity:[], deletedFoods:[], deletedWalks:[],
   resetAt:0, updatedAt:0}; }
 var state = load();
 function load(){
@@ -1487,6 +1488,7 @@ function parseDate(s){ var p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]);
 function addDays(s,n){ var dt=parseDate(s); dt.setDate(dt.getDate()+n); return fmtDate(dt); }
 
 var selected = todayStr();
+var lastToday = selected; /* for midnight rollover while app stays open */
 function day(date){
   if(!state.days[date]) state.days[date] = {checks:{}, foods:[], weight:null, doneFlag:false,
                                             walk:0, walkLog:[], water:0, sleep:null,
@@ -1821,7 +1823,7 @@ function renderSide(d){
   var monday=weekMonday(selected), weekTotal=0;
   for(var i=0;i<7;i++) weekTotal+=(peekDay(addDays(monday,i)).walk||0);
   $('walkWeek').textContent='· '+weekTotal+' this week';
-  $('walkUndo').disabled=!(d.walkLog&&d.walkLog.length);
+  $('walkUndo').disabled=!((d.walk||0)>0);
   renderBottle(d);
   if(document.activeElement!==$('sleepInput'))
     $('sleepInput').value=(d.sleep===null||d.sleep===undefined)?'':d.sleep;
@@ -3362,8 +3364,25 @@ $('saveWeight').addEventListener('click',function(){
 function addWalk(mins,date){
   date=date||selected;
   var d=day(date);
+  consumeDeletedWalk(state,date,mins); /* deliberate re-log beats its tombstone */
   d.walk=(d.walk||0)+mins; d.walkLog.push(mins);
   afterChange(date);
+}
+/* Undo the last logged walk. Works even when walkLog is empty but a
+   total exists (legacy/merged minutes with no per-entry log): then the
+   whole total is the one entry being undone. Records a tombstone so
+   sync merge cannot resurrect it from the other device (walk used to
+   merge by max, which silently brought undone walks back). */
+function undoWalk(date){
+  date=date||selected;
+  var d=day(date);
+  if(!((d.walk||0)>0)){ toast('🚶 No walk to undo'); return; }
+  var mins=d.walkLog.length?d.walkLog.pop():d.walk;
+  if(!(mins>0)||mins>d.walk) mins=d.walk;
+  d.walk=Math.max(0,(d.walk||0)-mins);
+  recordDeletedWalk(state,date,mins);
+  afterChange(date); /* revokes walk quest/bonus XP if below threshold */
+  toast('↩ Walk undone −'+mins+' min · '+d.walk+' min left');
 }
 /* WALK-TIMER-LOGIC-START (pure, harness-tested) */
 var WALK_CAP_MINS=600;          /* same max as custom walk entry */
@@ -3428,6 +3447,7 @@ function paintWalkTimer(){
     if($(id)) $(id).hidden=running; });
   ['walkHomeStop','walkStop','walkHomeCancel','walkCancel'].forEach(function(id){
     if($(id)) $(id).hidden=!running; });
+  if($('walkHomeUndo')) $('walkHomeUndo').hidden=running||!(todayWalk>0);
   if(!running&&walkTimerInt){ clearInterval(walkTimerInt); walkTimerInt=null; }
   return running;
 }
@@ -3487,10 +3507,8 @@ $('walkAddCustom').addEventListener('click',function(){
   if(mins>=1&&mins<=600){ $('walkCustom').value=''; addWalk(mins); }
   else toast('Walking minutes, e.g. 45. The scout needs numbers.');
 });
-$('walkUndo').addEventListener('click',function(){
-  var d=day(selected);
-  if(d.walkLog.length){ d.walk=Math.max(0,(d.walk||0)-d.walkLog.pop()); afterChange(selected); }
-});
+$('walkUndo').addEventListener('click',function(){ undoWalk(selected); });
+$('walkHomeUndo').addEventListener('click',function(){ undoWalk(todayStr()); });
 $('waterPlus').addEventListener('click',function(){
   var d=day(selected); d.water=Math.min(8,(d.water||0)+1); afterChange(selected);
 });
@@ -3555,7 +3573,8 @@ function renderWakeHome(d){
 }
 $('wakeInput').addEventListener('input',function(){ if(this.value){ day(selected).wake=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); renderWaterHome(); } });
 $('wakeInput').addEventListener('change',function(){
-  day(selected).wake=this.value||null; save(); render();
+  if(this.value) logWake(this.value); /* clears sleepStart, logs hours */
+  else{ day(selected).wake=null; save(); render(); }
 });
 $('sleepTargetInput').addEventListener('input',function(){ if(this.value){ day(selected).sleepTarget=this.value; save(); renderBottle(day(selected)); renderWakeHome(day(selected)); renderWaterHome(); } });
 $('sleepTargetInput').addEventListener('change',function(){
@@ -3590,21 +3609,51 @@ function sleepPromptVisible(mins,logged,sleepStart,dismissedUntil,nowMs){
   return true;
 }
 /* SLEEP-PROMPT-LOGIC-END */
+/* DAY-ROLLOVER-LOGIC-START (pure, harness-tested) */
+/* App kept open overnight: selected stays on yesterday and the wake/
+   sleep cards (today-only) vanish in the morning. On a date change,
+   jump to the new today unless viewing a future date. */
+function nextSelectedOnRollover(sel,last,today){
+  return (today!==last&&sel<=last)?today:sel;
+}
+/* /DAY-ROLLOVER-LOGIC-END */
+function rolloverDay(){
+  var t=todayStr();
+  if(t===lastToday) return false;
+  selected=nextSelectedOnRollover(selected,lastToday,t);
+  lastToday=t;
+  render();
+  return true;
+}
+document.addEventListener('visibilitychange',function(){
+  if(document.hidden) return;
+  if(!rolloverDay()){ renderWakeHome(day(selected)); renderSleepHome(day(selected)); }
+});
+window.addEventListener('pageshow',function(){ rolloverDay(); });
+window.addEventListener('focus',function(){ rolloverDay(); });
 function renderSleepHome(d){
   var card=$('sleepCard'); if(!card) return;
   if(selected!==todayStr()){ card.hidden=true; return; }
-  if(d.sleepStart){
-    card.hidden=false; card.classList.add('quiet');
+  /* Always present on Home today: full prompt 9:30 PM-4 AM, otherwise
+     one quiet line, so the card never just disappears. No snooze
+     dismissal is honoured (there is no snooze button by design). */
+  card.hidden=false;
+  var bedM=parseHM(d.sleepStart), wakeM=parseHM(d.wake);
+  var inBed=bedM!==null&&(wakeM===null||bedM>wakeM);
+  if(inBed){
+    card.classList.add('quiet');
     $('sleepAsk').hidden=true; $('sleepQuiet').hidden=false;
     $('sleepQuiet').textContent='🌙 Sleeping since '+fmtHM(parseHM(d.sleepStart))+'  ›';
     return;
   }
   var now=new Date(), mins=now.getHours()*60+now.getMinutes();
-  if(sleepPromptVisible(mins,null,d.sleepStart,null,Date.now())){
-    card.hidden=false; card.classList.remove('quiet');
+  if(sleepPromptVisible(mins,null,null,null,Date.now())){
+    card.classList.remove('quiet');
     $('sleepAsk').hidden=false; $('sleepQuiet').hidden=true;
   }else{
-    card.hidden=true;
+    card.classList.add('quiet');
+    $('sleepAsk').hidden=true; $('sleepQuiet').hidden=false;
+    $('sleepQuiet').textContent='🌙 Sleep · from 9:30 PM  ›';
   }
 }
 function toggleWaterRemind(){
@@ -3631,6 +3680,7 @@ function toggleWaterRemind(){
 $('remindBtn').addEventListener('click',toggleWaterRemind);
 $('waterHomeBell').addEventListener('click',toggleWaterRemind);
 setInterval(function(){
+  if(rolloverDay()) return;
   checkDrinkReminder(); checkActivityReminder(); renderNotifDiag();
   renderSide(day(selected)); renderWakeHome(day(selected)); renderSleepHome(day(selected)); renderPlan(); /* auto-skip + keep next-drink/prompts fresh */
   renderWaterHome();
@@ -4358,7 +4408,23 @@ function consumeDeletedFood(st,date,f){
     }
   }
 }
-function mergeDay(newer,older){
+function walkTombstone(date,mins){ return {date:date,mins:mins}; }
+function deletedWalkKey(t){ t=t||{}; return t.date+'|'+t.mins; }
+function recordDeletedWalk(st,date,mins){
+  if(!Array.isArray(st.deletedWalks)) st.deletedWalks=[];
+  st.deletedWalks.push(walkTombstone(date,mins));
+  st.deletedWalks=capTombstones(st.deletedWalks);
+}
+function consumeDeletedWalk(st,date,mins){
+  if(!Array.isArray(st.deletedWalks)) return;
+  var k=date+'|'+mins;
+  for(var i=0;i<st.deletedWalks.length;i++){
+    if(deletedWalkKey(st.deletedWalks[i])===k){
+      st.deletedWalks.splice(i,1); return;
+    }
+  }
+}
+function mergeDay(newer,older,date,deletedWalks){
   var out=cloneState(newer||{});
   var o=older||{};
   Object.keys(o).forEach(function(k){ if(out[k]===undefined) out[k]=cloneState(o[k]); });
@@ -4370,14 +4436,30 @@ function mergeDay(newer,older){
   /* weight: valid beats missing; both valid -> newer copy (out) wins */
   var nw=validWeight(out.weight), ow=validWeight(o.weight);
   out.weight=(nw!==null)?nw:ow;
-  /* walk/water: max wins, walkLog follows the winning side */
+  /* walk: union the per-entry logs (multiset, so shared entries are
+     not doubled), drop tombstoned (undone) entries, and keep any
+     legacy base minutes counted in a total but missing from its log.
+     Max-wins used to resurrect undone walks from the stale device.
+     Leftover tombstones (undo of a legacy total with no log entry)
+     subtract from that base instead. */
   var nWalk=out.walk||0, oWalk=o.walk||0;
-  if(oWalk>nWalk){ out.walk=oWalk; out.walkLog=cloneState(o.walkLog||[]); }
-  else{
-    out.walk=nWalk;
-    if(nWalk===oWalk&&(o.walkLog||[]).length>(out.walkLog||[]).length)
-      out.walkLog=cloneState(o.walkLog);
-  }
+  var nLog=Array.isArray(out.walkLog)?out.walkLog:[];
+  var oLog=Array.isArray(o.walkLog)?o.walkLog:[];
+  function sumMins(list){ return list.reduce(function(a,m){return a+(+m||0);},0); }
+  var tombCounts={};
+  (Array.isArray(deletedWalks)?deletedWalks:[]).forEach(function(t){
+    if(t&&t.date===date) tombCounts[t.mins]=(tombCounts[t.mins]||0)+1;
+  });
+  out.walkLog=unionEntries(nLog,oLog,function(m){return String(m);})
+    .filter(function(m){
+      if(tombCounts[m]>0){ tombCounts[m]--; return false; }
+      return true;
+    });
+  var walkBase=Math.max(0,nWalk-sumMins(nLog),oWalk-sumMins(oLog));
+  Object.keys(tombCounts).forEach(function(mins){
+    walkBase=Math.max(0,walkBase-(+mins||0)*tombCounts[mins]);
+  });
+  out.walk=walkBase+sumMins(out.walkLog);
   out.water=Math.max(out.water||0,o.water||0);
   /* sleep/wake: present beats missing; both present -> newer wins */
   ['sleep','wake','sleepStart','bedtime','gymDone'].forEach(function(k){
@@ -4448,13 +4530,15 @@ function mergeStates(local,remote){
                                        remote.deletedActivity,activityKey);
   out.deletedFoods=mergeTombstones(local.deletedFoods,
                                     remote.deletedFoods,deletedFoodKey);
+  out.deletedWalks=mergeTombstones(local.deletedWalks,
+                                    remote.deletedWalks,deletedWalkKey);
   /* days */
   out.days={};
   var dates={};
   Object.keys(newer.days||{}).forEach(function(d){dates[d]=1;});
   Object.keys(older.days||{}).forEach(function(d){dates[d]=1;});
   Object.keys(dates).forEach(function(date){
-    out.days[date]=mergeDay((newer.days||{})[date],(older.days||{})[date]);
+    out.days[date]=mergeDay((newer.days||{})[date],(older.days||{})[date],date,out.deletedWalks);
     out.days[date].foods=applyTombstones(out.days[date].foods,
       out.deletedFoods.filter(function(t){ return t.date===date; }),
       foodKey,foodKey);
@@ -4517,10 +4601,36 @@ function mergeStates(local,remote){
   out.exXp=mergeLedger(newer.exXp,older.exXp);
   out.foodXp=mergeLedger(newer.foodXp,older.foodXp);
   out.planXp=mergeLedger(newer.planXp,older.planXp);
+  /* An undone walk must not keep its quest XP via the ledger union:
+     drop walk/walk30 (and a walk boss win) the merged minutes no
+     longer earn, and let xp fall by exactly that pruned amount. */
+  var prunedWalkXp=0;
+  Object.keys(out.questXp||{}).forEach(function(k){
+    var m=/^(\d{4}-\d{2}-\d{2}):(walk|walk30)$/.exec(k), drop=false, fallback=0;
+    if(m){
+      fallback=(m[2]==='walk30')?10:15;
+      drop=((out.days[m[1]]||{}).walk||0)<(m[2]==='walk30'?30:20);
+    }else if(k.indexOf('boss:')===0&&typeof bossForWeek==='function'&&
+             typeof isoWeekKey==='function'){
+      fallback=100;
+      var wk=k.slice(5), wkWalk=0, wkIsWalk=false;
+      Object.keys(out.days||{}).forEach(function(date){
+        if(isoWeekKey(date)===wk&&bossForWeek(date).id==='walk'){
+          wkIsWalk=true; wkWalk+=(out.days[date].walk||0);
+        }
+      });
+      drop=wkIsWalk&&wkWalk<150;
+    }
+    if(drop){
+      prunedWalkXp+=(typeof out.questXp[k]==='number')?out.questXp[k]:fallback;
+      delete out.questXp[k];
+    }
+  });
   var unaccounted=Math.max(
     Math.max(0,(local.xp||0)-ledgerSum(local)),
     Math.max(0,(remote.xp||0)-ledgerSum(remote)));
-  out.xp=Math.max(local.xp||0,remote.xp||0,ledgerSum(out)+unaccounted);
+  out.xp=Math.max(Math.max(local.xp||0,remote.xp||0)-prunedWalkXp,
+                  ledgerSum(out)+unaccounted);
   out.activityRemindSince=Math.max(local.activityRemindSince||0,
                                    remote.activityRemindSince||0);
   out.activityNotifiedAt=Math.max(local.activityNotifiedAt||0,
